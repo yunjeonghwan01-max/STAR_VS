@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" uid="uid://d4iwqs0h5cec1" path="res://assets/characters/enemy/STAR_ENEMY_idle.png" id="1_idle"]
+
+[sub_resource type="AtlasTexture" id="frame_0"]
+atlas = ExtResource("1_idle")
+region = Rect2(0, 0, 168, 168)
+
+[sub_resource type="AtlasTexture" id="frame_1"]
+atlas = ExtResource("1_idle")
+region = Rect2(168, 0, 168, 168)
+
+[sub_resource type="AtlasTexture" id="frame_2"]
+atlas = ExtResource("1_idle")
+region = Rect2(336, 0, 168, 168)
+
+[sub_resource type="AtlasTexture" id="frame_3"]
+atlas = ExtResource("1_idle")
+region = Rect2(0, 168, 168, 168)
+
+[sub_resource type="AtlasTexture" id="frame_4"]
+atlas = ExtResource("1_idle")
+region = Rect2(168, 168, 168, 168)
+
+[sub_resource type="AtlasTexture" id="frame_5"]
+atlas = ExtResource("1_idle")
+region = Rect2(336, 168, 168, 168)
+
+[sub_resource type="AtlasTexture" id="frame_6"]
+atlas = ExtResource("1_idle")
+region = Rect2(0, 336, 168, 168)
+
+[sub_resource type="AtlasTexture" id="frame_7"]
+atlas = ExtResource("1_idle")
+region = Rect2(168, 336, 168, 168)
+
+[sub_resource type="AtlasTexture" id="frame_8"]
+atlas = ExtResource("1_idle")
+region = Rect2(336, 336, 168, 168)
+
+[sub_resource type="SpriteFrames" id="frames"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("frame_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_7")
+}, {
+"duration": 1.0,
+"texture": SubResource("frame_8")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 8.0
+}]
+
+[sub_resource type="RectangleShape2D" id="body_shape"]
+size = Vector2(80, 150)
+
+[node name="Boss" type="CharacterBody2D"]
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Visual"]
+position = Vector2(5, -82)
+sprite_frames = SubResource("frames")
+animation = &"idle"
+autoplay = "idle"
+
+[node name="BodyCollision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -75)
+shape = SubResource("body_shape")

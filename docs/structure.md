@@ -14,6 +14,11 @@ Godot 엔진의 실제 제약이 이 문서와 충돌하면 **엔진 제약이 �
 
 ## 0. 템플릿 정책
 
+> **STAR_VS 프로젝트 메모**: 이 프로젝트는 IBBD Prototype Base 템플릿에서 생성한 **게임 프로젝트**다. 아래 정책은 템플릿 시절의 것이며, 이 프로젝트에서는 다음만 다르다.
+> - "게임 전용 시스템/콘텐츠는 포함하지 않는다"는 **해당하지 않는다**. Plyin, 보스, 어빌리티, 레벨, Collision Layer 체계, 게임 전용 입력 액션은 이 프로젝트에서 만든다 (이 문서의 폴더·문법 규칙을 따라서).
+> - 게임 기획은 `docs/design/`에 있다. 두 캐릭터의 공통 키트 문법은 `docs/design/combat_grammar.md`.
+> - 나머지 정책(폴더 선생성, 역할 Node 비선제 생성, 같은 문법 유지)은 그대로 적용한다.
+
 이 프로젝트는 **2D 액션 게임을 Claude Code와 함께 개발하기 위한 베이스 템플릿**이다. 범용(전 장르) 템플릿이 아니다.
 
 | 정책 | 내용 |
@@ -43,13 +48,13 @@ Godot 엔진의 실제 제약이 이 문서와 충돌하면 **엔진 제약이 �
 | `toolkit/` | 개발자용 기능 (플레이어용 UI 아님). `tool_*` 입력 액션과 대응 | `toolkit.tscn`, `toolkit.gd`, `debug_hud.gd` |
 | `core/` | 여러 영역이 공유하는 **저수준** 기반 | `physics/`, `state/`, `data/` |
 | `assets/` | 원본 Asset (이미지, 오디오, 폰트) | `characters/`, `environment/`, `effects/`, `audio/`, `fonts/`, `temporary/` |
-| `docs/` | 프로젝트 문서 (이 규칙서) | `structure.md` |
+| `docs/` | 프로젝트 문서 (이 규칙서, 게임 기획) | `structure.md`, `design/` (기획 문서, `refs/` 컨셉 일러스트는 `.gdignore`로 import 제외) |
 
 ### 폴더별 주의
 
 - `managers/`: `EnemyManager`, `DoorManager` 같은 객체별 Manager는 만들지 않는다. Manager는 `core/`가 아니다. Autoload로 등록할지는 실제 필요가 생길 때 결정한다.
 - `core/`: "어디 둘지 모르겠다"의 대피소가 아니다. **특정 객체에 속하지 않으며 실제로 여러 영역에서 공통 사용되는가?**에 "예"일 때만 둔다. 그래서 `utils/`는 만들지 않았다.
-- `assets/temporary/`: 임시/AI 생성/플레이스홀더 Asset을 정식 Asset과 섞지 않고 격리한다.
+- `assets/temporary/`: 임시/AI 생성/플레이스홀더 Asset을 정식 Asset과 섞지 않고 격리한다. STAR_VS에서는 PixelLab/ElevenLabs 생성물이 디렉터의 승인을 받기 전까지 여기에 둔다.
 - `_scenes/`, `_scripts/`, `_resources/`처럼 **파일 형식으로 나누는 폴더**와 거대한 `systems/` 폴더는 만들지 않는다.
 
 ### 판단 기준
@@ -188,11 +193,24 @@ Main (Node)
 
 ```text
 Main (Node)                                   app/main.tscn   (run/main_scene)
+├── Arena (Node2D)                            levels/arena/arena.tscn
+│   ├── World
+│   │   ├── Background (ColorRect)            임시 단색 배경
+│   │   ├── Bounds (StaticBody2D)             Floor / Ceiling / WallLeft / WallRight (CollisionShape2D)
+│   │   └── FloorVisual (ColorRect)
+│   └── Actors
+│       ├── Player (CharacterBody2D)          actors/player/player.tscn (+ player.gd, player_tuning.cfg)
+│       │   ├── Visual/AnimatedSprite2D       idle 9프레임
+│       │   └── BodyCollision
+│       └── Boss (CharacterBody2D)            actors/enemies/boss/boss.tscn (스크립트 없음, 서 있기만)
+│           ├── Visual/AnimatedSprite2D
+│           └── BodyCollision
 └── Toolkit (CanvasLayer)                     toolkit/toolkit.tscn
     └── DebugHud (Control)                    toolkit/debug_hud.gd
         └── InfoLabel (Label)
 ```
 
+- `Tuning` (`core/data/tuning.gd`): 씬 루트가 `_enter_tree()`에서 `Tuning.apply(self)`. 자가검사: `godot --path . --headless -s res://core/data/tuning_test.gd`.
 - `Toolkit` (`toolkit.gd`): `tool_toggle_hud` HUD 표시 토글, `tool_restart` 현재 씬 재시작, `tool_pause` `get_tree().paused` 토글.
 - `DebugHud`: FPS, Frame Time, 현재 씬 이름을 매 프레임 표시.
 - Combat Pipeline 컴포넌트는 아직 어느 씬에서도 인스턴스되지 않는다 (사용하는 Actor/Attack이 생길 때 붙인다).
