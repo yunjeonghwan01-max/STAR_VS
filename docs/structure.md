@@ -106,6 +106,8 @@ ActorRoot (CharacterBody2D)
 └── Audio
 ```
 
+- **캐릭터 애니메이션은 `Visual/Sprite2D` + Root 직속 `AnimationPlayer`** 로 한다 (AnimatedSprite2D 쓰지 않음). 스프라이트 frame, Hitbox on/off, 캔슬 구간, 효과음, 이펙트 스폰을 한 타임라인 키프레임으로 맞추기 위해서다. `AnimationPlayer`는 `Visual` 밖에 둔다 (판정 노드까지 키프레임하므로).
+
 전부 필수가 아니다. 예를 들어 Sensor와 Audio가 없는 적은 `Visual`, `BodyCollision`, `Combat`만 가진다.
 
 - `Sensors`: Sensor는 정보를 제공하고 행동을 결정하지 않는다. (감지 → Sensor, 판단 → Actor/State, 행동 → Actor/Component)
@@ -200,11 +202,13 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 │   │   └── FloorVisual (ColorRect)
 │   └── Actors
 │       ├── Player (CharacterBody2D)          actors/player/player.tscn (+ player.gd, player_tuning.cfg)
-│       │   ├── Visual/AnimatedSprite2D       idle 9프레임
-│       │   └── BodyCollision
+│       │   ├── Visual/Sprite2D               3×3 시트, frame은 AnimationPlayer가 바꾼다
+│       │   ├── BodyCollision
+│       │   └── AnimationPlayer               idle
 │       └── Boss (CharacterBody2D)            actors/enemies/boss/boss.tscn (스크립트 없음, 서 있기만)
-│           ├── Visual/AnimatedSprite2D
-│           └── BodyCollision
+│           ├── Visual/Sprite2D
+│           ├── BodyCollision
+│           └── AnimationPlayer               idle
 └── Toolkit (CanvasLayer)                     toolkit/toolkit.tscn
     └── DebugHud (Control)                    toolkit/debug_hud.gd
         └── InfoLabel (Label)

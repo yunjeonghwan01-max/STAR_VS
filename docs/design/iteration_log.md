@@ -30,3 +30,11 @@
 - 커밋: feat/arena-idle
 - 판정:
 - 디렉터 메모:
+
+### #2 — 2026-12-01 — 애니메이션 방식 교체 (기술부채 정리)
+- 무엇을 바꿨나: 화면상 변화 없음. 두 캐릭터를 AnimatedSprite2D → Sprite2D + AnimationPlayer로 교체. 앞으로 공격 판정·캔슬 구간·소리를 그림 프레임과 같은 타임라인에 맞출 수 있다.
+- 해볼 것: #1과 똑같이 보이고 숨쉬는지만 확인.
+- 기술 메모: idle = 9프레임 × 0.125초 루프 (기존 8fps와 동일). structure.md Actor 규칙에 추가. 검증: headless import / quit-after 통과.
+- 커밋: feat/arena-idle
+- 판정:
+- 디렉터 메모:
