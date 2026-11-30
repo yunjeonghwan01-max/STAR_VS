@@ -63,3 +63,11 @@
 - 커밋: feat/arena-idle
 - 판정:
 - 디렉터 메모:
+
+### #6 — 2026-12-01 — Animate with Skeleton 시험
+- 무엇을 바꿨나: 보스 달리기를 Skeleton 방식 결과로 교체 — 상체를 깊이 숙이고 주먹을 앞으로 내지르며 돌진, 코트가 뒤로 길게 뻗음. Plyin 점프는 #5 그대로.
+- 해볼 것: 에디터에서 보스 AnimationPlayer의 run 미리보기. 위엄이 느껴지는지.
+- 기술 메모: animate_with_skeleton_v3 (view=side, direction=south-west, estimate_skeleton으로 기본 이미지 관절 추출). 보스 = write_motion_frames 8 (PixelLab이 관절 동작 작성) → 8프레임 루프 그대로 사용. Plyin = 관절 6프레임 직접 작성(공중에서 몸을 칸 안에 고정하고 무릎만 접음 → 이중 상승 방지 의도) → 색이 바래고 망토가 뭉개지고 한 프레임은 몸이 기울어 탈락. 이전 보스 run은 bc4d187. 사용: 생성 약 6.2회.
+- 커밋: feat/arena-idle
+- 판정:
+- 디렉터 메모:
