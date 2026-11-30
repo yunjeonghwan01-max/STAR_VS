@@ -1,6 +1,6 @@
 extends CharacterBody2D
 
-## Plyin. 지금은 좌우 이동·점프·중력만 있다.
+## Plyin. 지금은 좌우 이동·점프·중력과 idle/run/jump/land 애니메이션만 있다.
 ## 수치는 player_tuning.cfg에서 덮어쓴다.
 
 @export var move_speed: float = 320.0
@@ -37,6 +37,10 @@ func _update_animation() -> void:
 		animation = &"jump"
 	elif velocity.x != 0.0:
 		animation = &"run"
+	elif animation_player.assigned_animation == &"jump" \
+			or (animation_player.assigned_animation == &"land" and animation_player.is_playing()):
+		# 막 착지했으면 land를 끝까지 보여주고 idle로. 착지하며 달리면 바로 run.
+		animation = &"land"
 	# assigned_animation은 재생이 끝나도 남아 있어서, 한 번만 도는 jump가 공중에서 다시 시작되지 않는다.
 	if animation_player.assigned_animation != animation:
 		animation_player.play(animation)
