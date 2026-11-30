@@ -8,6 +8,7 @@ extends CharacterBody2D
 @export var gravity: float = 2000.0
 
 @onready var visual: Node2D = $Visual
+@onready var animation_player: AnimationPlayer = $AnimationPlayer
 
 
 func _enter_tree() -> void:
@@ -27,3 +28,15 @@ func _physics_process(delta: float) -> void:
 		visual.scale.x = signf(direction)
 
 	move_and_slide()
+	_update_animation()
+
+
+func _update_animation() -> void:
+	var animation := &"idle"
+	if not is_on_floor():
+		animation = &"jump"
+	elif velocity.x != 0.0:
+		animation = &"run"
+	# assigned_animation은 재생이 끝나도 남아 있어서, 한 번만 도는 jump가 공중에서 다시 시작되지 않는다.
+	if animation_player.assigned_animation != animation:
+		animation_player.play(animation)

@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bwrjdms6th3k4"]
 
 [ext_resource type="PackedScene" path="res://actors/player/player.tscn" id="1_player"]
-[ext_resource type="PackedScene" path="res://actors/enemies/boss/boss.tscn" id="2_boss"]
+[ext_resource type="PackedScene" uid="uid://desbeebw3ramr" path="res://actors/enemies/boss/boss.tscn" id="2_boss"]
 
 [sub_resource type="RectangleShape2D" id="floor_shape"]
 size = Vector2(1280, 40)
