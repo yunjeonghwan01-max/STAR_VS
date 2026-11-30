@@ -22,7 +22,7 @@ func _physics_process(delta: float) -> void:
 
 	var direction := Input.get_axis("player_move_left", "player_move_right")
 	velocity.x = direction * move_speed
-	# 원본 스프라이트는 오른쪽을 본다.
+	# Visual.scale.x: +1 = 오른쪽, -1 = 왼쪽 (structure.md 방향 규칙)
 	if direction != 0.0:
 		visual.scale.x = signf(direction)
 

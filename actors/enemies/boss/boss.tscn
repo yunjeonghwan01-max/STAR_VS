@@ -31,9 +31,11 @@ size = Vector2(80, 150)
 [node name="Boss" type="CharacterBody2D"]
 
 [node name="Visual" type="Node2D" parent="."]
+scale = Vector2(-1, 1)
 
 [node name="Sprite2D" type="Sprite2D" parent="Visual"]
 position = Vector2(5, -82)
+flip_h = true
 texture = ExtResource("1_idle")
 hframes = 3
 vframes = 3

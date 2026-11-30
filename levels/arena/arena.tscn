@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bwrjdms6th3k4"]
 
 [ext_resource type="PackedScene" path="res://actors/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://actors/enemies/boss/boss.tscn" id="2_boss"]
@@ -9,43 +9,43 @@ size = Vector2(1280, 40)
 [sub_resource type="RectangleShape2D" id="wall_shape"]
 size = Vector2(40, 720)
 
-[node name="Arena" type="Node2D"]
+[node name="Arena" type="Node2D" unique_id=152232818]
 
-[node name="World" type="Node2D" parent="."]
+[node name="World" type="Node2D" parent="." unique_id=1940176051]
 
-[node name="Background" type="ColorRect" parent="World"]
+[node name="Background" type="ColorRect" parent="World" unique_id=1592862596]
 offset_right = 1280.0
 offset_bottom = 720.0
-color = Color(0.08, 0.07, 0.12, 1)
+color = Color(1, 0.9808958, 0.9910318, 1)
 
-[node name="Bounds" type="StaticBody2D" parent="World"]
+[node name="Bounds" type="StaticBody2D" parent="World" unique_id=1604253425]
 
-[node name="Floor" type="CollisionShape2D" parent="World/Bounds"]
+[node name="Floor" type="CollisionShape2D" parent="World/Bounds" unique_id=1492256482]
 position = Vector2(640, 660)
 shape = SubResource("floor_shape")
 
-[node name="Ceiling" type="CollisionShape2D" parent="World/Bounds"]
+[node name="Ceiling" type="CollisionShape2D" parent="World/Bounds" unique_id=103136957]
 position = Vector2(640, -20)
 shape = SubResource("floor_shape")
 
-[node name="WallLeft" type="CollisionShape2D" parent="World/Bounds"]
+[node name="WallLeft" type="CollisionShape2D" parent="World/Bounds" unique_id=304157385]
 position = Vector2(-20, 360)
 shape = SubResource("wall_shape")
 
-[node name="WallRight" type="CollisionShape2D" parent="World/Bounds"]
+[node name="WallRight" type="CollisionShape2D" parent="World/Bounds" unique_id=1461117663]
 position = Vector2(1300, 360)
 shape = SubResource("wall_shape")
 
-[node name="FloorVisual" type="ColorRect" parent="World"]
+[node name="FloorVisual" type="ColorRect" parent="World" unique_id=261249511]
 offset_top = 640.0
 offset_right = 1280.0
 offset_bottom = 720.0
-color = Color(0.18, 0.16, 0.24, 1)
+color = Color(0.5795594, 0.608053, 0.9371745, 1)
 
-[node name="Actors" type="Node2D" parent="."]
+[node name="Actors" type="Node2D" parent="." unique_id=236961913]
 
-[node name="Player" parent="Actors" instance=ExtResource("1_player")]
+[node name="Player" parent="Actors" unique_id=497020561 instance=ExtResource("1_player")]
 position = Vector2(320, 640)
 
-[node name="Boss" parent="Actors" instance=ExtResource("2_boss")]
+[node name="Boss" parent="Actors" unique_id=863365608 instance=ExtResource("2_boss")]
 position = Vector2(960, 640)

@@ -38,3 +38,11 @@
 - 커밋: feat/arena-idle
 - 판정:
 - 디렉터 메모:
+
+### #3 — 2026-12-01 — 바라보는 방향 수정 + 방향 규칙
+- 무엇을 바꿨나: Plyin이 가는 방향의 반대를 보던 문제 수정. 보스는 Plyin 쪽(왼쪽)을 보고 서 있음.
+- 해볼 것: ←/→로 움직이며 Plyin이 가는 쪽을 보는지, 시작할 때 둘이 마주 보는지.
+- 기술 메모: 원본 그림이 둘 다 왼쪽을 봄 → Sprite2D.flip_h = true. 규칙: Visual.scale.x +1 = 오른쪽 (structure.md). 보스 Visual.scale.x = -1. 검증: headless 런타임 확인.
+- 커밋: feat/arena-idle
+- 판정:
+- 디렉터 메모:

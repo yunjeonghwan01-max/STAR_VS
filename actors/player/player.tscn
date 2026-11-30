@@ -36,6 +36,7 @@ script = ExtResource("1_script")
 
 [node name="Sprite2D" type="Sprite2D" parent="Visual"]
 position = Vector2(0, -82)
+flip_h = true
 texture = ExtResource("2_idle")
 hframes = 3
 vframes = 3

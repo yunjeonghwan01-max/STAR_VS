@@ -108,6 +108,8 @@ ActorRoot (CharacterBody2D)
 
 - **캐릭터 애니메이션은 `Visual/Sprite2D` + Root 직속 `AnimationPlayer`** 로 한다 (AnimatedSprite2D 쓰지 않음). 스프라이트 frame, Hitbox on/off, 캔슬 구간, 효과음, 이펙트 스폰을 한 타임라인 키프레임으로 맞추기 위해서다. `AnimationPlayer`는 `Visual` 밖에 둔다 (판정 노드까지 키프레임하므로).
 
+- **방향 규칙**: `Visual.scale.x = 1`이면 **오른쪽**, `-1`이면 왼쪽을 본다. 코드는 `Visual.scale.x`에 바라보는 방향(+1/-1)만 넣는다. 원본 그림이 왼쪽을 보고 있으면 씬에서 `Sprite2D.flip_h = true`로 한 번 맞춰 두고, 코드에서 그림 방향을 보정하지 않는다. 새 스프라이트를 넣을 때 그림 방향부터 확인한다 (현재 Plyin·보스 원본 모두 왼쪽을 봄 → `flip_h = true`).
+
 전부 필수가 아니다. 예를 들어 Sensor와 Audio가 없는 적은 `Visual`, `BodyCollision`, `Combat`만 가진다.
 
 - `Sensors`: Sensor는 정보를 제공하고 행동을 결정하지 않는다. (감지 → Sensor, 판단 → Actor/State, 행동 → Actor/Component)
@@ -205,7 +207,7 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 │       │   ├── Visual/Sprite2D               3×3 시트, frame은 AnimationPlayer가 바꾼다
 │       │   ├── BodyCollision
 │       │   └── AnimationPlayer               idle
-│       └── Boss (CharacterBody2D)            actors/enemies/boss/boss.tscn (스크립트 없음, 서 있기만)
+│       └── Boss (CharacterBody2D)            actors/enemies/boss/boss.tscn (스크립트 없음, 왼쪽을 보고 서 있기만)
 │           ├── Visual/Sprite2D
 │           ├── BodyCollision
 │           └── AnimationPlayer               idle
