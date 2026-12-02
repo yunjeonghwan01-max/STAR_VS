@@ -169,3 +169,13 @@
 - 커밋: feat/arena-idle
 - 판정:
 - 디렉터 메모:
+
+### #17 — 2026-12-03 — 전투 규칙 고유 명칭 확정: RIT / ARC / SBS / ADF (문서만, 규칙 변경 없음)
+- 디렉터 결정: 역전 카운터 → **RIT**, 개별 카운터 → **ARC**, 강한 그로기 → **SBS**, 결정타 분류(NV, RULE 등) → **ADF**. 재카운터는 별도 이름 없이 "RIT에 대응하는 ARC". BREAK는 RIT와 독립된 보스 고유 기믹으로 유지. PRIORITY·COMBO·RALLY·POSTURE·BREAK·STYLE CHANGE·DETONATION·BEYOND·스킬명은 그대로.
+- 영문 Full Name: Reversal Initiative Transfer / Active Retribution Counter / Stance Break State / Absolute Dominion Finisher. 디렉터가 준 뜻풀이에서 Claude가 맞춘 이름 — 디렉터 확인 대기.
+- 무엇을 바꿨나: combat_rules.md, combat_grammar.md, boss.md, glossary.md(맨 위에 명칭 표: 약어·Full Name·이전 명칭·정의·관계), open_questions.md(명칭 미정 항목 정리 → 강제 이격 이름만 남김), roadmap.md, README.md, AGENTS.md(약칭 예시). 각 문서 첫 등장은 Full Name(약어), 이후 약어. 일반적인 카운터·그로기·궁극기·결정타는 문맥상 일반 개념이면 그대로 둠(예: P3 = 궁극기, "카운터 실패", BT "피니시기"). plyin.md는 해당 용어 없음 → 변경 없음. #16 기록과 claude_comu/ 원본은 그대로.
+- 새로 드러난 미정: SG가 ADF인지, Plyin 대표 콤보의 "BZ(그로기)"가 SBS인지 → open_questions.
+- 검증: 옛 명칭 grep(남은 것은 "구 ○○" 표기와 당시 결정 배경 인용뿐), 문서별 첫 등장 Full Name grep. 코드·플레이 변경 없음.
+- 커밋: feat/arena-idle
+- 판정:
+- 디렉터 메모:

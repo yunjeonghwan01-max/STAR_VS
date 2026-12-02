@@ -103,7 +103,7 @@ The human never has to use this. It is here for agents delegating work to other 
 
 ## 10. Glossary
 
-The human names skills, mechanics, and characters with abbreviations (BZ, FL, LX, IF, AGD, style, Detonation, Posture, BREAK…). Use them in conversation, docs, and comments, and map them to the right system. The full list is in **`docs/design/glossary.md`**. When a new term appears, add it there.
+The human names skills, mechanics, and characters with abbreviations (BZ, FL, LX, IF, AGD, style, Detonation, Posture, BREAK, RIT, ARC, SBS, ADF…). Use them in conversation, docs, and comments, and map them to the right system. The full list is in **`docs/design/glossary.md`**. When a new term appears, add it there.
 
 ## 11. Communication
 
