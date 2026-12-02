@@ -23,6 +23,8 @@ func _process(_delta: float) -> void:
 		text += "   FRAME ADVANCE (F5)"
 	elif tree.paused:
 		text += "   PAUSED"
+	if CombatArbiter.last_report:
+		text += "\n최근 판정: " + CombatArbiter.last_report
 	for fighter in tree.get_nodes_in_group(&"fighters"):
 		text += "\n\n" + fighter.debug_text()
 		if fighter.health.is_dead():

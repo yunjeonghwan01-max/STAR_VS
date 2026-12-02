@@ -18,6 +18,9 @@ enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 @export var recovery: int = 14
 ## 지상에서 startup·active 동안 앞으로 미끄러지는 속도 (px/s). 0이면 제자리.
 @export var advance_speed: float = 0.0
+## 슈퍼아머 방어 우선도 (combat_rules.md 1.3). 0 = 없음, 1~3 = 그 이하 우선도의 공격에는 경직·행동 중단 없이 버팀.
+## 켜지는 구간: startup + active (후딜 제외 — 1.3의 기본 후보).
+@export_range(0, 3) var armor_priority: int = 0
 
 var phase: Phase = Phase.NONE
 ## start() 후 지난 프레임 (첫 tick이 1).
@@ -76,3 +79,8 @@ func total_frames() -> int:
 
 func is_advancing() -> bool:
 	return phase == Phase.STARTUP or phase == Phase.ACTIVE
+
+
+## 지금 슈퍼아머가 켜져 있으면 그 방어 우선도, 아니면 0.
+func current_armor() -> int:
+	return armor_priority if is_advancing() else 0

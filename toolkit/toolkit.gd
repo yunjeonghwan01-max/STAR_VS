@@ -8,6 +8,7 @@ extends CanvasLayer
 ##   F5       프레임 진행 모드에서 물리 틱 1회 진행
 ##   F6       보스 테스트 행동 순환 (PASSIVE → REPEAT → APPROACH → GUARD)
 ##   F7       보스에게 공격 1회 요청 (다음 물리 틱에 FREE일 때만 — 프레임 진행 모드면 F5로 진행)
+##   F8       보스 O 슈퍼아머 순환 (없음 → P1 → P2 → P3)
 ##   5        재시작 / 패드 Minus 길게 누르기(restart_hold_time초)
 ##   Esc / 6 / 패드 Plus   일시정지
 
@@ -55,6 +56,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().call_group(&"boss_test_behavior", &"cycle_mode")
 	elif event.is_action_pressed("tool_boss_attack"):
 		get_tree().call_group(&"boss_test_behavior", &"request_attack")
+	elif event.is_action_pressed("tool_boss_armor"):
+		get_tree().call_group(&"boss_test_behavior", &"cycle_armor")
 	elif event.is_action_pressed("tool_restart"):
 		get_tree().reload_current_scene()
 	elif event.is_action_pressed("tool_pause") and not _frame_advance:

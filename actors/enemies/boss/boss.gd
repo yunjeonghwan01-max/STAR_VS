@@ -13,10 +13,9 @@ func _enter_tree() -> void:
 	Tuning.apply(self)
 
 
-func _physics_process(delta: float) -> void:
+func _pre_tick() -> void:
 	if test_behavior and hitstop == 0:
 		test_behavior.control(self, o)
-	super(delta)
 
 
 ## TestBehavior가 FREE의 행동(velocity 포함)을 이미 정했다. 없으면 기본(땅에서 정지).

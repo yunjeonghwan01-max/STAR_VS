@@ -1,8 +1,9 @@
 class_name HitboxComponent
 extends Area2D
 
-## 공격 판정 영역. active인 동안 매 물리 프레임, 겹친 상대 진영 HurtboxComponent에 receive_hit(self)를 부른다.
-## reset_hits()부터 다음 reset_hits()까지(= 한 번의 공격 판정) 같은 Hurtbox는 한 번만 친다.
+## 공격 판정 영역. 스스로 결과를 적용하지 않는다: active인 동안 CombatArbiter가 매 물리 틱 겹친 상대 Hurtbox를
+## 후보로 모아 우선도 등을 비교한 뒤, 성립한 타격만 Hurtbox.receive_hit(self)로 적용하고 record_hit()로 알려준다.
+## reset_hits()부터 다음 reset_hits()까지(= 한 번의 공격 판정) 같은 Hurtbox는 한 번만 친다 (무효·상쇄된 대상 포함).
 ## 다단히트는 공격 쪽이 reset_hits()를 주기적으로 부르면 된다.
 ##
 ## 타격 성질(피해·경직·넉백·히트스톱·자세 피해, 가드 시 값)은 이 Hitbox가 가진다. 결과(피격 / 가드 / 거부)는 Hurtbox가 정한다.
@@ -14,6 +15,8 @@ const ACTIVE_COLOR := Color(1.0, 0.15, 0.1, 0.55)
 const INACTIVE_COLOR := Color(1.0, 0.4, 0.3, 0.12)
 
 @export var damage: int = 10
+## 공격 우선도 (combat_rules.md 1.1): 1 = 평타, 2 = 일반 스킬, 3 = 궁극기.
+@export_range(1, 3) var attack_priority: int = 1
 ## 피격 경직 (프레임, 1/60초).
 @export var hitstun: int = 0
 ## 넉백 속도 (px/s). x는 공격자가 바라보는 방향 기준 앞(+) / 뒤(-), y는 위(-) / 아래(+).
@@ -42,24 +45,14 @@ var hit_targets: Array[HurtboxComponent] = []
 
 
 func _ready() -> void:
-	# 모든 Fighter보다 먼저 판정해서, 적중 프레임에 양쪽이 같은 프레임부터 히트스톱에 들어가게 한다.
-	process_physics_priority = -1
+	add_to_group(&"hitboxes")
 	_set_debug_color(INACTIVE_COLOR)
 
 
-func _physics_process(_delta: float) -> void:
-	if not active:
-		return
-	for area in get_overlapping_areas():
-		var hurtbox := area as HurtboxComponent
-		if hurtbox == null or hurtbox in hit_targets:
-			continue
-		var result := hurtbox.receive_hit(self)
-		if result != HurtboxComponent.Result.REJECTED:
-			hit_targets.append(hurtbox)
-			hit_landed.emit(hurtbox, result)
-		if not active:  # 적중 처리 중 공격이 끊겼으면 즉시 멈춘다
-			return
+## CombatArbiter가 타격을 적용한 뒤 부른다.
+func record_hit(hurtbox: HurtboxComponent, result: HurtboxComponent.Result) -> void:
+	hit_targets.append(hurtbox)
+	hit_landed.emit(hurtbox, result)
 
 
 func reset_hits() -> void:

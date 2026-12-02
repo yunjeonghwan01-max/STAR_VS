@@ -50,18 +50,20 @@ func _input(event: InputEvent) -> void:
 		_stick_x = event.axis_value
 
 
-func _physics_process(delta: float) -> void:
+func _pre_tick() -> void:
 	# 버퍼는 공격·경직·히트스톱 중에도 받아둔다 (끝나는 순간 바로 나가도록).
 	if Input.is_action_just_pressed(&"player_attack"):
 		_attack_buffer = input_buffer_frames
 	elif _attack_buffer > 0:
 		_attack_buffer -= 1
-	# 뒤로 가드는 피격 순간의 입력으로 판정한다 (상태와 상관없이 매 틱 갱신, 판정 규칙은 Fighter).
-	hold_direction = int(signf(Input.get_axis(&"player_move_left", &"player_move_right")))
 	# 대시 중 공격 → 캔슬 (FREE의 공격은 _control에서)
-	if state == State.DASH and _attack_buffer > 0 and start_attack(bo):
+	if state == State.DASH and hitstop == 0 and _attack_buffer > 0 and start_attack(bo):
 		_attack_buffer = 0
-	super(delta)
+
+
+## 뒤로 가드는 피격 순간의 입력으로 판정한다 (판정 규칙은 Fighter).
+func get_hold_direction() -> int:
+	return int(signf(Input.get_axis(&"player_move_left", &"player_move_right")))
 
 
 func _control(delta: float) -> void:

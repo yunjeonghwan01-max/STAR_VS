@@ -17,6 +17,8 @@ extends CharacterBody2D
 ##
 ## 뒤로 가드 (plyin.md "가드"): 피격 순간, 땅 위 + FREE(또는 GUARDSTUN) + 달리는 중 아님 + hold_direction이
 ## 공격자 위치의 반대쪽이면 가드. hold_direction은 Player는 입력으로, AI는 직접 정한다 — 같은 규칙.
+## 공격 대 방어 (combat_rules.md 1.3): 공격 우선도 > 방어 우선도면 관통(피격). 가드는 guard_priority,
+## 슈퍼아머는 공격 중인 Attack의 armor_priority (startup+active). 판정 순서·동시 충돌은 CombatArbiter.
 ##
 ## 씬 구성: Visual, BodyCollision, Pushbox(Area2D), Combat/Health, Combat/Posture, Combat/Hurtbox,
 ##          Combat/<기술>(Attack), AnimationPlayer.
@@ -28,6 +30,8 @@ const DASH_TINT := Color(0.55, 0.9, 1.6)
 const GUARD_FLASH := Color(0.5, 1.8, 0.7)
 const SBS_TINT := Color(1.6, 0.45, 1.5)
 const KO_TINT := Color(0.35, 0.35, 0.35)
+const ARMOR_FLASH := Color(2.2, 1.2, 0.3)
+const CLASH_FLASH := Color(2.2, 2.2, 0.4)
 
 @export var gravity: float = 2000.0
 ## 피격 넉백이 땅에서 줄어드는 정도 (px/s²). 클수록 덜 밀려남.
@@ -44,6 +48,8 @@ const KO_TINT := Color(0.35, 0.35, 0.35)
 @export var dash_cancel_carry: float = 0.4
 ## SBS 지속 (프레임). 고정값 — 추가 피격으로 늘거나 줄지 않는다.
 @export var sbs_frames: int = 120
+## 가드의 방어 우선도. 이보다 높은 우선도의 공격은 가드를 뚫는다 [임시: 2 — 평타·스킬은 막고 궁극기는 못 막음].
+@export_range(1, 3) var guard_priority: int = 2
 
 var state: State = State.FREE
 ## +1 오른쪽, -1 왼쪽. Visual.scale.x와 같다.
@@ -61,6 +67,8 @@ var sbs_left: int = 0
 var hold_direction: int = 0
 ## 디버그 HUD: 마지막 피격이 가드였는지.
 var last_guarded: bool = false
+## 히트스톱 동안 보여줄 색 (피격 흰색 / 가드 초록 / 슈퍼아머 주황 / 상쇄 노랑).
+var _flash: Color = Color.WHITE
 ## 디버그 HUD용 마지막 전투 이벤트.
 var last_event: String = ""
 
@@ -76,7 +84,7 @@ func _ready() -> void:
 	add_to_group(&"fighters")
 	facing = 1 if visual.scale.x >= 0.0 else -1
 	hurtbox.hit_received.connect(_on_hit_received)
-	hurtbox.guard_check = can_guard_against
+	hurtbox.defense_check = defend_against
 	posture.broken.connect(_enter_sbs)
 	# HP 0이면 Hurtbox가 모든 타격을 거부한다 — 조용히 안 맞는 것처럼 보이지 않게 확실히 표시한다.
 	health.died.connect(func() -> void: log_event("KO — 더 이상 맞지 않음. 5 또는 패드 Minus 길게: 재시작"))
@@ -86,16 +94,14 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# 이 틱의 모든 타격을 먼저 판정한다 (틱당 한 번 — 처음 도착한 Fighter가 돌린다).
+	# 하위 클래스의 행동 결정(_pre_tick)은 판정 뒤에 — 그래야 어느 Fighter가 먼저 처리되든 결과가 같다.
+	CombatArbiter.step(get_tree())
+	_pre_tick()
 	if hitstop > 0:
 		hitstop -= 1
 		animation_player.speed_scale = 0.0
-		match state:
-			State.HITSTUN, State.SBS:
-				visual.modulate = HIT_FLASH
-			State.GUARDSTUN:
-				visual.modulate = GUARD_FLASH
-			_:
-				visual.modulate = Color.WHITE
+		visual.modulate = _flash
 		return
 	animation_player.speed_scale = 1.0
 	visual.modulate = Color.WHITE
@@ -168,6 +174,17 @@ func is_running() -> bool:
 	return false
 
 
+## 판정 직후, 히트스톱 여부와 상관없이 매 틱 부른다 (입력 버퍼, AI 결정 등). 하위 클래스가 덮어쓴다.
+func _pre_tick() -> void:
+	pass
+
+
+## 지금 누르고 있는(또는 AI가 정한) 좌우 방향. Player는 입력을 그 순간 읽도록 덮어쓴다
+## (판정이 어느 Fighter의 차례에 돌든 같은 입력을 보게).
+func get_hold_direction() -> int:
+	return hold_direction
+
+
 ## FREE 상태에서 매 프레임 이동과 행동을 고른다. Player는 입력, Boss는 AI로 덮어쓴다.
 func _control(_delta: float) -> void:
 	if is_on_floor():
@@ -221,10 +238,19 @@ func _end_dash() -> void:
 	dash_cooldown_left = dash_cooldown
 
 
-## 피격 순간 Hurtbox가 묻는다: 이 공격을 가드하는가.
-func can_guard_against(hitbox: HitboxComponent) -> bool:
+## 피격 순간 Hurtbox가 묻는다: 이 공격에 대한 방어 결과 (공격 대 방어, combat_rules.md 1.3).
+func defend_against(hitbox: HitboxComponent) -> HurtboxComponent.Result:
 	var attacker := hitbox.get_attacker() as Node2D
-	return attacker != null and can_guard_from(attacker.global_position.x)
+	if attacker and can_guard_from(attacker.global_position.x):
+		if hitbox.attack_priority <= guard_priority:
+			return HurtboxComponent.Result.GUARDED
+		log_event("가드 관통: 공격 P%d > 가드 P%d" % [hitbox.attack_priority, guard_priority])
+	var armor := attack.current_armor() if attack else 0
+	if armor > 0:
+		if hitbox.attack_priority <= armor:
+			return HurtboxComponent.Result.ARMORED
+		log_event("슈퍼아머 관통: 공격 P%d > 아머 P%d" % [hitbox.attack_priority, armor])
+	return HurtboxComponent.Result.HIT
 
 
 ## attacker_x에 있는 상대의 공격을 지금 가드할 수 있는가 (HUD 표시에도 쓴다).
@@ -236,13 +262,20 @@ func can_guard_from(attacker_x: float) -> bool:
 	var away := -1 if attacker_x > global_position.x else 1
 	if attacker_x == global_position.x:
 		away = -facing
-	return hold_direction == away
+	return get_hold_direction() == away
 
 
-func _on_hit_received(hitbox: HitboxComponent, guarded: bool) -> void:
+func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) -> void:
 	var attacker: String = hitbox.get_attacker().name
+	var guarded := result == HurtboxComponent.Result.GUARDED
 	hitstop = maxi(hitstop, hitbox.hitstop)
 	last_guarded = guarded
+	_flash = GUARD_FLASH if guarded else HIT_FLASH
+	if result == HurtboxComponent.Result.ARMORED:
+		# 슈퍼아머: 피해·자세 피해는 Hurtbox가 그대로 적용, 경직·넉백·행동 중단은 없음
+		_flash = ARMOR_FLASH
+		log_event("슈퍼아머로 버팀 ← %s (P%d ≤ 아머 P%d): -%d HP, 자세 +%.0f, 행동 유지" % [attacker, hitbox.attack_priority, attack.current_armor(), hitbox.damage, hitbox.posture_damage])
+		return
 	if state == State.SBS:
 		# SBS는 고정 시간: 추가 타격은 피해와 넉백만, 상태·남은 시간은 그대로
 		velocity = hitbox.get_knockback_velocity()
@@ -265,7 +298,14 @@ func _on_hit_received(hitbox: HitboxComponent, guarded: bool) -> void:
 		log_event("피격 ← %s: -%d HP, 자세 +%.0f, 경직 %df, 히트스톱 %df" % [attacker, hitbox.damage, hitbox.posture_damage, hitbox.hitstun, hitbox.hitstop])
 
 
-## 자세 격파: 하던 행동을 끊고 SBS. (피격 처리 직후 Posture가 부른다 — 가드로 차도 똑같다)
+## 동시 충돌에서 같은 우선도로 상쇄됐다 (CombatArbiter가 부른다). 공격은 이어지지만 그 대상은 이번 공격 동안 다시 치지 않는다.
+func on_clash(clash_hitstop: int, reason: String) -> void:
+	hitstop = maxi(hitstop, clash_hitstop)
+	_flash = CLASH_FLASH
+	log_event(reason)
+
+
+## 자세 격파: 하던 행동을 끊고 SBS. (피격 처리 직후 Posture가 부른다 — 가드·슈퍼아머 중이어도 똑같다)
 func _enter_sbs() -> void:
 	if state == State.DASH:
 		_end_dash()
@@ -279,7 +319,9 @@ func _enter_sbs() -> void:
 
 func _on_hit_landed(target: HurtboxComponent, result: HurtboxComponent.Result, hitbox: HitboxComponent) -> void:
 	hitstop = maxi(hitstop, hitbox.hitstop)
-	log_event("%s → %s" % ["가드당함" if result == HurtboxComponent.Result.GUARDED else "적중", target.owner.name])
+	_flash = Color.WHITE
+	var labels := {HurtboxComponent.Result.HIT: "적중", HurtboxComponent.Result.GUARDED: "가드당함", HurtboxComponent.Result.ARMORED: "슈퍼아머에 막힘"}
+	log_event("%s → %s" % [labels.get(result, "?"), target.owner.name])
 
 
 ## 격투게임식 밀어내기: 몸(BodyCollision)은 서로 통과하고, Pushbox가 겹치면 겹친 만큼의 절반씩 서로 옆으로 민다.
