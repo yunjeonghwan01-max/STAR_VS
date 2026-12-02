@@ -172,6 +172,19 @@ func _run() -> void:
 		await _until_free()
 		await _until_free_boss()
 
+	# 11. HP 0 → KO 표시, 이후 타격은 거부 (조용히 안 맞는 상태로 보이지 않게)
+	await _until_free()
+	_player.health.hp = 1
+	_player.posture.reset()
+	_place(400.0, 520.0)
+	await _frames(3)
+	behavior.request_attack()
+	await _until(func() -> bool: return _player.health.is_dead())
+	_check("HP 0 → KO 이벤트 (%s)" % _player.last_event, _player.health.is_dead() and "KO" in _player.last_event)
+	await _until_free()
+	await _frames(5)
+	_check("KO 중엔 회색", _player.visual.modulate == Fighter.KO_TINT)
+
 	print("[ReciprocalTest] OK" if _ok else "[ReciprocalTest] FAIL")
 	quit(0 if _ok else 1)
 

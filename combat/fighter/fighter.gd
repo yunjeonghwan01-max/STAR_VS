@@ -27,6 +27,7 @@ const HIT_FLASH := Color(3.0, 3.0, 3.0)
 const DASH_TINT := Color(0.55, 0.9, 1.6)
 const GUARD_FLASH := Color(0.5, 1.8, 0.7)
 const SBS_TINT := Color(1.6, 0.45, 1.5)
+const KO_TINT := Color(0.35, 0.35, 0.35)
 
 @export var gravity: float = 2000.0
 ## 피격 넉백이 땅에서 줄어드는 정도 (px/s²). 클수록 덜 밀려남.
@@ -77,6 +78,8 @@ func _ready() -> void:
 	hurtbox.hit_received.connect(_on_hit_received)
 	hurtbox.guard_check = can_guard_against
 	posture.broken.connect(_enter_sbs)
+	# HP 0이면 Hurtbox가 모든 타격을 거부한다 — 조용히 안 맞는 것처럼 보이지 않게 확실히 표시한다.
+	health.died.connect(func() -> void: log_event("KO — 더 이상 맞지 않음. 5 또는 패드 Minus 길게: 재시작"))
 	for node in $Combat.get_children():
 		if node is Attack:
 			node.hitbox.hit_landed.connect(_on_hit_landed.bind(node.hitbox))
@@ -151,6 +154,8 @@ func _physics_process(delta: float) -> void:
 	elif state == State.SBS:
 		# 깜빡여서 일반 경직과 구별
 		visual.modulate = SBS_TINT if (sbs_left / 6) % 2 == 0 else Color.WHITE
+	if health.is_dead():
+		visual.modulate = KO_TINT
 
 
 func _slide_to_stop(delta: float) -> void:
@@ -305,8 +310,8 @@ func log_event(text: String) -> void:
 
 
 func debug_text() -> String:
-	var line := "%s  %s\n    HP   %s %d/%d\n    자세 %s %.0f/%.0f  (최근 +%.0f)" % [
-		name, State.keys()[state],
+	var line := "%s  %s%s\n    HP   %s %d/%d\n    자세 %s %.0f/%.0f  (최근 +%.0f)" % [
+		name, State.keys()[state], "  [KO]" if health.is_dead() else "",
 		_bar(health.hp, health.max_hp), health.hp, health.max_hp,
 		_bar(posture.posture, posture.max_posture), posture.posture, posture.max_posture, posture.last_damage]
 	line += "\n   "
