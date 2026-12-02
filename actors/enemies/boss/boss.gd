@@ -29,6 +29,8 @@ func debug_text() -> String:
 	if test_behavior == null:
 		return text
 	var mode := "  모드 %s" % test_behavior.mode_name()
+	if o.armor_priority > 0:
+		mode += "  O아머 P%d %s" % [o.armor_priority, "[켜짐]" if attack == o and o.current_armor() > 0 else "(O 선딜·판정 중에만)"]
 	var line_end := text.find("
 ")
 	return text + mode if line_end < 0 else text.insert(line_end, mode)
