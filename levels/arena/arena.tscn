@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bwrjdms6th3k4"]
 
-[ext_resource type="PackedScene" path="res://actors/player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" uid="uid://b3mbwagsbgpxb" path="res://actors/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" uid="uid://desbeebw3ramr" path="res://actors/enemies/boss/boss.tscn" id="2_boss"]
 
 [sub_resource type="RectangleShape2D" id="floor_shape"]
@@ -40,7 +40,7 @@ shape = SubResource("wall_shape")
 offset_top = 640.0
 offset_right = 1280.0
 offset_bottom = 720.0
-color = Color(0.5795594, 0.608053, 0.9371745, 1)
+color = Color(0.8910277, 0.7657115, 0.60864276, 1)
 
 [node name="Actors" type="Node2D" parent="." unique_id=236961913]
 
