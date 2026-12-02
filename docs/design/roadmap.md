@@ -6,7 +6,7 @@
 
 **1주차 (~12/7) — 뼈대가 플레이 가능해지는 주**
 - 아레나 (한 화면 사각형, 임시 그래픽)
-- Plyin: 이동, 점프, 무적 대쉬, style 전환, 핵심 연결기 (BZ, FL, LX, SN, SK), 캔슬 타이밍
+- Plyin: 이동, 점프, 대시, style 전환, 핵심 연결기 (BZ, FL, LX, SN, SK), 캔슬 타이밍
 - 보스 기본 페이즈: O, IF, BT, AGD, 기본 AI와 예고 동작
 - 전투 규칙 BASE: 양쪽 O에 선딜·공격·후딜, 피격 경직 (`combat_rules.md` 0.1)
 - POSTURE 게이지와 Stance Break State(SBS) (양쪽 공용)

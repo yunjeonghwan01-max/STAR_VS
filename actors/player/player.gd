@@ -56,6 +56,9 @@ func _physics_process(delta: float) -> void:
 		_attack_buffer = input_buffer_frames
 	elif _attack_buffer > 0:
 		_attack_buffer -= 1
+	# 대시 중 공격 → 캔슬 (FREE의 공격은 _control에서)
+	if state == State.DASH and _attack_buffer > 0 and start_attack(bo):
+		_attack_buffer = 0
 	super(delta)
 
 
@@ -67,6 +70,9 @@ func _control(delta: float) -> void:
 		set_facing(int(direction))
 	if Input.is_action_just_pressed(&"player_jump") and is_on_floor():
 		velocity.y = -jump_velocity
+	# 대시: 좌우 입력이 있으면 그 방향, 없으면 바라보는 방향
+	if Input.is_action_just_pressed(&"player_dash") and start_dash(int(direction) if direction != 0.0 else facing):
+		return
 	# 점프와 같은 프레임에 누르면 점프 공격이 된다.
 	if _attack_buffer > 0 and start_attack(bo):
 		_attack_buffer = 0
@@ -116,6 +122,8 @@ func _update_animation() -> void:
 	var animation := &"idle"
 	if not is_on_floor():
 		animation = &"jump"
+	elif state == State.DASH:
+		animation = &"run"  # 임시: 대시 애니메이션이 아직 없다 (색으로 구분)
 	elif state != State.FREE:
 		animation = &"idle"  # 임시: 공격·피격 애니메이션이 아직 없다
 	elif velocity.x != 0.0 and _running:
