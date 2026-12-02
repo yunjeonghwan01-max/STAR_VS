@@ -1,21 +1,85 @@
 extends CanvasLayer
 
+## 개발 툴킷. 게임 일시정지와 상관없이 항상 동작한다.
+##   F1 / 1   디버그 HUD
+##   F2 / 2   Hitbox(빨강) · Hurtbox(초록) · Pushbox(노랑) 표시
+##   F3 / 3   슬로모션
+##   F4 / 4   프레임 진행 모드 (게임 정지)
+##   F5       프레임 진행 모드에서 물리 틱 1회 진행
+##   5        재시작 / 패드 Minus 길게 누르기(restart_hold_time초)
+##   Esc / 6 / F6 / 패드 Plus   일시정지
+
+## 패드 Minus를 이 시간(초) 동안 눌러야 재시작. 중간에 떼면 취소.
+@export var restart_hold_time: float = 1.0
+## 슬로모션 배속.
+@export var slow_motion_scale: float = 0.25
+
+var _frame_advance := false
+var _step_pending := false
+var _restart_hold_start := -1
+var _restart_fired := false
 
 @onready var debug_hud: Control = $DebugHud
 
 
+func _enter_tree() -> void:
+	Tuning.apply(self)
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# 모든 게임 노드보다 늦게 물리 처리해야, 틱 1회 진행 뒤 같은 틱 안에서 다시 멈출 수 있다.
+	process_physics_priority = 1000
+	# 재시작으로 툴킷이 새로 생기면 정지·슬로모션 상태도 처음으로.
+	get_tree().paused = false
+	Engine.time_scale = 1.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("tool_toggle_hud"):
-		_toggle_debug_hud()
+		debug_hud.visible = not debug_hud.visible
+	elif event.is_action_pressed("tool_toggle_hitboxes"):
+		_toggle_collision_shapes()
+	elif event.is_action_pressed("tool_slow_motion"):
+		Engine.time_scale = 1.0 if Engine.time_scale != 1.0 else slow_motion_scale
+	elif event.is_action_pressed("tool_frame_advance"):
+		_frame_advance = not _frame_advance
+		get_tree().paused = _frame_advance
+	elif event.is_action_pressed("tool_step"):
+		if _frame_advance:
+			get_tree().paused = false
+			_step_pending = true
 	elif event.is_action_pressed("tool_restart"):
 		get_tree().reload_current_scene()
-	elif event.is_action_pressed("tool_pause"):
+	elif event.is_action_pressed("tool_pause") and not _frame_advance:
 		get_tree().paused = not get_tree().paused
 
 
-func _toggle_debug_hud() -> void:
-	debug_hud.visible = not debug_hud.visible
+func _process(_delta: float) -> void:
+	# 실제 시간으로 잰다 (슬로모션·정지 중에도 1초는 1초).
+	if Input.is_action_pressed("tool_restart_hold"):
+		if _restart_hold_start < 0:
+			_restart_hold_start = Time.get_ticks_msec()
+		elif not _restart_fired and Time.get_ticks_msec() - _restart_hold_start >= restart_hold_time * 1000.0:
+			_restart_fired = true
+			get_tree().reload_current_scene()
+	else:
+		_restart_hold_start = -1
+		_restart_fired = false
+
+
+func _physics_process(_delta: float) -> void:
+	if _step_pending:
+		_step_pending = false
+		get_tree().paused = true
+
+
+func is_frame_advance() -> bool:
+	return _frame_advance
+
+
+func _toggle_collision_shapes() -> void:
+	var tree := get_tree()
+	tree.debug_collisions_hint = not tree.debug_collisions_hint
+	for shape in tree.root.find_children("*", "CollisionShape2D", true, false):
+		shape.queue_redraw()

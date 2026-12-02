@@ -99,14 +99,16 @@ Godot 엔진의 실제 제약이 이 문서와 충돌하면 **엔진 제약이 �
 ```text
 ActorRoot (CharacterBody2D)
 ├── Visual          보이는 요소. 좌우 반전은 여기서만 (판정 노드를 뒤집지 않는다)
-├── BodyCollision   Actor ↔ World 물리 충돌. Hitbox/Hurtbox와 별개
-├── Combat          Health, Hurtbox, Ability 노드(MeleeAttack/AttackHitbox 등), 공격 관련 Timer 등
+├── BodyCollision   Actor ↔ World 물리 충돌. Hitbox/Hurtbox와 별개 (Actor끼리는 통과)
+├── Pushbox         Actor끼리 밀어내기 (Area2D + CollisionShape2D). 겹치면 Fighter가 옆으로 민다
+├── Combat (Node2D) Health, Hurtbox, 기술 노드(Attack + 자식 Hitbox/Visual) 등
 ├── Sensors         감지만 한다. 판단/행동은 Actor/State가 한다
 ├── Components      재사용 가치가 실제로 있는 행동 Component
 └── Audio
 ```
 
-- **캐릭터 애니메이션은 `Visual/Sprite2D` + Root 직속 `AnimationPlayer`** 로 한다 (AnimatedSprite2D 쓰지 않음). 스프라이트 frame, Hitbox on/off, 캔슬 구간, 효과음, 이펙트 스폰을 한 타임라인 키프레임으로 맞추기 위해서다. `AnimationPlayer`는 `Visual` 밖에 둔다 (판정 노드까지 키프레임하므로).
+- **캐릭터 애니메이션은 `Visual/Sprite2D` + Root 직속 `AnimationPlayer`** 로 한다 (AnimatedSprite2D 쓰지 않음). 효과음·이펙트 스폰도 이 타임라인 키프레임으로 맞춘다. `AnimationPlayer`는 `Visual` 밖에 둔다.
+- **공격 구간(startup/active/recovery)과 Hitbox on/off는 AnimationPlayer가 아니라 `Attack`의 프레임 카운터가 쥔다** (2026-12-03 변경). 이유: 수치를 `*_tuning.cfg`에서 바로 조절하고, 히트스톱 때 카운터만 멈추면 되기 때문. 공격 그림이 생기면 애니메이션 길이를 프레임 데이터에 맞춘다. 단위는 물리 프레임(1/60초).
 
 - **방향 규칙**: `Visual.scale.x = 1`이면 **오른쪽**, `-1`이면 왼쪽을 본다. 코드는 `Visual.scale.x`에 바라보는 방향(+1/-1)만 넣는다. 원본 그림이 왼쪽을 보고 있으면 씬에서 `Sprite2D.flip_h = true`로 한 번 맞춰 두고, 코드에서 그림 방향을 보정하지 않는다. 새 스프라이트를 넣을 때 그림 방향부터 확인한다 (현재 Plyin·보스 원본 모두 왼쪽을 봄 → `flip_h = true`).
 
@@ -134,25 +136,37 @@ Attack:        Root ├ Hitbox ├ Visual(optional) └ Lifetime
 모든 데미지는 이 한 경로로만 흐른다. `combat/components/`.
 
 ```text
-HitboxComponent (Area2D)  ──area_entered──▶  HurtboxComponent (Area2D)  ──▶  HealthComponent (Node)
-  damage, source, knockback                    receive_hit(damage, source, knockback)    hp, take_damage()
-  reset_hits() 사이 같은 Hurtbox 1회             hit_received 시그널 → Actor 반응           damaged / died 시그널
-  hit_landed 시그널 → 공격 쪽 연출               invincibility_duration                    died → Actor가 처리
+HitboxComponent (Area2D)  ──active 동안 겹침 검사──▶  HurtboxComponent (Area2D)  ──▶  HealthComponent (Node)
+  damage, hitstun, knockback, hitstop                 receive_hit(hitbox)                     hp, take_damage()
+  active, facing, source                              hit_received(hitbox) → Fighter 반응      damaged / died 시그널
+  reset_hits() 사이 같은 Hurtbox 1회                    invincibility_duration                  died → Actor가 처리
+  hit_landed 시그널 → 공격 쪽(히트스톱)
 ```
 
 | Component | 파일 | 공개 API | Signal |
 |---|---|---|---|
 | `HealthComponent` (Node) | `health/health.gd` | `max_hp`, `hp`, `take_damage(amount) -> bool`, `is_dead()` | `damaged(amount)`, `died` |
-| `HurtboxComponent` (Area2D) | `hurtbox/hurtbox.gd` | `health: HealthComponent`, `invincibility_duration`, `invincible`, `receive_hit(damage, source, knockback) -> bool` | `hit_received(damage, source, knockback)` |
-| `HitboxComponent` (Area2D) | `hitbox/hitbox.gd` | `damage`, `knockback_force`, `knockback_direction`, `apply_on_contact`, `source`, `hit_targets`, `reset_hits()` | `hit_landed(hurtbox)`, `hurtbox_entered(hurtbox)` |
+| `HurtboxComponent` (Area2D) | `hurtbox/hurtbox.gd` | `health: HealthComponent`, `invincibility_duration`, `invincible`, `receive_hit(hitbox) -> bool` | `hit_received(hitbox)` |
+| `HitboxComponent` (Area2D) | `hitbox/hitbox.gd` | `damage`, `hitstun`(f), `knockback`(px/s, x=앞), `hitstop`(f), `active`, `facing`, `source`, `hit_targets`, `reset_hits()`, `get_attacker()`, `get_knockback_velocity()` | `hit_landed(hurtbox)` |
 
-- 공격 쪽은 `HitboxComponent`를 가진다. 판정 on/off는 `monitoring`으로, 중복 방지는 Hitbox가 한다.
-  다단히트처럼 공격 쪽이 타이밍/데미지를 직접 정하면 `apply_on_contact = false`로 두고 `hurtbox_entered`를 받아 `receive_hit()`을 직접 호출한다.
+- 공격 쪽은 `HitboxComponent`를 가진다. 판정 on/off는 `active`로 한다 (`monitoring`을 켜고 끄지 않는다 — 피격 콜백 안에서도 즉시 꺼지게). Hitbox는 `process_physics_priority = -1`로 모든 Fighter보다 먼저 판정한다. 중복 방지는 Hitbox가 하고, 다단히트는 `reset_hits()`를 주기적으로 부른다.
+- 타격 성질(피해·경직·넉백·히트스톱, 나중에 자세 피해·우선도)은 Hitbox가 가진다 — 스윗스팟·투사체도 같은 모양. 맞는 쪽은 `hit_received(hitbox)`로 읽는다.
 - `source`가 비어 있으면 Hitbox의 `owner`(씬 루트)가 공격자다. 투사체는 스폰한 Actor를 `source`에 넣는다.
 - 맞는 쪽은 `Combat/Health` + `Combat/Hurtbox`(→ `health` export 연결)를 가진다. Actor 스크립트는 `take_damage()`를 갖지 않고 시그널로만 반응한다.
 - 피격 대상을 `area.owner` / `has_method()`로 찾지 않는다. `HurtboxComponent` 타입으로 판별한다.
 - 컴포넌트는 씬에 저장된 노드로 쓰는 것을 기본으로 한다. `owner`가 없으면(코드로만 생성) `HealthComponent` 로그와 `HurtboxComponent` 경고는 컴포넌트 자신의 노드 이름을 쓴다.
 - `take_damage()`는 피격마다 `[Health] <owner> HP: x/y`를 `print`한다 (디버그 로그).
+
+### Fighter / Attack — 전투 행동 실행
+
+| 스크립트 | 파일 | 역할 |
+|---|---|---|
+| `Fighter` (CharacterBody2D) | `combat/fighter/fighter.gd` | Player와 Boss의 공통 몸통. 상태(`FREE`/`ATTACK`/`HITSTUN`), 중력, 방향(`set_facing`), `start_attack(attack)`, 피격 반응(경직·넉백·공격 중단), 히트스톱, Pushbox 밀어내기, `debug_text()`. **velocity는 `_physics_process` 한 곳에서 상태별로만 정한다.** 하위 클래스는 `_control()`(FREE일 때 행동 고르기)과 `_update_animation()`만 덮어쓴다 |
+| `Attack` (Node2D) | `combat/attacks/attack.gd` | 기술 하나의 프레임 구간 실행기. `startup`/`active_frames`/`recovery`(f), `advance_speed`. `start(facing)` / `tick()` / `stop()`. 자식 `Hitbox`(필수), `Visual`(선택, active 동안 표시) |
+
+- 입력 해석은 Player만 한다 (Input Map 액션 → 방향·상태 해석 → Fighter API). Boss(AI)는 같은 Fighter API를 직접 부른다.
+- 기술 노드는 `Combat/<약칭>` (예: `Combat/BO`). 수치는 `[Combat/BO]`(구간) / `[Combat/BO/Hitbox]`(타격) 튜닝 섹션.
+- 좌우: Attack은 Hitbox **위치**만 방향에 맞춰 옮기고(판정 노드는 뒤집지 않음), Attack의 `Visual`만 `scale.x`로 뒤집는다.
 
 ### Collision Layer 원칙
 
@@ -163,6 +177,17 @@ HitboxComponent (Area2D)  ──area_entered──▶  HurtboxComponent (Area2D)
 - 바디(CharacterBody2D)는 world만 mask한다.
 - Hitbox(Area2D)는 상대 진영의 Hurtbox 레이어만 mask한다.
 - Hurtbox(Area2D)는 layer만 가지고 mask는 0 (스스로 감지하지 않고 감지당하기만 한다).
+
+STAR_VS 레이어:
+
+| 번호 | 이름 | 누가 layer | 누가 mask |
+|---|---|---|---|
+| 1 | world | 아레나 바닥·벽 | Actor 바디 |
+| 2 | player_hurtbox | Player Hurtbox | 보스 Hitbox |
+| 3 | enemy_hurtbox | Boss Hurtbox | Player Hitbox |
+| 4 | pushbox | 모든 Pushbox | 모든 Pushbox |
+
+Actor 바디는 layer 0 / mask world — Actor끼리는 통과하고 Pushbox로 밀어낸다. 자기 Hurtbox는 자기 Hitbox의 mask에 없으므로 자기 공격에 맞지 않는다.
 
 ### Level
 
@@ -203,23 +228,30 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 │   │   ├── Bounds (StaticBody2D)             Floor / Ceiling / WallLeft / WallRight (CollisionShape2D)
 │   │   └── FloorVisual (ColorRect)
 │   └── Actors
-│       ├── Player (CharacterBody2D)          actors/player/player.tscn (+ player.gd, player_tuning.cfg)
+│       ├── Player (Fighter)                  actors/player/player.tscn (+ player.gd, player_tuning.cfg)
 │       │   ├── Visual/Sprite2D               3×3 시트, frame은 AnimationPlayer가 바꾼다
 │       │   ├── BodyCollision
-│       │   └── AnimationPlayer               idle
-│       └── Boss (CharacterBody2D)            actors/enemies/boss/boss.tscn (스크립트 없음, 왼쪽을 보고 서 있기만)
+│       │   ├── AnimationPlayer               idle / walk / run / jump / land
+│       │   ├── Pushbox
+│       │   └── Combat
+│       │       ├── Health / Hurtbox
+│       │       └── BO (Attack)               임시 평타: Hitbox + Visual(임시 베기 도형)
+│       └── Boss (Fighter)                    actors/enemies/boss/boss.tscn (+ boss.gd, boss_tuning.cfg). AI 없음, 맞기만
 │           ├── Visual/Sprite2D
 │           ├── BodyCollision
-│           └── AnimationPlayer               idle
+│           ├── AnimationPlayer               idle
+│           ├── Pushbox
+│           └── Combat/Health, Combat/Hurtbox
 └── Toolkit (CanvasLayer)                     toolkit/toolkit.tscn
     └── DebugHud (Control)                    toolkit/debug_hud.gd
         └── InfoLabel (Label)
 ```
 
 - `Tuning` (`core/data/tuning.gd`): 씬 루트가 `_enter_tree()`에서 `Tuning.apply(self)`. 자가검사: `godot --path . --headless -s res://core/data/tuning_test.gd`.
-- `Toolkit` (`toolkit.gd`): `tool_toggle_hud` HUD 표시 토글, `tool_restart` 현재 씬 재시작, `tool_pause` `get_tree().paused` 토글.
-- `DebugHud`: FPS, Frame Time, 현재 씬 이름을 매 프레임 표시.
-- Combat Pipeline 컴포넌트는 아직 어느 씬에서도 인스턴스되지 않는다 (사용하는 Actor/Attack이 생길 때 붙인다).
+- `Toolkit` (`toolkit.gd`, `toolkit_tuning.cfg`): F1 HUD, F2 Hitbox(빨강)·Hurtbox(초록)·Pushbox(노랑) 표시, F3 슬로모션, F4 프레임 진행 모드, F5 틱 1회 진행, `5`/패드 Minus 길게 재시작, Esc/`6`/F6/패드 Plus 일시정지. 재시작하면 정지·슬로모션이 풀린다.
+- `DebugHud`: FPS, 씬, 슬로모션·정지 상태, Fighter마다 상태·공격 구간·HP·경직·히트스톱·마지막 전투 이벤트.
+- 입력 배치와 커맨드 규칙: `docs/design/plyin.md` "조작".
+- 헤드리스 자가검사 (`godot --path . --headless -s res://<경로>`): `core/data/tuning_test.gd`, `actors/player/player_run_test.gd`, `actors/player/player_input_test.gd`(가상 패드 이벤트), `combat/combat_test.gd`, `toolkit/toolkit_test.gd`.
 
 ---
 

@@ -3,6 +3,15 @@
 [ext_resource type="Texture2D" uid="uid://d4iwqs0h5cec1" path="res://assets/characters/enemy/STAR_ENEMY_idle.png" id="1_idle"]
 [ext_resource type="Texture2D" uid="uid://d3y1edvkri053" path="res://assets/temporary/STAR_ENEMY_run.png" id="2_run"]
 [ext_resource type="Texture2D" uid="uid://c8ng315qx68ec" path="res://assets/temporary/STAR_ENEMY_jump.png" id="3_jump"]
+[ext_resource type="Script" uid="uid://dwfx16sauw73a" path="res://actors/enemies/boss/boss.gd" id="c_boss"]
+[ext_resource type="Script" uid="uid://d0v7cuhd24gh0" path="res://combat/components/health/health.gd" id="c_health"]
+[ext_resource type="Script" uid="uid://bx17y8ogjsb4r" path="res://combat/components/hurtbox/hurtbox.gd" id="c_hurtbox"]
+
+[sub_resource type="RectangleShape2D" id="pushbox_shape"]
+size = Vector2(60, 140)
+
+[sub_resource type="RectangleShape2D" id="hurtbox_shape"]
+size = Vector2(80, 150)
 
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(80, 150)
@@ -104,6 +113,8 @@ _data = {
 }
 
 [node name="Boss" type="CharacterBody2D" unique_id=1160647140]
+collision_layer = 0
+script = ExtResource("c_boss")
 scale = Vector2(1.2, 1.2)
 
 [node name="Visual" type="Node2D" parent="." unique_id=667105332]
@@ -123,3 +134,27 @@ shape = SubResource("body_shape")
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1912905419]
 libraries/ = SubResource("anim_library")
 autoplay = &"idle"
+
+[node name="Pushbox" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 8
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Pushbox"]
+position = Vector2(0, -75)
+shape = SubResource("pushbox_shape")
+debug_color = Color(1, 0.85, 0.2, 0.25)
+
+[node name="Combat" type="Node2D" parent="."]
+
+[node name="Health" type="Node" parent="Combat"]
+script = ExtResource("c_health")
+
+[node name="Hurtbox" type="Area2D" parent="Combat" node_paths=PackedStringArray("health")]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("c_hurtbox")
+health = NodePath("../Health")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/Hurtbox"]
+position = Vector2(0, -75)
+shape = SubResource("hurtbox_shape")

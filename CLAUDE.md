@@ -30,7 +30,7 @@ godot --path . --headless --import   # parse/import all resources
 godot --path . --headless --quit     # load the project and exit
 ```
 
-There are no automated tests yet. Add small headless checks where they catch real regressions (e.g. tuning-file warnings, combo/cancel timing logic); don't build a test framework for its own sake.
+Small headless self-checks exist (listed in `docs/structure.md` section 5; run each with `godot --path . --headless -s res://<path>`). Add one where it catches a real regression (e.g. combo/cancel timing); don't build a test framework for its own sake.
 
 ## Tools available to Claude
 
@@ -60,7 +60,7 @@ Key points (details in `docs/structure.md`):
 
 The debug HUD (`toolkit/debug_hud.gd`) renders FPS, frame time, and current scene name every frame. Debug tools useful for this game (e.g. reset boss HP, force boss phase, fill ultimate gauge) belong here as further `tool_*` actions.
 
-All damage flows through one path, provided in `combat/components/`: `HitboxComponent` → `HurtboxComponent.receive_hit(damage, source, knockback)` → `HealthComponent.take_damage()`. Attackers own a `HitboxComponent` (toggled via `monitoring`; it dedupes per `reset_hits()`; `apply_on_contact = false` hands hit timing to the attacker via `hurtbox_entered`); defenders own `Combat/Health` + `Combat/Hurtbox` (with the `health` export wired) and react only through the `hit_received` / `damaged` / `died` signals — actor scripts have no `take_damage()`, and targets are never looked up via `area.owner` or `has_method()`. Keep the components' API and behavior stable; game-specific attack logic belongs in the game's own actors/abilities.
+All damage flows through one path, provided in `combat/components/`: `HitboxComponent` → `HurtboxComponent.receive_hit(hitbox)` → `HealthComponent.take_damage()`. Attackers own a `HitboxComponent` that carries the hit properties (damage, hitstun, knockback, hitstop) and is toggled via its `active` flag (it dedupes per `reset_hits()`); actions run through `Fighter` (`combat/fighter/`, shared body of Plyin and the boss) and `Attack` (`combat/attacks/`, frame-data phases); defenders own `Combat/Health` + `Combat/Hurtbox` (with the `health` export wired) and react only through the `hit_received` / `damaged` / `died` signals — actor scripts have no `take_damage()`, and targets are never looked up via `area.owner` or `has_method()`. Keep the components' API and behavior stable; game-specific attack logic belongs in the game's own actors/abilities.
 - Game mechanics layered on top of a hit (Posture gauge, hitstun/launch, combo decay, burn) react to these signals or are carried by the attacker; they must not fork a second damage path.
 
 Actors follow the vocabulary in `docs/structure.md`: `Visual` (only this flips with facing), `BodyCollision` (the `CollisionShape2D` itself — direct child of the body), `Combat`, and `Sensors` / `Components` / `Audio` only when actually needed. An actor-specific skill lives in `actors/<actor>/abilities/<name>/` and moves to `combat/` only once a second user exists.

@@ -61,7 +61,53 @@ BZ 시동 → FL → style(BA) → LX → SN → SK → BO(원안: AO) → style
 궁극기는 O 다음이나 style(AB) 직후에 섞으면 연결될 듯.
 > [미정] 원안에 "SK → AO"로 적혀 있으나 이 시점은 B 스타일이라 BO로 해석함. 디렉터 확인 필요.
 
+## 조작 — 통합 입력 체계 [확정 2026-12-03]
+
+키보드와 게임패드를 모두 지원하고, SHOW의 주력 장치는 **Nintendo Switch Pro Controller**. 기술마다 키를 주지 않고 **방향 커맨드 + 현재 스타일 + 전투 상태**로 해석한다.
+흐름: 물리 입력 → Input Map 액션(`project.godot`) → Player가 방향·스타일·상태로 해석 → Fighter/Attack이 실행. 보스 AI는 해석 없이 Fighter API를 직접 부른다.
+
+| 행동 | 키보드 | 프로콘 (닌텐도 인쇄 기준) | 액션 | 상태 |
+|---|---|---|---|---|
+| 이동 | ← → | 왼쪽 스틱 좌우 | `player_move_left/right` | 작동 |
+| 달리기 | 같은 방향 더블탭 | 스틱 수평 80% 이상 (데드존 20%, 히스테리시스 5%) | — | 작동 |
+| 점프 | Space | B 또는 R (각각 단독) | `player_jump` | 작동 |
+| O (평타) | Z | Y | `player_attack` | 작동 (지금은 임시 BO 1타) |
+| DASH | X | ZR | `player_dash` | 정의만 (명세 확정 후 구현) |
+| SKILL | S | A | `player_skill` | 정의만 |
+| ULT | D | X | `player_ult` | 정의만 |
+| STYLE | A | L | `player_style` | 정의만 |
+| COUNTER | C | ZL | `player_counter` | 정의만 |
+| 커맨드 위 / 아래 | ↑ / ↓ | 스틱 위 / 아래 | `player_command_up/down` | 정의만 |
+| 상호작용 | E | Y (O와 공유) | `player_interaction` | 정의만 (상호작용 대상이 아직 없음) |
+| 일시정지 | Esc | Plus | `tool_pause` | 작동 |
+| 재시작 | `5` (툴킷) | Minus 1초 길게 | `tool_restart` / `tool_restart_hold` | 작동 |
+
+- 키보드 ↑는 점프가 아니다 (↑↓는 방향 커맨드 전용).
+- 프로콘 버튼 ↔ Godot 상수: 닌텐도 B = `JOY_BUTTON_A`, A = `JOY_BUTTON_B`, Y = `JOY_BUTTON_X`, X = `JOY_BUTTON_Y`, L/R = 숄더, Plus = `START`, Minus = `BACK`, ZL/ZR = 트리거 축(`JOY_AXIS_TRIGGER_LEFT/RIGHT`).
+- 수치(데드존, 달리기 기준, 히스테리시스, 입력 버퍼, 재시작 길게 누르기 시간)는 `player_tuning.cfg` / `toolkit/toolkit_tuning.cfg`.
+
+### 방향 커맨드 (일반 스킬) [초기 제안, 바꿀 수 있음]
+
+| 커맨드 | STYLE A | STYLE B |
+|---|---|---|
+| 위 + SKILL | SR | LX |
+| 중립 / 좌 / 우 + SKILL | BZ | SN |
+| 아래 + SKILL | FL | SK |
+| ULT | SG | NV |
+| O | AO | BO |
+
+해석 규칙 (SKILL 구현 때 적용):
+- SKILL을 누른 순간의 방향을 본다. 수직 입력이 있으면 수직 커맨드가 우선 (대각 위 = 위, 대각 아래 = 아래). 좌우 이동 중에도 발동.
+- 키보드 ↑↓ 동시 = 중립. 스틱 수직 임계값 0.5 [튜닝], 데드존 안쪽 흔들림은 무시.
+- 입력 버퍼에는 누른 순간 해석한 기술(스타일·방향 포함)을 저장한다 — 버퍼 대기 중 방향키를 놓아도 다른 기술로 바뀌지 않는다.
+- 같은 틱에 STYLE과 공격이 들어오면 **STYLE을 먼저** 처리하고, 공격은 바뀐 스타일로 해석한다 [제안].
+
+### STYLE / COUNTER / 상호작용
+- **STYLE**: 키 하나. A 상태면 style(AB), B 상태면 style(BA). 두 전환의 행동과 특성은 위 "style" 그대로.
+- **COUNTER**: 키 하나를 Reversal Initiative Transfer(RIT)와 Active Retribution Counter(ARC)가 공유한다. FREE → ARC 시도, HITSTUN → RIT 시도, ATTACK·Stance Break State(SBS) → 불가. 발동 조건은 `combat_rules.md`. 내부 로직은 따로 (입력만 공유). RIT 입력이 실패하거나 버퍼에 남아도 경직이 끝난 직후 ARC로 넘어가지 않는다 (COUNTER는 버퍼에 넣지 않거나, 넣은 상태를 함께 저장).
+- **상호작용 (프로콘 Y = O와 공유)**: 한 번 누름이 두 행동을 동시에 하지 않는다. 명확한 상호작용 대상이 활성화된 경우에만 상호작용이 우선하고, 그때는 공격으로 다시 처리하지 않는다. 가까이 있다는 이유만으로 전투 중 평타를 가로채지 않는다. 지금은 대상이 없어서 Y는 항상 O.
+
 ## 구현 메모 [제안]
 
 - 모든 `0.?초`, `??도`, 데미지, 자원량은 `actors/player/player_tuning.cfg`.
-- 시연용 조작 입력: O, 스킬 3, ULT, style, 대쉬, 점프, 가드 = 9개. 게임패드 기준 + 키보드 지원.
+- ~~시연용 조작 입력: O, 스킬 3, ULT, style, 대쉬, 점프, 가드 = 9개~~ → **폐기 (2026-12-03).** 기술마다 키를 주는 방식 대신 아래 "조작"의 통합 입력 체계를 쓴다.

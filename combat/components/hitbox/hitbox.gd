@@ -1,45 +1,71 @@
 class_name HitboxComponent
 extends Area2D
 
-## 공격 판정 영역. 상대 진영의 HurtboxComponent에 닿으면 receive_hit()을 호출한다.
+## 공격 판정 영역. active인 동안 매 물리 프레임, 겹친 상대 진영 HurtboxComponent에 receive_hit(self)를 부른다.
 ## reset_hits()부터 다음 reset_hits()까지(= 한 번의 공격 판정) 같은 Hurtbox는 한 번만 친다.
-## 판정 on/off는 사용하는 쪽이 monitoring으로 제어한다.
+## 다단히트는 공격 쪽이 reset_hits()를 주기적으로 부르면 된다.
 ##
-## apply_on_contact = false면 데미지를 직접 주지 않고 hurtbox_entered만 알린다.
-## (다단히트처럼 공격 쪽이 대상별 타이밍/데미지를 직접 처리하는 경우)
+## 타격 성질(피해·경직·넉백·히트스톱)은 이 Hitbox가 가진다. 맞는 쪽은 hit_received(hitbox)로 이 값을 읽는다.
+## 상대 진영 구분은 collision mask(상대 Hurtbox 레이어)로 한다 — 자기 Hurtbox는 mask에 없으므로 자기 공격에 맞지 않는다.
 
 signal hit_landed(hurtbox: HurtboxComponent)
-signal hurtbox_entered(hurtbox: HurtboxComponent)
+
+const ACTIVE_COLOR := Color(1.0, 0.15, 0.1, 0.55)
+const INACTIVE_COLOR := Color(1.0, 0.4, 0.3, 0.12)
 
 @export var damage: int = 10
-@export var knockback_force: float = 0.0
-@export var apply_on_contact: bool = true
+## 피격 경직 (프레임, 1/60초).
+@export var hitstun: int = 0
+## 넉백 속도 (px/s). x는 공격자가 바라보는 방향 기준 앞(+) / 뒤(-), y는 위(-) / 아래(+).
+@export var knockback: Vector2 = Vector2.ZERO
+## 히트스톱 (프레임). 맞은 쪽과 때린 쪽이 함께 멈춘다.
+@export var hitstop: int = 0
 
+## 켜져 있는 동안만 판정한다. monitoring과 달리 피격 콜백 안에서 꺼도 그 즉시 꺼진다.
+var active := false:
+	set(value):
+		active = value
+		_set_debug_color(ACTIVE_COLOR if value else INACTIVE_COLOR)
 ## 공격자. 비어 있으면 owner(이 Hitbox를 가진 씬 루트)를 쓴다. 투사체는 스폰한 Actor를 넣는다.
 var source: Node = null
-var knockback_direction: Vector2 = Vector2.ZERO
+## 공격자가 바라보는 방향 (+1 오른쪽 / -1 왼쪽). 넉백 x에 곱한다.
+var facing: int = 1
 var hit_targets: Array[HurtboxComponent] = []
 
 
 func _ready() -> void:
-	area_entered.connect(_on_area_entered)
+	# 모든 Fighter보다 먼저 판정해서, 적중 프레임에 양쪽이 같은 프레임부터 히트스톱에 들어가게 한다.
+	process_physics_priority = -1
+	_set_debug_color(INACTIVE_COLOR)
+
+
+func _physics_process(_delta: float) -> void:
+	if not active:
+		return
+	for area in get_overlapping_areas():
+		var hurtbox := area as HurtboxComponent
+		if hurtbox == null or hurtbox in hit_targets:
+			continue
+		if hurtbox.receive_hit(self):
+			hit_targets.append(hurtbox)
+			hit_landed.emit(hurtbox)
+		if not active:  # 적중 처리 중 공격이 끊겼으면 즉시 멈춘다
+			return
 
 
 func reset_hits() -> void:
 	hit_targets.clear()
 
 
-func _on_area_entered(area: Area2D) -> void:
-	var hurtbox := area as HurtboxComponent
-	if hurtbox == null or hurtbox in hit_targets:
-		return
+func get_attacker() -> Node:
+	return source if source else owner
 
-	if not apply_on_contact:
-		hit_targets.append(hurtbox)
-		hurtbox_entered.emit(hurtbox)
-		return
 
-	var attacker := source if source else owner
-	if hurtbox.receive_hit(damage, attacker, knockback_direction * knockback_force):
-		hit_targets.append(hurtbox)
-		hit_landed.emit(hurtbox)
+func get_knockback_velocity() -> Vector2:
+	return Vector2(knockback.x * facing, knockback.y)
+
+
+func _set_debug_color(color: Color) -> void:
+	for child in get_children():
+		if child is CollisionShape2D:
+			child.debug_color = color

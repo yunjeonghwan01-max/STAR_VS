@@ -179,3 +179,21 @@
 - 커밋: feat/arena-idle
 - 판정:
 - 디렉터 메모:
+
+### #18 — 2026-12-03 — STEP 1 전투 기반 + 통합 입력 체계
+- 디렉터 요청: STEP 1 Combat Foundation(공격·피격이 성립하는 최소 전투) + Unified Input System(키보드/프로콘, 방향 커맨드, 기술별 독립 키 폐기). 승인: Fighter / Attack / Hitbox·Hurtbox / 피격 반응 / 히트스톱(캐릭터별) / Pushbox / 전진 기본 공격 / 공중 공격 유지.
+- 무엇을 바꿨나
+  - 전투: `combat/fighter/fighter.gd`(Player·Boss 공통 몸통, 상태 FREE/ATTACK/HITSTUN, velocity 단독 소유, 히트스톱, Pushbox 밀어내기), `combat/attacks/attack.gd`(프레임 구간 실행기). Hitbox/Hurtbox API 변경: `receive_hit(hitbox)`, 판정 on/off는 `active`, 타격 성질(피해·경직·넉백·히트스톱)은 Hitbox. `apply_on_contact`/`hurtbox_entered` 제거(쓰는 곳 없었음).
+  - Plyin: Z / 프로콘 Y로 임시 BO 1타(선딜 5f, 판정 3f, 후딜 14f, 전진 150px/s, 피해 8, 경직 20f, 넉백 220, 히트스톱 5f). 공중에서도 나가고 착지해도 이어짐. 입력 버퍼 6f. 맞히면 보스가 하얗게 번쩍이며 멈췄다 밀려남. 아직 공격 그림이 없어 하늘색 베기 도형만 판정 동안 보임.
+  - 보스: AI 없이 맞기만 하는 상대(HP 1000). 두 캐릭터 몸은 서로 통과하고 Pushbox로 밀어냄(머리 위에 서는 일 없음).
+  - 입력: 통합 입력 체계 전체를 Input Map에 정의(plyin.md "조작"). 프로콘 스틱 데드존 0.2 / 달리기 0.8 / 히스테리시스 0.05, B·R 각각 점프, 패드 연결 해제 시 이동 해제. 쓰이지 않던 `player_confirm`(X)·`player_cancel`(Esc)·`player_move_up/down` 제거 → `player_command_up/down`.
+  - 툴킷: F1 HUD(캐릭터별 상태·구간·HP·경직·히트스톱·이벤트), F2 판정 표시, F3 슬로모션, F4 프레임 진행, F5 틱 1회, 5 / Minus 1초 재시작, Esc / Plus 일시정지. **재시작 키보드 F5 → 5로 이동**(F5가 틱 진행이 됨), 일시정지에 Esc 추가.
+  - 레이어 이름: world / player_hurtbox / enemy_hurtbox / pushbox.
+- 해볼 것: 보스 앞에서 Z(또는 Y) — 내딛으며 베고, 보스가 번쩍·정지·밀림. 점프 공격, 달리다 공격, 연타. F2로 판정 박스, F1로 상태, F4+F5로 한 프레임씩. 프로콘 스틱 살짝 / 끝까지.
+- 검증(실행한 것): 헤드리스 자가검사 5개 OK — combat_test(선딜 중 미적중, 1회 적중, 히트스톱 동안 양쪽 정지, 넉백 방향, 좌우 반전, 점프 공격, 버퍼, 밀어내기, 공격 뒤 복귀), player_input_test(가상 패드 이벤트: 데드존·걷기·달리기·히스테리시스·연결 해제·B+R 점프 1회), player_run_test(키보드 더블탭 회귀 없음), toolkit_test(F4 정지, F5 틱 정확히 1회), tuning_test. 메인 씬 헤드리스 180프레임 실행 에러·Tuning 경고 없음.
+- 검증 안 한 것: 실물 프로콘(버튼 배치, ZL/ZR 트리거 축, 실제 연결 해제), F2 판정 표시가 실행 중 즉시 다시 그려지는지(눈으로 확인 필요), Minus 길게 재시작·Esc 일시정지의 실제 키 입력, 플레이 감각 전부.
+- 알려진 한계: 공격·피격 애니메이션 없음(임시 도형·번쩍임). 동시 타격(트레이드)은 처리 안 함(우선도 단계). 보스 루트 scale 1.2 그대로. 키보드 `5`는 재시작, F5는 틱 진행이라 헷갈릴 수 있음.
+- 다음 결정: STEP 1 판정 후 병합 여부. 다음 단계 후보 = POSTURE·SBS 또는 DASH 명세.
+- 커밋: feat/combat-foundation
+- 판정:
+- 디렉터 메모:
