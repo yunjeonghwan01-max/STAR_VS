@@ -1,9 +1,35 @@
 extends Fighter
 
-## 폭발의 왕. 지금은 AI 없이 서서 맞기만 한다 (STEP 1 전투 테스트 대상).
-## AI가 생기면 _control()을 덮어써서 Player와 같은 Fighter API(start_attack 등)를 직접 부른다.
+## 폭발의 왕. 임시 O(거구의 강한 근접 타격) 하나를 가진다. 진짜 AI는 아직 없다.
+## 무엇을 할지는 자식 TestBehavior(boss_test_behavior.gd)가 고른다 — 진짜 AI로 바꿀 때 그 노드만 교체한다.
+## AI도 Player와 같은 Fighter API(start_attack, start_dash, set_facing)를 직접 부른다.
 ## 수치는 boss_tuning.cfg.
+
+@onready var o: Attack = $Combat/O
+@onready var test_behavior: Node = get_node_or_null(^"TestBehavior")
 
 
 func _enter_tree() -> void:
 	Tuning.apply(self)
+
+
+func _physics_process(delta: float) -> void:
+	if test_behavior and hitstop == 0:
+		test_behavior.control(self, o)
+	super(delta)
+
+
+## TestBehavior가 FREE의 행동(velocity 포함)을 이미 정했다. 없으면 기본(땅에서 정지).
+func _control(delta: float) -> void:
+	if test_behavior == null:
+		super(delta)
+
+
+func debug_text() -> String:
+	var text := super()
+	if test_behavior == null:
+		return text
+	var mode := "  모드 %s" % test_behavior.mode_name()
+	var line_end := text.find("
+")
+	return text + mode if line_end < 0 else text.insert(line_end, mode)

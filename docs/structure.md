@@ -236,22 +236,25 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 │       │   └── Combat
 │       │       ├── Health / Hurtbox
 │       │       └── BO (Attack)               임시 평타: Hitbox + Visual(임시 베기 도형)
-│       └── Boss (Fighter)                    actors/enemies/boss/boss.tscn (+ boss.gd, boss_tuning.cfg). AI 없음, 맞기만
+│       └── Boss (Fighter)                    actors/enemies/boss/boss.tscn (+ boss.gd, boss_tuning.cfg)
 │           ├── Visual/Sprite2D
 │           ├── BodyCollision
 │           ├── AnimationPlayer               idle
 │           ├── Pushbox
-│           └── Combat/Health, Combat/Hurtbox
+│           ├── Combat
+│           │   ├── Health / Hurtbox
+│           │   └── O (Attack)                임시 O: Hitbox(mask player_hurtbox) + Visual(임시 버스트 도형)
+│           └── TestBehavior                  boss_test_behavior.gd — PASSIVE / REPEAT / APPROACH. 진짜 AI가 생기면 이 노드만 교체
 └── Toolkit (CanvasLayer)                     toolkit/toolkit.tscn
     └── DebugHud (Control)                    toolkit/debug_hud.gd
         └── InfoLabel (Label)
 ```
 
 - `Tuning` (`core/data/tuning.gd`): 씬 루트가 `_enter_tree()`에서 `Tuning.apply(self)`. 자가검사: `godot --path . --headless -s res://core/data/tuning_test.gd`.
-- `Toolkit` (`toolkit.gd`, `toolkit_tuning.cfg`): F1 HUD, F2 Hitbox(빨강)·Hurtbox(초록)·Pushbox(노랑) 표시, F3 슬로모션, F4 프레임 진행 모드, F5 틱 1회 진행, `5`/패드 Minus 길게 재시작, Esc/`6`/F6/패드 Plus 일시정지. 재시작하면 정지·슬로모션이 풀린다.
+- `Toolkit` (`toolkit.gd`, `toolkit_tuning.cfg`): F1 HUD, F2 Hitbox(빨강)·Hurtbox(초록)·Pushbox(노랑) 표시, F3 슬로모션, F4 프레임 진행 모드, F5 틱 1회 진행, F6 보스 테스트 행동 순환, F7 보스 공격 1회 요청, `5`/패드 Minus 길게 재시작, Esc/`6`/패드 Plus 일시정지. 재시작하면 정지·슬로모션이 풀린다.
 - `DebugHud`: FPS, 씬, 슬로모션·정지 상태, Fighter마다 상태·공격 구간·HP·경직·히트스톱·마지막 전투 이벤트.
 - 입력 배치와 커맨드 규칙: `docs/design/plyin.md` "조작".
-- 헤드리스 자가검사 (`godot --path . --headless -s res://<경로>`): `core/data/tuning_test.gd`, `actors/player/player_run_test.gd`, `actors/player/player_input_test.gd`(가상 패드 이벤트), `combat/combat_test.gd`, `combat/dash_test.gd`, `toolkit/toolkit_test.gd`.
+- 헤드리스 자가검사 (`godot --path . --headless -s res://<경로>`): `core/data/tuning_test.gd`, `actors/player/player_run_test.gd`, `actors/player/player_input_test.gd`(가상 패드 이벤트), `combat/combat_test.gd`, `combat/dash_test.gd`, `combat/reciprocal_test.gd`, `toolkit/toolkit_test.gd`.
 
 ---
 

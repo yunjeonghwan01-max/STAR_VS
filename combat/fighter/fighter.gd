@@ -175,12 +175,12 @@ func _on_hit_received(hitbox: HitboxComponent) -> void:
 	hitstun = hitbox.hitstun
 	velocity = hitbox.get_knockback_velocity()
 	hitstop = maxi(hitstop, hitbox.hitstop)
-	_log("피격 ← %s: -%d HP, 경직 %df, 히트스톱 %df" % [hitbox.get_attacker().name, hitbox.damage, hitbox.hitstun, hitbox.hitstop])
+	log_event("피격 ← %s: -%d HP, 경직 %df, 히트스톱 %df" % [hitbox.get_attacker().name, hitbox.damage, hitbox.hitstun, hitbox.hitstop])
 
 
 func _on_hit_landed(target: HurtboxComponent, hitbox: HitboxComponent) -> void:
 	hitstop = maxi(hitstop, hitbox.hitstop)
-	_log("적중 → %s" % target.owner.name)
+	log_event("적중 → %s" % target.owner.name)
 
 
 ## 격투게임식 밀어내기: 몸(BodyCollision)은 서로 통과하고, Pushbox가 겹치면 겹친 만큼의 절반씩 서로 옆으로 민다.
@@ -205,7 +205,7 @@ func _area_rect(area: Area2D) -> Rect2:
 	return shape.global_transform * shape.shape.get_rect()
 
 
-func _log(text: String) -> void:
+func log_event(text: String) -> void:
 	last_event = text
 	print("[Combat] %s %s" % [name, text])
 

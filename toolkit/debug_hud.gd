@@ -25,4 +25,6 @@ func _process(_delta: float) -> void:
 		text += "   PAUSED"
 	for fighter in tree.get_nodes_in_group(&"fighters"):
 		text += "\n\n" + fighter.debug_text()
+		if fighter.health.is_dead():
+			text += "\n    HP 0 — 5 또는 패드 Minus 길게: 재시작"
 	info_label.text = text

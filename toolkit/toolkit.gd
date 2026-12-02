@@ -6,8 +6,10 @@ extends CanvasLayer
 ##   F3 / 3   슬로모션
 ##   F4 / 4   프레임 진행 모드 (게임 정지)
 ##   F5       프레임 진행 모드에서 물리 틱 1회 진행
+##   F6       보스 테스트 행동 순환 (PASSIVE → REPEAT → APPROACH)
+##   F7       보스에게 공격 1회 요청 (다음 물리 틱에 FREE일 때만 — 프레임 진행 모드면 F5로 진행)
 ##   5        재시작 / 패드 Minus 길게 누르기(restart_hold_time초)
-##   Esc / 6 / F6 / 패드 Plus   일시정지
+##   Esc / 6 / 패드 Plus   일시정지
 
 ## 패드 Minus를 이 시간(초) 동안 눌러야 재시작. 중간에 떼면 취소.
 @export var restart_hold_time: float = 1.0
@@ -49,6 +51,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _frame_advance:
 			get_tree().paused = false
 			_step_pending = true
+	elif event.is_action_pressed("tool_boss_mode"):
+		get_tree().call_group(&"boss_test_behavior", &"cycle_mode")
+	elif event.is_action_pressed("tool_boss_attack"):
+		get_tree().call_group(&"boss_test_behavior", &"request_attack")
 	elif event.is_action_pressed("tool_restart"):
 		get_tree().reload_current_scene()
 	elif event.is_action_pressed("tool_pause") and not _frame_advance:
