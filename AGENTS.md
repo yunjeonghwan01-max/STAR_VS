@@ -56,7 +56,7 @@ There are two audiences; keep them separate.
 
 ## 6. Tuning Files
 
-Player-facing tunable values (HP, damage, Break gauge amounts, cooldowns, ultimate gauge, key timings like style-cancel windows) live in one tuning file per object scene: `<scene>_tuning.cfg` next to `<scene>.tscn` (e.g. `actors/player/player_tuning.cfg`). It is the **single source of truth**, so the human can change numbers without Claude.
+Player-facing tunable values (HP, damage, Posture gauge amounts, cooldowns, ultimate gauge, key timings like style-cancel windows) live in one tuning file per object scene: `<scene>_tuning.cfg` next to `<scene>.tscn` (e.g. `actors/player/player_tuning.cfg`). It is the **single source of truth**, so the human can change numbers without Claude.
 
 - The loader `core/data/tuning.gd` (`Tuning.apply(self)`) does not exist yet. Create it together with the first actor that has tunable values: the scene root calls `Tuning.apply(self)` in `_enter_tree()`, which overwrites node properties before any child `_ready()`. File values win over `.gd` defaults and `.tscn` overrides.
 - Format: Godot `ConfigFile`. Section = node path from the scene root (`[.]` = root, `[Combat/Health]`), key = property name. Comments (`;`) are in **Korean**, describing what the number means in play ("; BZ 충전 시간(초). 짧을수록 빠르게 쏨").
@@ -103,7 +103,7 @@ The human never has to use this. It is here for agents delegating work to other 
 
 ## 10. Glossary
 
-The human names skills, mechanics, and characters with abbreviations (BZ, FL, LX, IF, AGD, style, Detonation, Break…). Use them in conversation, docs, and comments, and map them to the right system. The full list is in **`docs/design/glossary.md`**. When a new term appears, add it there.
+The human names skills, mechanics, and characters with abbreviations (BZ, FL, LX, IF, AGD, style, Detonation, Posture, BREAK…). Use them in conversation, docs, and comments, and map them to the right system. The full list is in **`docs/design/glossary.md`**. When a new term appears, add it there.
 
 ## 11. Communication
 

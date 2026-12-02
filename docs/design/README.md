@@ -8,6 +8,7 @@
 | 문서 | 내용 | 주로 누가 쓰나 |
 |---|---|---|
 | [vision.md](vision.md) | 왜 만드는가, 작업 방식, 다섯 가지 함정 | 디렉터의 말 |
+| [combat_rules.md](combat_rules.md) | 전투 규칙 V1 (우선도, 콤보, 역전/개별 카운터, 랠리, Posture, 강한 그로기, style, AI, 보스 BREAK). 전투 판정은 여기가 기준 | 디렉터 기획 |
 | [combat_grammar.md](combat_grammar.md) | 두 캐릭터가 공유하는 전투 문법 (키트 구조, 자세 게이지, 대쉬·점프, 무한콤보 방지, 비주얼 문법) | 공동 |
 | [plyin.md](plyin.md) | 플레이어 Plyin(플라인) | 디렉터 기획 + 구현 메모 |
 | [boss.md](boss.md) | 보스 "폭발의 왕" (이름 미정) | 디렉터 기획 + 구현 메모 |
