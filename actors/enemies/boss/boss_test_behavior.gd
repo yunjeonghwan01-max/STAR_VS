@@ -6,7 +6,7 @@ extends Node
 ##   REPEAT   - 공격이 끝나고 repeat_interval 프레임마다 플레이어 쪽을 보고 O (사거리 무시 — 판정·타이밍 실험용)
 ##   APPROACH - 사거리 밖이면 걸어서(멀면 대시로) 접근, 사거리 안이면 O, 끝나면 approach_wait 프레임 대기
 ##   GUARD    - 제자리에서 플라인 반대쪽을 누르고 있다 (뒤로 가드 검증·자세 압박 실험용. 기획상 보스는 원래 가드하지 않는다)
-## 툴킷: F6 모드 순환, F7 공격 1회 요청 (FREE일 때만 받아들인다), F8 O 슈퍼아머 순환.
+## 툴킷: F6 모드 순환, F7 공격 1회 요청 (FREE일 때만 받아들인다), F9 O 슈퍼아머 순환.
 
 enum Mode { PASSIVE, REPEAT, APPROACH, GUARD }
 
@@ -36,7 +36,7 @@ func cycle_mode() -> void:
 	print("[BossTest] 모드: %s" % Mode.keys()[mode])
 
 
-## 보스 O의 슈퍼아머를 순환한다: 없음 → P1 → P2 → P3 (툴킷 F8).
+## 보스 O의 슈퍼아머를 순환한다: 없음 → P1 → P2 → P3 (툴킷 F9).
 func cycle_armor() -> void:
 	var attack: Attack = get_parent().o
 	attack.armor_priority = (attack.armor_priority + 1) % 4

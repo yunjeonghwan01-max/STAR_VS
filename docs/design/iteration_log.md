@@ -285,3 +285,12 @@
 - 커밋: feat/combat-foundation
 - 판정:
 - 디렉터 메모:
+
+### #26 — 2026-12-03 — 툴킷: 보스 O 슈퍼아머 순환 F8 → F9
+- 디렉터 제보: F8을 누르면 게임 창이 그냥 꺼짐.
+- 원인(추정): F8은 Godot 에디터의 "실행 중인 프로젝트 정지" 단축키라 에디터에서 실행한 게임에서 우리 입력보다 먼저 먹힌다. 헤드리스 테스트로는 잡을 수 없었다.
+- 무엇을 바꿨나: project.godot `tool_boss_armor` 키를 F9로, 주석·문서(toolkit.gd, boss_test_behavior.gd, boss_tuning.cfg, structure.md, boss.md)의 F8 표기를 F9로.
+- 검증: 헤드리스 quit 에러 없음, arena_test OK. 에디터 실행에서 F9 동작은 디렉터 확인 필요.
+- 커밋: feat/combat-foundation
+- 판정:
+- 디렉터 메모:
