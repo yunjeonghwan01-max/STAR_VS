@@ -56,6 +56,8 @@ func _physics_process(delta: float) -> void:
 		_attack_buffer = input_buffer_frames
 	elif _attack_buffer > 0:
 		_attack_buffer -= 1
+	# 뒤로 가드는 피격 순간의 입력으로 판정한다 (상태와 상관없이 매 틱 갱신, 판정 규칙은 Fighter).
+	hold_direction = int(signf(Input.get_axis(&"player_move_left", &"player_move_right")))
 	# 대시 중 공격 → 캔슬 (FREE의 공격은 _control에서)
 	if state == State.DASH and _attack_buffer > 0 and start_attack(bo):
 		_attack_buffer = 0
@@ -107,6 +109,10 @@ func _update_running(direction: float, delta: float) -> void:
 	elif _run_by_stick:
 		_running = false
 		_run_by_stick = false
+
+
+func is_running() -> bool:
+	return _running
 
 
 func _on_joy_connection_changed(_device: int, connected: bool) -> void:

@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   F3 / 3   슬로모션
 ##   F4 / 4   프레임 진행 모드 (게임 정지)
 ##   F5       프레임 진행 모드에서 물리 틱 1회 진행
-##   F6       보스 테스트 행동 순환 (PASSIVE → REPEAT → APPROACH)
+##   F6       보스 테스트 행동 순환 (PASSIVE → REPEAT → APPROACH → GUARD)
 ##   F7       보스에게 공격 1회 요청 (다음 물리 틱에 FREE일 때만 — 프레임 진행 모드면 F5로 진행)
 ##   5        재시작 / 패드 Minus 길게 누르기(restart_hold_time초)
 ##   Esc / 6 / 패드 Plus   일시정지

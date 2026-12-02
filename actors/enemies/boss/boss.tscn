@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://ca5b56ra6rmy" path="res://combat/attacks/attack.gd" id="c_attack"]
 [ext_resource type="Script" uid="uid://ccskgv0c6im1v" path="res://combat/components/hitbox/hitbox.gd" id="c_hitbox"]
 [ext_resource type="Script" uid="uid://b286fhjkc7yy6" path="res://actors/enemies/boss/boss_test_behavior.gd" id="c_test"]
+[ext_resource type="Script" uid="uid://1257w2c76rbl" path="res://combat/components/posture/posture.gd" id="c_posture"]
 
 [sub_resource type="RectangleShape2D" id="o_hitbox_shape"]
 size = Vector2(90, 80)
@@ -155,11 +156,15 @@ debug_color = Color(1, 0.85, 0.2, 0.25)
 [node name="Health" type="Node" parent="Combat"]
 script = ExtResource("c_health")
 
-[node name="Hurtbox" type="Area2D" parent="Combat" node_paths=PackedStringArray("health")]
+[node name="Posture" type="Node" parent="Combat"]
+script = ExtResource("c_posture")
+
+[node name="Hurtbox" type="Area2D" parent="Combat" node_paths=PackedStringArray("health", "posture")]
 collision_layer = 4
 collision_mask = 0
 script = ExtResource("c_hurtbox")
 health = NodePath("../Health")
+posture = NodePath("../Posture")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/Hurtbox"]
 position = Vector2(0, -75)

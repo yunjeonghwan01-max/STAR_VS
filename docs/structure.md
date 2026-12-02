@@ -146,11 +146,13 @@ HitboxComponent (Area2D)  ──active 동안 겹침 검사──▶  HurtboxCom
 | Component | 파일 | 공개 API | Signal |
 |---|---|---|---|
 | `HealthComponent` (Node) | `health/health.gd` | `max_hp`, `hp`, `take_damage(amount) -> bool`, `is_dead()` | `damaged(amount)`, `died` |
-| `HurtboxComponent` (Area2D) | `hurtbox/hurtbox.gd` | `health: HealthComponent`, `invincibility_duration`, `invincible`, `receive_hit(hitbox) -> bool` | `hit_received(hitbox)` |
-| `HitboxComponent` (Area2D) | `hitbox/hitbox.gd` | `damage`, `hitstun`(f), `knockback`(px/s, x=앞), `hitstop`(f), `active`, `facing`, `source`, `hit_targets`, `reset_hits()`, `get_attacker()`, `get_knockback_velocity()` | `hit_landed(hurtbox)` |
+| `PostureComponent` (Node) | `posture/posture.gd` | `max_posture`, `posture`, `recovery_delay`(f), `recovery_per_frame`, `locked`, `add(amount)`, `tick()`, `reset()` | `broken` |
+| `HurtboxComponent` (Area2D) | `hurtbox/hurtbox.gd` | `health`, `posture`, `guard_check: Callable`, `invincibility_duration`, `invincible`, `receive_hit(hitbox) -> Result`(`REJECTED`/`HIT`/`GUARDED`) | `hit_received(hitbox, guarded)` |
+| `HitboxComponent` (Area2D) | `hitbox/hitbox.gd` | `damage`, `hitstun`(f), `knockback`(px/s, x=앞), `hitstop`(f), `posture_damage`, `guard_damage`, `guard_posture_damage`, `guardstun`(f), `active`, `facing`, `source`, `hit_targets`, `reset_hits()`, `get_attacker()`, `get_knockback_velocity()` | `hit_landed(hurtbox, result)` |
 
 - 공격 쪽은 `HitboxComponent`를 가진다. 판정 on/off는 `active`로 한다 (`monitoring`을 켜고 끄지 않는다 — 피격 콜백 안에서도 즉시 꺼지게). Hitbox는 `process_physics_priority = -1`로 모든 Fighter보다 먼저 판정한다. 중복 방지는 Hitbox가 하고, 다단히트는 `reset_hits()`를 주기적으로 부른다.
-- 타격 성질(피해·경직·넉백·히트스톱, 나중에 자세 피해·우선도)은 Hitbox가 가진다 — 스윗스팟·투사체도 같은 모양. 맞는 쪽은 `hit_received(hitbox)`로 읽는다.
+- 타격 성질(피해·경직·넉백·히트스톱·자세 피해·가드 시 값, 나중에 우선도)은 Hitbox가 가진다 — 스윗스팟·투사체도 같은 모양.
+- **감지와 결과 적용을 나눈다**: Hitbox는 겹침을 감지해 `receive_hit()`만 부르고, Hurtbox가 결과(거부 / 피격 / 가드 — 가드 여부는 `guard_check`로 피격 순간 Fighter에 묻는다)를 정해 Health·Posture에 한 번씩 적용한다. PRIORITY 단계에서는 감지된 타격을 같은 틱 안에서 모아 비교한 뒤 적용하도록 이 경계를 쓴다.
 - `source`가 비어 있으면 Hitbox의 `owner`(씬 루트)가 공격자다. 투사체는 스폰한 Actor를 `source`에 넣는다.
 - 맞는 쪽은 `Combat/Health` + `Combat/Hurtbox`(→ `health` export 연결)를 가진다. Actor 스크립트는 `take_damage()`를 갖지 않고 시그널로만 반응한다.
 - 피격 대상을 `area.owner` / `has_method()`로 찾지 않는다. `HurtboxComponent` 타입으로 판별한다.
@@ -161,7 +163,7 @@ HitboxComponent (Area2D)  ──active 동안 겹침 검사──▶  HurtboxCom
 
 | 스크립트 | 파일 | 역할 |
 |---|---|---|
-| `Fighter` (CharacterBody2D) | `combat/fighter/fighter.gd` | Player와 Boss의 공통 몸통. 상태(`FREE`/`ATTACK`/`HITSTUN`/`DASH`), 중력, 방향(`set_facing`), `start_attack(attack)`(DASH 중이면 캔슬), `start_dash(direction)`, 피격 반응(경직·넉백·공격 중단), 히트스톱, Pushbox 밀어내기, `debug_text()`. **velocity는 `_physics_process` 한 곳에서 상태별로만 정한다.** 하위 클래스는 `_control()`(FREE일 때 행동 고르기)과 `_update_animation()`만 덮어쓴다 |
+| `Fighter` (CharacterBody2D) | `combat/fighter/fighter.gd` | Player와 Boss의 공통 몸통. 상태(`FREE`/`ATTACK`/`HITSTUN`/`DASH`/`GUARDSTUN`/`SBS`), 뒤로 가드 판정(`hold_direction`, `can_guard_against`), 자세 격파 → SBS, 중력, 방향(`set_facing`), `start_attack(attack)`(DASH 중이면 캔슬), `start_dash(direction)`, 피격 반응(경직·넉백·공격 중단), 히트스톱, Pushbox 밀어내기, `debug_text()`. **velocity는 `_physics_process` 한 곳에서 상태별로만 정한다.** 하위 클래스는 `_control()`(FREE일 때 행동 고르기)과 `_update_animation()`만 덮어쓴다 |
 | `Attack` (Node2D) | `combat/attacks/attack.gd` | 기술 하나의 프레임 구간 실행기. `startup`/`active_frames`/`recovery`(f), `advance_speed`. `start(facing)` / `tick()` / `stop()`. 자식 `Hitbox`(필수), `Visual`(선택, active 동안 표시) |
 
 - 입력 해석은 Player만 한다 (Input Map 액션 → 방향·상태 해석 → Fighter API). Boss(AI)는 같은 Fighter API를 직접 부른다.
@@ -234,7 +236,7 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 │       │   ├── AnimationPlayer               idle / walk / run / jump / land
 │       │   ├── Pushbox
 │       │   └── Combat
-│       │       ├── Health / Hurtbox
+│       │       ├── Health / Posture / Hurtbox
 │       │       └── BO (Attack)               임시 평타: Hitbox + Visual(임시 베기 도형)
 │       └── Boss (Fighter)                    actors/enemies/boss/boss.tscn (+ boss.gd, boss_tuning.cfg)
 │           ├── Visual/Sprite2D
@@ -242,9 +244,9 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 │           ├── AnimationPlayer               idle
 │           ├── Pushbox
 │           ├── Combat
-│           │   ├── Health / Hurtbox
+│           │   ├── Health / Posture / Hurtbox
 │           │   └── O (Attack)                임시 O: Hitbox(mask player_hurtbox) + Visual(임시 버스트 도형)
-│           └── TestBehavior                  boss_test_behavior.gd — PASSIVE / REPEAT / APPROACH. 진짜 AI가 생기면 이 노드만 교체
+│           └── TestBehavior                  boss_test_behavior.gd — PASSIVE / REPEAT / APPROACH / GUARD. 진짜 AI가 생기면 이 노드만 교체
 └── Toolkit (CanvasLayer)                     toolkit/toolkit.tscn
     └── DebugHud (Control)                    toolkit/debug_hud.gd
         └── InfoLabel (Label)
@@ -254,7 +256,7 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 - `Toolkit` (`toolkit.gd`, `toolkit_tuning.cfg`): F1 HUD, F2 Hitbox(빨강)·Hurtbox(초록)·Pushbox(노랑) 표시, F3 슬로모션, F4 프레임 진행 모드, F5 틱 1회 진행, F6 보스 테스트 행동 순환, F7 보스 공격 1회 요청, `5`/패드 Minus 길게 재시작, Esc/`6`/패드 Plus 일시정지. 재시작하면 정지·슬로모션이 풀린다.
 - `DebugHud`: FPS, 씬, 슬로모션·정지 상태, Fighter마다 상태·공격 구간·HP·경직·히트스톱·마지막 전투 이벤트.
 - 입력 배치와 커맨드 규칙: `docs/design/plyin.md` "조작".
-- 헤드리스 자가검사 (`godot --path . --headless -s res://<경로>`): `core/data/tuning_test.gd`, `actors/player/player_run_test.gd`, `actors/player/player_input_test.gd`(가상 패드 이벤트), `combat/combat_test.gd`, `combat/dash_test.gd`, `combat/reciprocal_test.gd`, `toolkit/toolkit_test.gd`.
+- 헤드리스 자가검사 (`godot --path . --headless -s res://<경로>`): `core/data/tuning_test.gd`, `actors/player/player_run_test.gd`, `actors/player/player_input_test.gd`(가상 패드 이벤트), `combat/combat_test.gd`, `combat/dash_test.gd`, `combat/reciprocal_test.gd`, `combat/defense_test.gd`, `toolkit/toolkit_test.gd`.
 
 ---
 

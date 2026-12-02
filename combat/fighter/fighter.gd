@@ -10,14 +10,23 @@ extends CharacterBody2D
 ##   DASH    - 정한 방향으로 dash_speed 고정 (방향 전환 불가). 공중 대시는 수직 속도 0에서 중력 없이 수평으로,
 ##             끝나면 기존 공중 이동처럼 0부터 다시 떨어진다. 벽에 막히면 바로 끝. FREE·DASH에서 공격으로 캔슬 가능
 ##   HITSTUN - 넉백 (땅에서는 마찰로 감속), 경직이 끝나면 FREE
-## 히트스톱 중에는 아무것도 진행하지 않는다 (이동·중력·공격 구간·애니메이션 모두 정지).
+##   GUARDSTUN - 가드 경직. 밀려나기만 한다. 이 동안에도 계속 뒤를 누르고 있으면 다음 타격도 막는다
+##   SBS     - 자세 격파 (Stance Break State). sbs_frames 동안 아무 행동 불가. 추가 피격은 피해·넉백만 받고
+##             SBS를 끊거나 늘리지 않는다. 끝나면 자세 게이지를 0으로 되돌리고 FREE
+## 히트스톱 중에는 아무것도 진행하지 않는다 (이동·중력·공격 구간·자세 회복·애니메이션 모두 정지).
 ##
-## 씬 구성: Visual, BodyCollision, Pushbox(Area2D), Combat/Health, Combat/Hurtbox, Combat/<기술>(Attack), AnimationPlayer.
+## 뒤로 가드 (plyin.md "가드"): 피격 순간, 땅 위 + FREE(또는 GUARDSTUN) + 달리는 중 아님 + hold_direction이
+## 공격자 위치의 반대쪽이면 가드. hold_direction은 Player는 입력으로, AI는 직접 정한다 — 같은 규칙.
+##
+## 씬 구성: Visual, BodyCollision, Pushbox(Area2D), Combat/Health, Combat/Posture, Combat/Hurtbox,
+##          Combat/<기술>(Attack), AnimationPlayer.
 
-enum State { FREE, ATTACK, HITSTUN, DASH }
+enum State { FREE, ATTACK, HITSTUN, DASH, GUARDSTUN, SBS }
 
 const HIT_FLASH := Color(3.0, 3.0, 3.0)
 const DASH_TINT := Color(0.55, 0.9, 1.6)
+const GUARD_FLASH := Color(0.5, 1.8, 0.7)
+const SBS_TINT := Color(1.6, 0.45, 1.5)
 
 @export var gravity: float = 2000.0
 ## 피격 넉백이 땅에서 줄어드는 정도 (px/s²). 클수록 덜 밀려남.
@@ -32,6 +41,8 @@ const DASH_TINT := Color(0.55, 0.9, 1.6)
 @export var air_dashes: int = 1
 ## 대시를 공격으로 캔슬할 때 남기는 수평 속도 비율 (0~1). 공중 공격은 관성을 유지하므로 이 속도로 날아간다.
 @export var dash_cancel_carry: float = 0.4
+## SBS 지속 (프레임). 고정값 — 추가 피격으로 늘거나 줄지 않는다.
+@export var sbs_frames: int = 120
 
 var state: State = State.FREE
 ## +1 오른쪽, -1 왼쪽. Visual.scale.x와 같다.
@@ -43,6 +54,12 @@ var dash_left: int = 0
 var dash_cooldown_left: int = 0
 var air_dashes_left: int = 0
 var _dash_dir: int = 1
+var guardstun: int = 0
+var sbs_left: int = 0
+## 지금 누르고 있는(또는 AI가 정한) 좌우 방향. -1 / 0 / +1. 뒤로 가드 판정에 쓴다.
+var hold_direction: int = 0
+## 디버그 HUD: 마지막 피격이 가드였는지.
+var last_guarded: bool = false
 ## 디버그 HUD용 마지막 전투 이벤트.
 var last_event: String = ""
 
@@ -51,12 +68,15 @@ var last_event: String = ""
 @onready var pushbox: Area2D = $Pushbox
 @onready var health: HealthComponent = $Combat/Health
 @onready var hurtbox: HurtboxComponent = $Combat/Hurtbox
+@onready var posture: PostureComponent = $Combat/Posture
 
 
 func _ready() -> void:
 	add_to_group(&"fighters")
 	facing = 1 if visual.scale.x >= 0.0 else -1
 	hurtbox.hit_received.connect(_on_hit_received)
+	hurtbox.guard_check = can_guard_against
+	posture.broken.connect(_enter_sbs)
 	for node in $Combat.get_children():
 		if node is Attack:
 			node.hitbox.hit_landed.connect(_on_hit_landed.bind(node.hitbox))
@@ -66,11 +86,18 @@ func _physics_process(delta: float) -> void:
 	if hitstop > 0:
 		hitstop -= 1
 		animation_player.speed_scale = 0.0
-		visual.modulate = HIT_FLASH if state == State.HITSTUN else Color.WHITE
+		match state:
+			State.HITSTUN, State.SBS:
+				visual.modulate = HIT_FLASH
+			State.GUARDSTUN:
+				visual.modulate = GUARD_FLASH
+			_:
+				visual.modulate = Color.WHITE
 		return
 	animation_player.speed_scale = 1.0
 	visual.modulate = Color.WHITE
 
+	posture.tick()
 	if dash_cooldown_left > 0:
 		dash_cooldown_left -= 1
 	if is_on_floor():
@@ -88,11 +115,22 @@ func _physics_process(delta: float) -> void:
 				attack = null
 				state = State.FREE
 		State.HITSTUN:
-			if is_on_floor():
-				velocity.x = move_toward(velocity.x, 0.0, knockback_friction * delta)
+			_slide_to_stop(delta)
 			hitstun -= 1
 			if hitstun <= 0:
 				state = State.FREE
+		State.GUARDSTUN:
+			_slide_to_stop(delta)
+			guardstun -= 1
+			if guardstun <= 0:
+				state = State.FREE
+		State.SBS:
+			_slide_to_stop(delta)
+			sbs_left -= 1
+			if sbs_left <= 0:
+				state = State.FREE
+				posture.reset()
+				log_event("SBS 종료 — 자세 게이지 0")
 		State.DASH:
 			# 시작 프레임 포함 dash_frames 프레임 동안 이동한다.
 			dash_left -= 1
@@ -110,6 +148,19 @@ func _physics_process(delta: float) -> void:
 	_update_animation()
 	if state == State.DASH:
 		visual.modulate = DASH_TINT
+	elif state == State.SBS:
+		# 깜빡여서 일반 경직과 구별
+		visual.modulate = SBS_TINT if (sbs_left / 6) % 2 == 0 else Color.WHITE
+
+
+func _slide_to_stop(delta: float) -> void:
+	if is_on_floor():
+		velocity.x = move_toward(velocity.x, 0.0, knockback_friction * delta)
+
+
+## 하위 클래스: 지금 달리는 중인지 (뒤로 달리기는 가드 불가). Player가 덮어쓴다.
+func is_running() -> bool:
+	return false
 
 
 ## FREE 상태에서 매 프레임 이동과 행동을 고른다. Player는 입력, Boss는 AI로 덮어쓴다.
@@ -165,22 +216,65 @@ func _end_dash() -> void:
 	dash_cooldown_left = dash_cooldown
 
 
-func _on_hit_received(hitbox: HitboxComponent) -> void:
+## 피격 순간 Hurtbox가 묻는다: 이 공격을 가드하는가.
+func can_guard_against(hitbox: HitboxComponent) -> bool:
+	var attacker := hitbox.get_attacker() as Node2D
+	return attacker != null and can_guard_from(attacker.global_position.x)
+
+
+## attacker_x에 있는 상대의 공격을 지금 가드할 수 있는가 (HUD 표시에도 쓴다).
+func can_guard_from(attacker_x: float) -> bool:
+	if not is_on_floor() or is_running():
+		return false
+	if state != State.FREE and state != State.GUARDSTUN:
+		return false
+	var away := -1 if attacker_x > global_position.x else 1
+	if attacker_x == global_position.x:
+		away = -facing
+	return hold_direction == away
+
+
+func _on_hit_received(hitbox: HitboxComponent, guarded: bool) -> void:
+	var attacker: String = hitbox.get_attacker().name
+	hitstop = maxi(hitstop, hitbox.hitstop)
+	last_guarded = guarded
+	if state == State.SBS:
+		# SBS는 고정 시간: 추가 타격은 피해와 넉백만, 상태·남은 시간은 그대로
+		velocity = hitbox.get_knockback_velocity()
+		log_event("SBS 중 피격 ← %s: -%d HP (SBS 남은 %df 유지)" % [attacker, hitbox.damage, sbs_left])
+		return
 	if state == State.DASH:
 		_end_dash()
 	if attack:
 		attack.stop()  # 맞으면 공격이 끊기고 판정도 즉시 꺼진다
 		attack = null
-	state = State.HITSTUN
-	hitstun = hitbox.hitstun
-	velocity = hitbox.get_knockback_velocity()
-	hitstop = maxi(hitstop, hitbox.hitstop)
-	log_event("피격 ← %s: -%d HP, 경직 %df, 히트스톱 %df" % [hitbox.get_attacker().name, hitbox.damage, hitbox.hitstun, hitbox.hitstop])
+	if guarded:
+		state = State.GUARDSTUN
+		guardstun = hitbox.guardstun
+		velocity = Vector2(hitbox.get_knockback_velocity().x, 0.0)
+		log_event("가드 ← %s: -%d HP, 자세 +%.0f, 가드 경직 %df" % [attacker, hitbox.guard_damage, hitbox.guard_posture_damage, hitbox.guardstun])
+	else:
+		state = State.HITSTUN
+		hitstun = hitbox.hitstun
+		velocity = hitbox.get_knockback_velocity()
+		log_event("피격 ← %s: -%d HP, 자세 +%.0f, 경직 %df, 히트스톱 %df" % [attacker, hitbox.damage, hitbox.posture_damage, hitbox.hitstun, hitbox.hitstop])
 
 
-func _on_hit_landed(target: HurtboxComponent, hitbox: HitboxComponent) -> void:
+## 자세 격파: 하던 행동을 끊고 SBS. (피격 처리 직후 Posture가 부른다 — 가드로 차도 똑같다)
+func _enter_sbs() -> void:
+	if state == State.DASH:
+		_end_dash()
+	if attack:
+		attack.stop()
+		attack = null
+	state = State.SBS
+	sbs_left = sbs_frames
+	log_event("자세 격파 → SBS %df" % sbs_frames)
+
+
+func _on_hit_landed(target: HurtboxComponent, result: HurtboxComponent.Result, hitbox: HitboxComponent) -> void:
 	hitstop = maxi(hitstop, hitbox.hitstop)
-	log_event("적중 → %s" % target.owner.name)
+	log_event("%s → %s" % ["가드당함" if result == HurtboxComponent.Result.GUARDED else "적중", target.owner.name])
 
 
 ## 격투게임식 밀어내기: 몸(BodyCollision)은 서로 통과하고, Pushbox가 겹치면 겹친 만큼의 절반씩 서로 옆으로 민다.
@@ -211,7 +305,19 @@ func log_event(text: String) -> void:
 
 
 func debug_text() -> String:
-	var line := "%s  %s  HP %d/%d" % [name, State.keys()[state], health.hp, health.max_hp]
+	var line := "%s  %s\n    HP   %s %d/%d\n    자세 %s %.0f/%.0f  (최근 +%.0f)" % [
+		name, State.keys()[state],
+		_bar(health.hp, health.max_hp), health.hp, health.max_hp,
+		_bar(posture.posture, posture.max_posture), posture.posture, posture.max_posture, posture.last_damage]
+	line += "\n   "
+	var opponent := _opponent()
+	if opponent:
+		line += " 가드 %s" % ("가능" if can_guard_from(opponent.global_position.x) else "-")
+	line += "  최근 가드 %s" % ("성공" if last_guarded else "-")
+	if state == State.SBS:
+		line += "  SBS 남은 %df" % sbs_left
+	if state == State.GUARDSTUN:
+		line += "  가드 경직 %df" % guardstun
 	if attack:
 		line += "  %s %s %d/%d" % [attack.name, Attack.Phase.keys()[attack.phase], attack.frame, attack.total_frames()]
 	if state == State.HITSTUN:
@@ -224,3 +330,15 @@ func debug_text() -> String:
 	if last_event:
 		line += "\n    " + last_event
 	return line
+
+
+func _bar(value: float, maximum: float) -> String:
+	var filled := roundi(clampf(value / maximum, 0.0, 1.0) * 12.0) if maximum > 0.0 else 0
+	return "[" + "█".repeat(filled) + "·".repeat(12 - filled) + "]"
+
+
+func _opponent() -> Fighter:
+	for fighter in get_tree().get_nodes_in_group(&"fighters"):
+		if fighter != self:
+			return fighter
+	return null

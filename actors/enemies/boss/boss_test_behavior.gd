@@ -5,9 +5,10 @@ extends Node
 ##   PASSIVE  - 가만히 서 있는 샌드백
 ##   REPEAT   - 공격이 끝나고 repeat_interval 프레임마다 플레이어 쪽을 보고 O (사거리 무시 — 판정·타이밍 실험용)
 ##   APPROACH - 사거리 밖이면 걸어서(멀면 대시로) 접근, 사거리 안이면 O, 끝나면 approach_wait 프레임 대기
+##   GUARD    - 제자리에서 플라인 반대쪽을 누르고 있다 (뒤로 가드 검증·자세 압박 실험용. 기획상 보스는 원래 가드하지 않는다)
 ## 툴킷: F6 모드 순환, F7 공격 1회 요청 (FREE일 때만 받아들인다).
 
-enum Mode { PASSIVE, REPEAT, APPROACH }
+enum Mode { PASSIVE, REPEAT, APPROACH, GUARD }
 
 @export var mode: Mode = Mode.PASSIVE
 ## REPEAT: 공격이 끝난 뒤 다음 공격까지 (프레임).
@@ -46,6 +47,10 @@ func mode_name() -> String:
 
 ## Boss가 매 물리 틱(히트스톱 제외) 상태와 상관없이 부른다. 행동은 FREE일 때만 고른다.
 func control(boss: Fighter, attack: Attack) -> void:
+	var target := _target(boss)
+	boss.hold_direction = 0
+	if mode == Mode.GUARD and target:
+		boss.hold_direction = -1 if target.global_position.x > boss.global_position.x else 1
 	if boss.state == Fighter.State.ATTACK:
 		_wait = repeat_interval if mode == Mode.REPEAT else approach_wait
 		return
@@ -64,7 +69,6 @@ func control(boss: Fighter, attack: Attack) -> void:
 	if _wait > 0:
 		_wait -= 1
 		return
-	var target := _target(boss)
 	if target == null:
 		return
 	match mode:

@@ -124,7 +124,10 @@ func _run() -> void:
 	_check("APPROACH: 다가옴 (%.0f → %.0f)" % [start_x, _boss.position.x], _boss.position.x < start_x - 300.0)
 	_check("APPROACH: 사거리 안에서 공격해 맞힘", _player.health.hp < hp)
 
-	# 8. F6: PASSIVE (공격 안 함)
+	# 8. F6: GUARD → F6: PASSIVE (공격 안 함)
+	_key(KEY_F6)
+	await _frames(2)
+	_check("F6 → GUARD", behavior.mode_name() == "GUARD")
 	_key(KEY_F6)
 	await _until_free_boss()
 	_player.health.hp = _player.health.max_hp

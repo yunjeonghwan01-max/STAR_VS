@@ -5,10 +5,10 @@ extends Area2D
 ## reset_hits()부터 다음 reset_hits()까지(= 한 번의 공격 판정) 같은 Hurtbox는 한 번만 친다.
 ## 다단히트는 공격 쪽이 reset_hits()를 주기적으로 부르면 된다.
 ##
-## 타격 성질(피해·경직·넉백·히트스톱)은 이 Hitbox가 가진다. 맞는 쪽은 hit_received(hitbox)로 이 값을 읽는다.
+## 타격 성질(피해·경직·넉백·히트스톱·자세 피해, 가드 시 값)은 이 Hitbox가 가진다. 결과(피격 / 가드 / 거부)는 Hurtbox가 정한다.
 ## 상대 진영 구분은 collision mask(상대 Hurtbox 레이어)로 한다 — 자기 Hurtbox는 mask에 없으므로 자기 공격에 맞지 않는다.
 
-signal hit_landed(hurtbox: HurtboxComponent)
+signal hit_landed(hurtbox: HurtboxComponent, result: HurtboxComponent.Result)
 
 const ACTIVE_COLOR := Color(1.0, 0.15, 0.1, 0.55)
 const INACTIVE_COLOR := Color(1.0, 0.4, 0.3, 0.12)
@@ -18,8 +18,16 @@ const INACTIVE_COLOR := Color(1.0, 0.4, 0.3, 0.12)
 @export var hitstun: int = 0
 ## 넉백 속도 (px/s). x는 공격자가 바라보는 방향 기준 앞(+) / 뒤(-), y는 위(-) / 아래(+).
 @export var knockback: Vector2 = Vector2.ZERO
-## 히트스톱 (프레임). 맞은 쪽과 때린 쪽이 함께 멈춘다.
+## 히트스톱 (프레임). 맞은 쪽과 때린 쪽이 함께 멈춘다 (가드도 같다).
 @export var hitstop: int = 0
+## 맞았을 때 쌓이는 자세 피해.
+@export var posture_damage: float = 0.0
+## 가드했을 때 받는 피해 (칩 대미지).
+@export var guard_damage: int = 0
+## 가드했을 때 쌓이는 자세 피해.
+@export var guard_posture_damage: float = 0.0
+## 가드했을 때 못 움직이는 시간 (프레임, 가드 경직).
+@export var guardstun: int = 0
 
 ## 켜져 있는 동안만 판정한다. monitoring과 달리 피격 콜백 안에서 꺼도 그 즉시 꺼진다.
 var active := false:
@@ -46,9 +54,10 @@ func _physics_process(_delta: float) -> void:
 		var hurtbox := area as HurtboxComponent
 		if hurtbox == null or hurtbox in hit_targets:
 			continue
-		if hurtbox.receive_hit(self):
+		var result := hurtbox.receive_hit(self)
+		if result != HurtboxComponent.Result.REJECTED:
 			hit_targets.append(hurtbox)
-			hit_landed.emit(hurtbox)
+			hit_landed.emit(hurtbox, result)
 		if not active:  # 적중 처리 중 공격이 끊겼으면 즉시 멈춘다
 			return
 
