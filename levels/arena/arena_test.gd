@@ -23,6 +23,9 @@ func _run() -> void:
 	if not (player is Fighter and boss is Fighter):
 		_finish()
 		return
+	# RIT 신호는 무작위 — 이 테스트는 피격·적중만 본다
+	player.rit_attack = null
+	boss.rit_attack = null
 	_check("몸끼리는 통과 (바디 layer 0)", player.collision_layer == 0 and boss.collision_layer == 0)
 	await _frames(20)
 

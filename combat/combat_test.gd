@@ -23,6 +23,9 @@ func _initialize() -> void:
 	level.add_child(_player)
 	level.add_child(_boss)
 	root.add_child(level)
+	# RIT 신호는 무작위 — 이 테스트는 RIT 이전 규칙만 본다 (RIT는 counter_test)
+	_player.rit_attack = null
+	_boss.rit_attack = null
 	_run.call_deferred()
 
 

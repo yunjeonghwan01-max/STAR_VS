@@ -23,6 +23,18 @@ size = Vector2(80, 150)
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(80, 150)
 
+[sub_resource type="RectangleShape2D" id="rit_hitbox_shape"]
+size = Vector2(90, 70)
+
+[sub_resource type="RectangleShape2D" id="rit_upper_hitbox_shape"]
+size = Vector2(90, 120)
+
+[sub_resource type="CircleShape2D" id="arc_hitbox_shape"]
+radius = 165.0
+
+[sub_resource type="CircleShape2D" id="arc_finish_hitbox_shape"]
+radius = 220.0
+
 [sub_resource type="Animation" id="anim_idle"]
 resource_name = "idle"
 length = 1.125
@@ -119,9 +131,11 @@ _data = {
 &"run": SubResource("anim_run")
 }
 
-[node name="Boss" type="CharacterBody2D" unique_id=1160647140]
+[node name="Boss" type="CharacterBody2D" node_paths=PackedStringArray("rit_attack", "arc_counter") unique_id=1160647140]
 collision_layer = 0
 script = ExtResource("c_boss")
+rit_attack = NodePath("Combat/RIT")
+arc_counter = NodePath("Combat/ARC")
 scale = Vector2(1.2, 1.2)
 
 [node name="Visual" type="Node2D" parent="." unique_id=667105332]
@@ -188,3 +202,76 @@ polygon = PackedVector2Array(70, -150, 85, -112, 125, -128, 100, -95, 140, -85, 
 
 [node name="TestBehavior" type="Node" parent="."]
 script = ExtResource("c_test")
+
+[node name="RIT" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_attack")
+follow_up = NodePath("../RITUpper")
+invincible_startup = true
+allows_rit = false
+guardable = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/RIT"]
+position = Vector2(65, -30)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/RIT/Hitbox"]
+shape = SubResource("rit_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/RIT"]
+color = Color(1, 0.5, 0.1, 0.85)
+polygon = PackedVector2Array(60, -80, 71, -48, 103, -59, 84, -31, 114, -13, 80, -9, 84, 25, 60, 0, 36, 25, 40, -9, 6, -13, 36, -31, 17, -59, 49, -48)
+
+[node name="RITUpper" type="Node2D" parent="Combat"]
+script = ExtResource("c_attack")
+allows_rit = false
+guardable = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/RITUpper"]
+position = Vector2(55, -130)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/RITUpper/Hitbox"]
+shape = SubResource("rit_upper_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/RITUpper"]
+color = Color(1, 0.55, 0.15, 0.85)
+polygon = PackedVector2Array(55, -210, 66, -173, 102, -187, 79, -156, 113, -137, 75, -134, 81, -96, 55, -125, 29, -96, 35, -134, -3, -137, 31, -156, 8, -187, 44, -173)
+
+[node name="ARC" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_attack")
+follow_up = NodePath("../ARCFinish")
+allows_rit = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/ARC"]
+position = Vector2(0, -75)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/ARC/Hitbox"]
+shape = SubResource("arc_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/ARC"]
+color = Color(1, 0.45, 0.1, 0.7)
+polygon = PackedVector2Array(0, -240, 25, -167, 82, -218, 67, -142, 143, -158, 92, -100, 165, -75, 92, -50, 143, 7, 67, -8, 82, 68, 25, 17, 0, 90, -25, 17, -82, 68, -67, -8, -143, 8, -92, -50, -165, -75, -92, -100, -143, -158, -67, -142, -83, -218, -25, -167)
+
+[node name="ARCFinish" type="Node2D" parent="Combat"]
+script = ExtResource("c_attack")
+allows_rit = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/ARCFinish"]
+position = Vector2(0, -75)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/ARCFinish/Hitbox"]
+shape = SubResource("arc_finish_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/ARCFinish"]
+color = Color(1, 0.25, 0.05, 0.8)
+polygon = PackedVector2Array(0, -305, 37, -189, 135, -261, 97, -146, 219, -146, 120, -75, 219, -4, 97, -4, 135, 111, 37, 39, 0, 155, -37, 39, -135, 111, -97, -4, -219, -4, -120, -75, -219, -146, -97, -146, -135, -261, -37, -189)

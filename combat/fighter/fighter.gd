@@ -20,10 +20,20 @@ extends CharacterBody2D
 ## 공격 대 방어 (combat_rules.md 1.3): 공격 우선도 > 방어 우선도면 관통(피격). 가드는 guard_priority,
 ## 슈퍼아머는 공격 중인 Attack의 armor_priority (startup+active). 판정 순서·동시 충돌은 CombatArbiter.
 ##
+## COUNTER (combat_rules.md 3장, STEP 2D). 동작·연출은 각 캐릭터의 rit_attack / arc_counter Attack이 가진다:
+##   RIT - 피격 경직(HITSTUN) 중 맞을 때마다 확률(체력이 적을수록 높음)로, 경직 안의 무작위 순간에 rit_window 동안
+##         신호(rit_color 깜빡임)가 뜬다. 그동안 start_rit() → 상대의 공격을 끊고 rit_attack 시작. 신호 없이 누르면
+##         rit_miss_lockout 동안 RIT 불가 (연타 방지). allows_rit = false인 공격(RIT·ARC 타격)에 맞으면 신호 없음.
+##   ARC - start_arc() → 카운터 자세(State.ARC): arc_startup 뒤 arc_window 동안 P2 이하 공격을 받아냄(COUNTERED,
+##         피해 없음) → 상대를 arc_stun 동안 묶고 arc_counter 시작. 못 받으면 arc_recovery 뒤 FREE.
+##         FREE에서, 또는 상대의 RIT 신호가 떠 있는 동안 공격을 캔슬해서(재카운터) 쓸 수 있다.
+##   재카운터가 RIT의 첫 동작(피격된 척 / 불길)만 받아치는 것은 타이밍으로 성립한다 [임시]: RIT는 첫 동작 동안
+##   무적이고, 첫 동작이 끝난 뒤 ARC를 누르면 arc_startup 때문에 RIT 타격 전에 자세가 서지 않는다.
+##
 ## 씬 구성: Visual, BodyCollision, Pushbox(Area2D), Combat/Health, Combat/Posture, Combat/Hurtbox,
 ##          Combat/<기술>(Attack), AnimationPlayer.
 
-enum State { FREE, ATTACK, HITSTUN, DASH, GUARDSTUN, SBS }
+enum State { FREE, ATTACK, HITSTUN, DASH, GUARDSTUN, SBS, ARC }
 
 const HIT_FLASH := Color(3.0, 3.0, 3.0)
 const DASH_TINT := Color(0.55, 0.9, 1.6)
@@ -32,6 +42,10 @@ const SBS_TINT := Color(1.6, 0.45, 1.5)
 const KO_TINT := Color(0.35, 0.35, 0.35)
 const ARMOR_FLASH := Color(2.2, 1.2, 0.3)
 const CLASH_FLASH := Color(2.2, 2.2, 0.4)
+const ARC_TINT := Color(0.6, 0.75, 1.5)
+const COUNTER_FLASH := Color(1.4, 2.4, 3.0)
+## ARC 카운터 자세의 방어 우선도 (combat_rules.md 3.2 확정: P2). P3은 관통.
+const ARC_DEFENSE_PRIORITY := 2
 
 @export var gravity: float = 2000.0
 ## 피격 넉백이 땅에서 줄어드는 정도 (px/s²). 클수록 덜 밀려남.
@@ -50,6 +64,27 @@ const CLASH_FLASH := Color(2.2, 2.2, 0.4)
 @export var sbs_frames: int = 120
 ## 가드의 방어 우선도. 이보다 높은 우선도의 공격은 가드를 뚫는다 [임시: 2 — 평타·스킬은 막고 궁극기는 못 막음].
 @export_range(1, 3) var guard_priority: int = 2
+## RIT 기술 (첫 Attack. 이어지는 동작은 follow_up). 비어 있으면 RIT 없음.
+@export var rit_attack: Attack
+## ARC 성공 시 반격 (첫 Attack). 비어 있으면 ARC 없음.
+@export var arc_counter: Attack
+## RIT 신호 확률: 체력이 가득일 때 / 거의 없을 때 (피격 한 번마다, 그 사이는 비례).
+@export var rit_chance_full_hp: float = 0.3
+@export var rit_chance_low_hp: float = 0.8
+## RIT 신호가 떠 있는 시간 = 입력 가능 시간 (프레임).
+@export var rit_window: int = 15
+## 신호 없이 COUNTER를 누르면 이 동안 RIT 불가 (프레임).
+@export var rit_miss_lockout: int = 20
+## RIT 신호와 RIT 첫 동작의 색 (Plyin 스파클 / 보스 불길).
+@export var rit_color: Color = Color(2.6, 2.6, 1.2)
+## 순간이동할 때 상대 중심에서 떨어지는 거리 (px).
+@export var teleport_distance: float = 70.0
+## ARC: 자세를 잡기까지 / 받아내는 시간 / 못 받았을 때 빈틈 (프레임).
+@export var arc_startup: int = 5
+@export var arc_window: int = 24
+@export var arc_recovery: int = 20
+## ARC 성공 시 상대가 묶이는 시간 (프레임). 반격이 닿을 때까지.
+@export var arc_stun: int = 40
 
 var state: State = State.FREE
 ## +1 오른쪽, -1 왼쪽. Visual.scale.x와 같다.
@@ -71,6 +106,12 @@ var last_guarded: bool = false
 var _flash: Color = Color.WHITE
 ## 디버그 HUD용 마지막 전투 이벤트.
 var last_event: String = ""
+## RIT 신호가 남은 프레임. 0보다 크면 신호가 떠 있다 (상대도 본다).
+var rit_signal: int = 0
+var arc_frame: int = 0
+var rng := RandomNumberGenerator.new()
+var _rit_delay: int = -1
+var _rit_lockout: int = 0
 
 @onready var visual: Node2D = $Visual
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
@@ -118,16 +159,28 @@ func _physics_process(delta: float) -> void:
 			_control(delta)
 		State.ATTACK:
 			if attack.tick():
+				if attack.frame == attack.teleport_frame:
+					_teleport_behind()
 				if is_on_floor():
 					velocity.x = facing * attack.advance_speed if attack.is_advancing() else 0.0
 			else:
+				var next := attack.follow_up
 				attack = null
 				state = State.FREE
+				if next:
+					start_attack(next)
 		State.HITSTUN:
 			_slide_to_stop(delta)
+			_tick_rit_signal()
 			hitstun -= 1
 			if hitstun <= 0:
 				state = State.FREE
+		State.ARC:
+			_slide_to_stop(delta)
+			arc_frame += 1
+			if arc_frame > arc_startup + arc_window + arc_recovery:
+				state = State.FREE
+				log_event("ARC 헛침 — 자세 풀림")
 		State.GUARDSTUN:
 			_slide_to_stop(delta)
 			guardstun -= 1
@@ -149,6 +202,13 @@ func _physics_process(delta: float) -> void:
 				velocity.x = 0.0
 				_end_dash()
 
+	if _rit_lockout > 0:
+		_rit_lockout -= 1
+	if state != State.HITSTUN:
+		rit_signal = 0
+		_rit_delay = -1
+	hurtbox.invincible = attack != null and attack.is_invincible()
+
 	var before_x := global_position.x
 	move_and_slide()
 	if state == State.DASH and is_on_wall():
@@ -160,6 +220,14 @@ func _physics_process(delta: float) -> void:
 	elif state == State.SBS:
 		# 깜빡여서 일반 경직과 구별
 		visual.modulate = SBS_TINT if (sbs_left / 6) % 2 == 0 else Color.WHITE
+	elif rit_signal > 0:
+		visual.modulate = rit_color if (rit_signal / 3) % 2 == 0 else Color.WHITE
+	elif state == State.ARC:
+		visual.modulate = ARC_TINT if is_arc_active() else ARC_TINT.lerp(Color.WHITE, 0.6)
+	elif attack and attack.is_invincible():
+		# RIT 첫 동작: 순간이동 전 앞 절반은 맞은 척(흰 번쩍), 그 뒤는 발광
+		var feint := attack.teleport_frame > 0 and attack.frame * 2 < attack.teleport_frame
+		visual.modulate = HIT_FLASH if feint else rit_color
 	if health.is_dead():
 		visual.modulate = KO_TINT
 
@@ -240,8 +308,13 @@ func _end_dash() -> void:
 
 ## 피격 순간 Hurtbox가 묻는다: 이 공격에 대한 방어 결과 (공격 대 방어, combat_rules.md 1.3).
 func defend_against(hitbox: HitboxComponent) -> HurtboxComponent.Result:
+	if is_arc_active():
+		if hitbox.attack_priority <= ARC_DEFENSE_PRIORITY:
+			return HurtboxComponent.Result.COUNTERED
+		log_event("ARC 관통: 공격 P%d > ARC P%d" % [hitbox.attack_priority, ARC_DEFENSE_PRIORITY])
 	var attacker := hitbox.get_attacker() as Node2D
-	if attacker and can_guard_from(attacker.global_position.x):
+	var source := hitbox.get_parent() as Attack
+	if attacker and can_guard_from(attacker.global_position.x) and (source == null or source.guardable):
 		if hitbox.attack_priority <= guard_priority:
 			return HurtboxComponent.Result.GUARDED
 		log_event("가드 관통: 공격 P%d > 가드 P%d" % [hitbox.attack_priority, guard_priority])
@@ -271,6 +344,9 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 	hitstop = maxi(hitstop, hitbox.hitstop)
 	last_guarded = guarded
 	_flash = GUARD_FLASH if guarded else HIT_FLASH
+	if result == HurtboxComponent.Result.COUNTERED:
+		_counter_success(hitbox)
+		return
 	if result == HurtboxComponent.Result.ARMORED:
 		# 슈퍼아머: 피해·자세 피해는 Hurtbox가 그대로 적용, 경직·넉백·행동 중단은 없음
 		_flash = ARMOR_FLASH
@@ -296,6 +372,7 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 		hitstun = hitbox.hitstun
 		velocity = hitbox.get_knockback_velocity()
 		log_event("피격 ← %s: -%d HP, 자세 +%.0f, 경직 %df, 히트스톱 %df" % [attacker, hitbox.damage, hitbox.posture_damage, hitbox.hitstun, hitbox.hitstop])
+		_roll_rit_signal(hitbox)
 
 
 ## 동시 충돌에서 같은 우선도로 상쇄됐다 (CombatArbiter가 부른다). 공격은 이어지지만 그 대상은 이번 공격 동안 다시 치지 않는다.
@@ -317,10 +394,130 @@ func _enter_sbs() -> void:
 	log_event("자세 격파 → SBS %df" % sbs_frames)
 
 
+## 맞을 때마다(일반 피격) RIT 신호를 굴린다: 성공하면 경직 안의 무작위 순간에 신호가 뜬다.
+func _roll_rit_signal(hitbox: HitboxComponent) -> void:
+	rit_signal = 0
+	_rit_delay = -1
+	var source := hitbox.get_parent() as Attack
+	if rit_attack == null or (source and not source.allows_rit):
+		return
+	var missing := 1.0 - float(health.hp) / float(health.max_hp)
+	if rng.randf() < lerpf(rit_chance_full_hp, rit_chance_low_hp, missing):
+		_rit_delay = rng.randi_range(0, maxi(0, hitstun - rit_window))
+
+
+func _tick_rit_signal() -> void:
+	if rit_signal > 0:
+		rit_signal -= 1
+	if _rit_delay == 0:
+		rit_signal = rit_window
+		log_event("RIT 신호! (%df)" % rit_window)
+	if _rit_delay >= 0:
+		_rit_delay -= 1
+
+
+## RIT: HITSTUN 중 신호가 떠 있으면 상대의 공격을 끊고 rit_attack을 시작한다. 시작했으면 true.
+func start_rit() -> bool:
+	if state != State.HITSTUN or rit_attack == null or health.is_dead():
+		return false
+	if rit_signal <= 0 or _rit_lockout > 0:
+		if rit_signal <= 0:
+			_rit_lockout = rit_miss_lockout
+		log_event("RIT 실패 — %s" % ("신호 없음, %df 잠김" % rit_miss_lockout if rit_signal <= 0 else "잠김 %df" % _rit_lockout))
+		return false
+	var foe := _opponent()
+	if foe:
+		foe.interrupt_by_rit()
+	state = State.FREE
+	hitstun = 0
+	rit_signal = 0
+	velocity = Vector2.ZERO
+	start_attack(rit_attack)
+	log_event("RIT!")
+	return true
+
+
+## 상대의 RIT: 하던 공격(콤보)이 끊긴다.
+func interrupt_by_rit() -> void:
+	if state == State.DASH:
+		_end_dash()
+	if state == State.ATTACK:
+		attack.stop()
+		attack = null
+		state = State.FREE
+		log_event("RIT에 공격이 끊김")
+
+
+## ARC 카운터 자세. FREE에서, 또는 상대 RIT 신호가 떠 있는 동안 공격을 캔슬해서(재카운터). 시작했으면 true.
+func start_arc() -> bool:
+	if arc_counter == null:
+		return false
+	var foe := _opponent()
+	if state == State.ATTACK and foe and foe.rit_signal > 0:
+		attack.stop()
+		attack = null
+		state = State.FREE
+		log_event("공격 캔슬 → ARC (상대 RIT 신호)")
+	if state != State.FREE:
+		return false
+	state = State.ARC
+	arc_frame = 0
+	if is_on_floor():
+		velocity.x = 0.0
+	return true
+
+
+## ARC 자세가 지금 공격을 받아낼 수 있는가 (자세를 잡은 뒤 arc_window 동안).
+func is_arc_active() -> bool:
+	return state == State.ARC and arc_frame > arc_startup and arc_frame <= arc_startup + arc_window
+
+
+func _counter_success(hitbox: HitboxComponent) -> void:
+	_flash = COUNTER_FLASH
+	var foe := hitbox.get_attacker() as Fighter
+	if foe:
+		foe.on_countered(arc_stun)
+		if foe.global_position.x != global_position.x:
+			set_facing(1 if foe.global_position.x > global_position.x else -1)
+	state = State.FREE
+	start_attack(arc_counter)
+	log_event("ARC 성공 ← %s %s: 받아냄 → 반격" % [hitbox.get_attacker().name, hitbox.get_parent().name])
+
+
+## 내 공격이 상대 ARC에 받아내졌다: 공격(이어지는 동작 포함)이 끊기고 stun 동안 묶인다.
+func on_countered(stun: int) -> void:
+	if state == State.DASH:
+		_end_dash()
+	if attack:
+		attack.stop()
+		attack = null
+	state = State.HITSTUN
+	hitstun = stun
+	velocity = Vector2.ZERO
+	hurtbox.invincible = false  # RIT 첫 동작이 끊겼다 — 히트스톱 동안 무적이 남지 않게
+	_flash = COUNTER_FLASH
+	log_event("ARC에 받아내짐 — %df 묶임" % stun)
+
+
+## 상대 뒤(상대 너머 teleport_distance)로 순간이동하고 상대를 본다. 벽에 막히면 벽 앞까지.
+func _teleport_behind() -> void:
+	var foe := _opponent()
+	if foe == null:
+		return
+	var side := signf(foe.global_position.x - global_position.x)
+	if side == 0.0:
+		side = facing
+	# 몸(BodyCollision)은 서로 통과하므로 상대를 지나 벽에서만 멈춘다.
+	move_and_collide(Vector2(foe.global_position.x + side * teleport_distance - global_position.x, 0.0))
+	set_facing(-int(side))
+	attack.orient(facing)
+	log_event("순간이동 → %s 뒤" % foe.name)
+
+
 func _on_hit_landed(target: HurtboxComponent, result: HurtboxComponent.Result, hitbox: HitboxComponent) -> void:
 	hitstop = maxi(hitstop, hitbox.hitstop)
 	_flash = Color.WHITE
-	var labels := {HurtboxComponent.Result.HIT: "적중", HurtboxComponent.Result.GUARDED: "가드당함", HurtboxComponent.Result.ARMORED: "슈퍼아머에 막힘"}
+	var labels := {HurtboxComponent.Result.HIT: "적중", HurtboxComponent.Result.GUARDED: "가드당함", HurtboxComponent.Result.ARMORED: "슈퍼아머에 막힘", HurtboxComponent.Result.COUNTERED: "ARC에 받아내짐"}
 	log_event("%s → %s" % [labels.get(result, "?"), target.owner.name])
 
 
@@ -369,6 +566,12 @@ func debug_text() -> String:
 		line += "  %s %s %d/%d" % [attack.name, Attack.Phase.keys()[attack.phase], attack.frame, attack.total_frames()]
 	if state == State.HITSTUN:
 		line += "  경직 %df" % hitstun
+	if rit_signal > 0:
+		line += "  ★RIT 신호 %df" % rit_signal
+	if _rit_lockout > 0:
+		line += "  RIT 잠김 %df" % _rit_lockout
+	if state == State.ARC:
+		line += "  ARC %s %d/%d" % ["받아냄 가능" if is_arc_active() else "-", arc_frame, arc_startup + arc_window + arc_recovery]
 	if hitstop > 0:
 		line += "  히트스톱 %df" % hitstop
 	if state == State.DASH:

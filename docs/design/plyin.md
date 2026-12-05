@@ -76,7 +76,7 @@ BZ 시동 → FL → style(BA) → LX → SN → SK → BO(원안: AO) → style
 | SKILL | S | A | `player_skill` | 정의만 |
 | ULT | D | X | `player_ult` | 정의만 |
 | STYLE | A | L | `player_style` | 정의만 |
-| COUNTER | C | ZL | `player_counter` | 정의만 |
+| COUNTER | C | ZL | `player_counter` | 작동 (RIT / ARC, STEP 2D) |
 | 가드 | 공격해 오는 쪽의 반대 방향 유지 | 스틱 반대 방향 | (이동 액션 재사용) | 작동 |
 | 커맨드 위 / 아래 | ↑ / ↓ | 스틱 위 / 아래 | `player_command_up/down` | 정의만 |
 | 상호작용 | E | Y (O와 공유) | `player_interaction` | 정의만 (상호작용 대상이 아직 없음) |
@@ -125,8 +125,34 @@ BZ 시동 → FL → style(BA) → LX → SN → SK → BO(원안: AO) → style
 
 ### STYLE / COUNTER / 상호작용
 - **STYLE**: 키 하나. A 상태면 style(AB), B 상태면 style(BA). 두 전환의 행동과 특성은 위 "style" 그대로.
-- **COUNTER**: 키 하나를 Reversal Initiative Transfer(RIT)와 Active Retribution Counter(ARC)가 공유한다. FREE → ARC 시도, HITSTUN → RIT 시도, ATTACK·Stance Break State(SBS) → 불가. 발동 조건은 `combat_rules.md`. 내부 로직은 따로 (입력만 공유). RIT 입력이 실패하거나 버퍼에 남아도 경직이 끝난 직후 ARC로 넘어가지 않는다 (COUNTER는 버퍼에 넣지 않거나, 넣은 상태를 함께 저장).
+- **COUNTER**: 키 하나를 Reversal Initiative Transfer(RIT)와 Active Retribution Counter(ARC)가 공유한다. FREE → ARC 시도, HITSTUN → RIT 시도, ATTACK → 상대 RIT 신호가 떠 있을 때만 공격을 캔슬하고 ARC(재카운터, `combat_rules.md` 3.3), 그 외·Stance Break State(SBS) → 불가. 발동 조건은 `combat_rules.md`. 내부 로직은 따로 (입력만 공유). RIT 입력이 실패하거나 버퍼에 남아도 경직이 끝난 직후 ARC로 넘어가지 않는다 (COUNTER는 버퍼에 넣지 않거나, 넣은 상태를 함께 저장).
 - **상호작용 (프로콘 Y = O와 공유)**: 한 번 누름이 두 행동을 동시에 하지 않는다. 명확한 상호작용 대상이 활성화된 경우에만 상호작용이 우선하고, 그때는 공격으로 다시 처리하지 않는다. 가까이 있다는 이유만으로 전투 중 평타를 가로채지 않는다. 지금은 대상이 없어서 Y는 항상 O.
+
+## RIT / ARC 행동 [DRAFT V0 2026-12-05]
+
+> 디렉터 초안(`STAR_RIT_ARC_Draft_V0`). 발동 조건·우선도·제한은 `combat_rules.md` 3장이 기준이고, 이 절은 캐릭터 표현만 정한다. 수치·범위는 미정.
+
+### RIT — 속임수, 반짝임, 역전
+A/B 스타일 공통.
+1. 피격 순간 자체 슬로우와 함께 **진짜 맞은 듯한** 모습.
+2. 곧바로 그게 속임수였던 듯 몸에서 빛이 **반짝**.
+3. 상대 **뒤로** 빠르게 이동, 경로에 반짝임을 남김.
+4. 상대 **발밑에 빛**을 쏨 → 에어본 → 역공·후속 콤보 기회.
+
+의도: "맞았다"와 "빛나며 뒤를 잡았다" 사이의 급격한 반전.
+
+### ARC — 여유, 날카로운 빛, 화려한 응징
+1. 준비 자세: **두 손을 주머니에** 넣고 여유.
+2. 공격이 닿으면 **X자 날카로운 빛**들이 나타나 막음.
+3. 몸에서 빛의 참격이 뿜어져 나옴 — 플라인 중심 **원형 범위**에서 연속 타격.
+4. 마지막 타격: **애스터리즘(Asterism) 모양 참격**을 강하게 찍어 내림 → 상대를 멀리 날림.
+
+의도: 주머니에 손 넣은 여유 ↔ 몸에서 터지는 화려한 빛 연속 참격의 대비. RIT와 달리 후속 콤보보다 **독립된 반격으로 마무리**.
+
+미정: RIT 슬로우의 대상·시간·배율, 에어본 높이·경직·피해·후속 연결 시간, ARC 참격 범위·타수·간격, 애스터리즘 참격 형태, ARC 마지막 넉백·피해, ARC 후 후속 콤보를 시스템으로 막는지, ARC의 A/B 공통 여부.
+결정 (2026-12-05): ARC는 등 뒤 이동 없이 제자리 반격 → 멀리 날려 랠리 종료. 재카운터는 RIT 첫 동작(맞은 척) 동안만.
+
+현재 구현 (STEP 2D, 임시 도형): RIT = 흰 번쩍(맞은 척) → 하늘빛 발광(무적) → 보스 뒤로 순간이동 → 발밑 빛기둥으로 띄움. 자체 슬로우·이동 경로 반짝임은 아직 없음. ARC = 파란 색조 자세 → 받아내면 하늘빛 8각 별 참격 4연타 → 별 셋(애스터리즘) 찍기로 멀리 날림. 주머니 자세·X자 빛은 아직 그림 없음(받아낸 순간 하늘빛 번쩍으로 대신).
 
 ## 구현 메모 [제안]
 

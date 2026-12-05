@@ -6,12 +6,16 @@ extends Node
 ##   REPEAT   - 공격이 끝나고 repeat_interval 프레임마다 플레이어 쪽을 보고 O (사거리 무시 — 판정·타이밍 실험용)
 ##   APPROACH - 사거리 밖이면 걸어서(멀면 대시로) 접근, 사거리 안이면 O, 끝나면 approach_wait 프레임 대기
 ##   GUARD    - 제자리에서 플라인 반대쪽을 누르고 있다 (뒤로 가드 검증·자세 압박 실험용. 기획상 보스는 원래 가드하지 않는다)
+##   ARC      - 제자리에서 ARC 카운터 자세를 반복 (repeat_interval 간격). 플라인 공격을 받아내는 샌드백
+## 모든 모드 공통 카운터 (STEP 2D, 임시 반응 — 진짜 AI 아님):
+##   자기 RIT 신호가 뜨면 rit_response_chance 확률로 rit_reaction 프레임 뒤 RIT,
+##   플라인의 RIT 신호가 뜨면 recounter_chance 확률로 recounter_reaction 프레임 뒤 ARC (공격 중이면 캔슬 = 재카운터).
 ## 툴킷: F6 모드 순환, F7 공격 1회 요청 (FREE일 때만 받아들인다), F9 O 슈퍼아머 순환.
 
-enum Mode { PASSIVE, REPEAT, APPROACH, GUARD }
+enum Mode { PASSIVE, REPEAT, APPROACH, GUARD, ARC }
 
 @export var mode: Mode = Mode.PASSIVE
-## REPEAT: 공격이 끝난 뒤 다음 공격까지 (프레임).
+## REPEAT·ARC: 공격(자세)이 끝난 뒤 다음까지 (프레임).
 @export var repeat_interval: int = 60
 ## APPROACH: 이 거리(px, 중심 사이) 안이면 공격.
 @export var attack_range: float = 140.0
@@ -21,9 +25,20 @@ enum Mode { PASSIVE, REPEAT, APPROACH, GUARD }
 @export var approach_dash_distance: float = 600.0
 ## APPROACH: 공격이 끝난 뒤 쉬는 시간 (프레임).
 @export var approach_wait: int = 40
+## 자기 RIT 신호를 보고 RIT를 쓸 확률 (0~1) / 반응까지 (프레임).
+@export var rit_response_chance: float = 0.5
+@export var rit_reaction: int = 6
+## 플라인의 RIT 신호를 보고 ARC로 받아칠 확률 (0~1) / 반응까지 (프레임).
+@export var recounter_chance: float = 0.3
+@export var recounter_reaction: int = 6
 
 var _wait := 0
 var _attack_requested := false
+## 반응까지 남은 프레임 (-1 = 이번 신호에는 반응 안 함 / 신호 없음).
+var _rit_in := -1
+var _recounter_in := -1
+var _saw_own_signal := false
+var _saw_target_signal := false
 
 
 func _ready() -> void:
@@ -58,8 +73,9 @@ func control(boss: Fighter, attack: Attack) -> void:
 	boss.hold_direction = 0
 	if mode == Mode.GUARD and target:
 		boss.hold_direction = -1 if target.global_position.x > boss.global_position.x else 1
-	if boss.state == Fighter.State.ATTACK:
-		_wait = repeat_interval if mode == Mode.REPEAT else approach_wait
+	_counters(boss, target)
+	if boss.state == Fighter.State.ATTACK or boss.state == Fighter.State.ARC:
+		_wait = approach_wait if mode == Mode.APPROACH else repeat_interval
 		return
 	if _attack_requested:
 		_attack_requested = false
@@ -82,6 +98,9 @@ func control(boss: Fighter, attack: Attack) -> void:
 		Mode.REPEAT:
 			_face_target(boss)
 			boss.start_attack(attack)
+		Mode.ARC:
+			_face_target(boss)
+			boss.start_arc()
 		Mode.APPROACH:
 			_face_target(boss)
 			var distance := absf(target.global_position.x - boss.global_position.x)
@@ -91,6 +110,33 @@ func control(boss: Fighter, attack: Attack) -> void:
 				pass
 			else:
 				boss.velocity.x = boss.facing * approach_speed
+
+
+## 신호마다 한 번만 반응 여부를 정하고, 정했으면 반응 시간 뒤에 실행한다 (그 전에 신호가 꺼지면 취소).
+func _counters(boss: Fighter, target: Fighter) -> void:
+	var own_signal := boss.rit_signal > 0
+	if own_signal and not _saw_own_signal:
+		_rit_in = rit_reaction if randf() < rit_response_chance else -1
+	_saw_own_signal = own_signal
+	if not own_signal:
+		_rit_in = -1
+	elif _rit_in == 0:
+		boss.start_rit()
+		_rit_in = -1
+	elif _rit_in > 0:
+		_rit_in -= 1
+
+	var target_signal := target != null and target.rit_signal > 0
+	if target_signal and not _saw_target_signal:
+		_recounter_in = recounter_reaction if randf() < recounter_chance else -1
+	_saw_target_signal = target_signal
+	if not target_signal:
+		_recounter_in = -1
+	elif _recounter_in == 0:
+		boss.start_arc()
+		_recounter_in = -1
+	elif _recounter_in > 0:
+		_recounter_in -= 1
 
 
 func _face_target(boss: Fighter) -> void:

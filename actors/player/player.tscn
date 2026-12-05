@@ -24,6 +24,15 @@ size = Vector2(70, 60)
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(48, 150)
 
+[sub_resource type="RectangleShape2D" id="rit_hitbox_shape"]
+size = Vector2(70, 50)
+
+[sub_resource type="CircleShape2D" id="arc_hitbox_shape"]
+radius = 125.0
+
+[sub_resource type="RectangleShape2D" id="arc_finish_hitbox_shape"]
+size = Vector2(120, 160)
+
 [sub_resource type="Animation" id="Animation_bop6h"]
 length = 0.001
 tracks/0/type = "value"
@@ -197,9 +206,11 @@ _data = {
 &"walk": SubResource("anim_run")
 }
 
-[node name="Player" type="CharacterBody2D" unique_id=80013499]
+[node name="Player" type="CharacterBody2D" node_paths=PackedStringArray("rit_attack", "arc_counter") unique_id=80013499]
 collision_layer = 0
 script = ExtResource("1_script")
+rit_attack = NodePath("Combat/RIT")
+arc_counter = NodePath("Combat/ARC")
 
 [node name="Visual" type="Node2D" parent="." unique_id=2065112278]
 
@@ -261,3 +272,67 @@ shape = SubResource("bo_hitbox_shape")
 [node name="Visual" type="Polygon2D" parent="Combat/BO"]
 color = Color(0.55, 0.85, 1, 0.8)
 polygon = PackedVector2Array(20, -135, 70, -125, 100, -90, 75, -55, 25, -50, 60, -90)
+
+[node name="RIT" type="Node2D" parent="Combat"]
+script = ExtResource("c_attack")
+invincible_startup = true
+allows_rit = false
+guardable = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/RIT"]
+position = Vector2(45, -25)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/RIT/Hitbox"]
+shape = SubResource("rit_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/RIT"]
+color = Color(0.85, 0.95, 1, 0.85)
+polygon = PackedVector2Array(30, 0, 50, -170, 60, -40, 75, -190, 85, -40, 100, -160, 110, 0)
+
+[node name="ARC" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_attack")
+follow_up = NodePath("../ARCFinish")
+allows_rit = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/ARC"]
+position = Vector2(0, -75)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/ARC/Hitbox"]
+shape = SubResource("arc_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/ARC"]
+color = Color(0.8, 0.92, 1, 0.75)
+polygon = PackedVector2Array(0, -200, 21, -126, 88, -163, 51, -96, 125, -75, 51, -54, 88, 13, 21, -24, 0, 50, -21, -24, -88, 13, -51, -54, -125, -75, -51, -96, -88, -163, -21, -126)
+
+[node name="ARCFinish" type="Node2D" parent="Combat"]
+script = ExtResource("c_attack")
+allows_rit = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/ARCFinish"]
+position = Vector2(55, -90)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/ARCFinish/Hitbox"]
+shape = SubResource("arc_finish_hitbox_shape")
+
+[node name="Visual" type="Node2D" parent="Combat/ARCFinish"]
+
+[node name="Star1" type="Polygon2D" parent="Combat/ARCFinish/Visual"]
+color = Color(1, 1, 0.75, 0.95)
+polygon = PackedVector2Array(55, -180, 62, -147, 95, -140, 62, -133, 55, -100, 48, -133, 15, -140, 48, -147)
+
+[node name="Star2" type="Polygon2D" parent="Combat/ARCFinish/Visual"]
+color = Color(1, 1, 0.75, 0.95)
+polygon = PackedVector2Array(20, -120, 27, -87, 60, -80, 27, -73, 20, -40, 13, -73, -20, -80, 13, -87)
+
+[node name="Star3" type="Polygon2D" parent="Combat/ARCFinish/Visual"]
+color = Color(1, 1, 0.75, 0.95)
+polygon = PackedVector2Array(90, -120, 97, -87, 130, -80, 97, -73, 90, -40, 83, -73, 50, -80, 83, -87)

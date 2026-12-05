@@ -29,6 +29,8 @@ var _stick_x := 0.0
 var _stick_running := false
 var _run_by_stick := false
 var _attack_buffer := 0
+var _counter_buffer := 0
+var _counter_state: State = State.FREE
 
 @onready var bo: Attack = $Combat/BO
 
@@ -59,6 +61,28 @@ func _pre_tick() -> void:
 	# 대시 중 공격 → 캔슬 (FREE의 공격은 _control에서)
 	if state == State.DASH and hitstop == 0 and _attack_buffer > 0 and start_attack(bo):
 		_attack_buffer = 0
+	_handle_counter()
+
+
+## COUNTER 키 하나: HITSTUN → RIT, FREE → ARC, 공격 중 → 상대 RIT 신호가 떠 있으면 캔슬 ARC(재카운터), 그 외 불가.
+## 히트스톱 중 누른 입력만 잠깐 기억하는데, 누른 순간의 상태도 함께 기억해서 그 상태 그대로일 때만 쓴다
+## (경직 중 누른 RIT가 경직이 끝난 뒤 ARC로 나가지 않게 — plyin.md "COUNTER").
+func _handle_counter() -> void:
+	if Input.is_action_just_pressed(&"player_counter"):
+		_counter_buffer = input_buffer_frames
+		_counter_state = state
+	elif _counter_buffer > 0:
+		_counter_buffer -= 1
+	if _counter_buffer == 0 or hitstop > 0:
+		return
+	_counter_buffer = 0
+	if state != _counter_state:
+		return
+	match state:
+		State.HITSTUN:
+			start_rit()
+		State.FREE, State.ATTACK:
+			start_arc()
 
 
 ## 뒤로 가드는 피격 순간의 입력으로 판정한다 (판정 규칙은 Fighter).

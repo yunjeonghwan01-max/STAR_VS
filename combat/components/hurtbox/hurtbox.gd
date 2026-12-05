@@ -10,7 +10,8 @@ extends Area2D
 signal hit_received(hitbox: HitboxComponent, result: Result)
 
 ## ARMORED: 슈퍼아머가 버팀 — 피해·자세 피해는 받고 경직·넉백·행동 중단은 없다.
-enum Result { REJECTED, HIT, GUARDED, ARMORED }
+## COUNTERED: ARC 카운터 자세가 받아냄 — 피해·자세 피해 없음 (반격은 Fighter가 한다).
+enum Result { REJECTED, HIT, GUARDED, ARMORED, COUNTERED }
 
 const DEBUG_COLOR := Color(0.2, 0.9, 0.4, 0.3)
 
@@ -35,7 +36,7 @@ func can_be_hit() -> bool:
 	return health != null and not invincible and not health.is_dead()
 
 
-## 피격이 성립하면 HIT / GUARDED / ARMORED (피해가 0이어도 성립). 무적이거나 이미 죽었으면 REJECTED.
+## 피격이 성립하면 HIT / GUARDED / ARMORED / COUNTERED (피해가 0이어도 성립). 무적이거나 이미 죽었으면 REJECTED.
 func receive_hit(hitbox: HitboxComponent) -> Result:
 	if health == null:
 		# owner가 없으면(씬에 저장되지 않고 코드로만 생성) 컴포넌트 자신의 이름으로 기록한다.
@@ -48,9 +49,10 @@ func receive_hit(hitbox: HitboxComponent) -> Result:
 	var result: Result = defense_check.call(hitbox) if defense_check.is_valid() else Result.HIT
 	var guarded := result == Result.GUARDED
 	hit_received.emit(hitbox, result)
-	health.take_damage(hitbox.guard_damage if guarded else hitbox.damage)
-	if posture:
-		posture.add(hitbox.guard_posture_damage if guarded else hitbox.posture_damage)
+	if result != Result.COUNTERED:
+		health.take_damage(hitbox.guard_damage if guarded else hitbox.damage)
+		if posture:
+			posture.add(hitbox.guard_posture_damage if guarded else hitbox.posture_damage)
 
 	if invincibility_duration > 0.0 and not health.is_dead():
 		_start_invincibility()
