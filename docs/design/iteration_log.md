@@ -513,3 +513,17 @@
 - 전체 자가검사 16개 OK, 메인 씬 600프레임 오류 없음.
 - 판정:
 - 디렉터 메모:
+
+### #48 — 2026-12-05 — STEP 4.5 ARC 확장: ARC 자세 → 다음 기술 전환
+- 무엇을 바꿨나: `Fighter.start_attack`이 ARC 자세의 전환 구간(`arc_exit_from`~`arc_exit_until`, 임시 6~29f = 받아냄 구간)에서도 받아들여짐 → ARC를 끝내고 그 기술 시작. 다음 기술의 쿨타임·자원·사거리·슬롯(스타일/페이즈) 검사는 그대로, 거절이면 ARC 그대로. `PlayableFighter`는 ARC 중에도 버퍼를 시도하고, COUNTER 전에 눌러 둔 공격·STYLE은 버림. 같은 틱: CombatArbiter가 행동 결정보다 먼저 판정 → 받아내면 반격(캔슬 불가, #33), 전환 기술은 자원·쿨타임 안 씀. ARC 재시작·실패 후딜 전환 없음. 헛침 후딜 색 = 회색, HUD "전환 가능". AI(TestBehavior)는 그대로(ARC 중엔 행동 안 고름). 수치: player/boss_tuning.cfg `arc_exit_from` / `arc_exit_until`.
+- 검증: arc_transition_test — 중립 ARC → O(6f째), 판정 중 ARC → 판정 꺼짐·O 재발동 없음·헛침 뒤 FREE, 헛친 BO → ARC → SN, AO 탄 유지, ARC → AB 스타일 전환, 쿨타임 SKILL·자원 없는 ULT 거절(ARC·자원 유지), ARC 재시작 없음, 헛침 후딜 전환 없음, SBS에서 ARC 없음, 같은 틱 받아냄 + SN → 반격·SN 쿨 0 / 빗나감 + SN → SN (Fighter 처리 순서 양쪽 같음), 보스 NORMAL ARC → BT·DETONATION ARC → IF+·ULT 없음, 보스 공격 → ARC → 플라인 RIT → 반격. 전체 17개 OK, 메인 씬 600f 오류 없음.
+- 측정 ([Link], 보스 조작·플라인 가만히): AGD → O 직접 +52f 적중(+40f 풀림) / ARC +27f 연결. O → BT 직접 +29f(+25f 풀림) / ARC +35f. BT → RULE 직접 +99f / ARC +105f — 경직 70f면 풀림, SBS면 둘 다 연결. [Loop] ARC → O → ARC 9f 주기, 받아냄 틈 5f, O 판정 안 나옴.
+- 정정: #47의 "AGD → O 사이 풀림" 원인은 후딜 자체보다 "공격 중 O는 연타 다음 타로만 캔슬" 규칙 — O가 AGD 후딜이 끝나야 나감.
+- 커밋: 635e376
+- 판정:
+- 디렉터 메모:
+
+### #49 — 2026-12-05 — STEP 4.5 RULE 충격파 판정 정정
+- 무엇을 바꿨나: RULEWave 판정 높이 50 → 150(보스 배율 1.2 → 180px) — 통상 점프(최고점 ~130px) 어느 순간이든 닿음. 지상 가드 그대로, 공중은 가드 불가(기존 규칙). 직격 맞은 상대는 제외(중복 없음 확인). ADF = 성질 분류: RULE에 SBS 조건이 없음을 확인(코드에 원래 없음).
+- 검증: boss_arsenal_test — 낙하 24/12/2f 전 점프 → 65/131/125px 높이에서 충격파 HIT, 지상 뒤로 → GUARDED, 직격 → RULE만.
+- 커밋: 635e376
