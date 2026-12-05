@@ -241,7 +241,8 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 │       │   ├── Pushbox
 │       │   └── Combat
 │       │       ├── Health / Posture / Hurtbox
-│       │       ├── BO (Attack)               임시 평타: Hitbox + Visual(임시 베기 도형)
+│       │       ├── BO → BO2 → BO3 → BO4 (Attack) 평타 4연타 (chain_next, 맞혔을 때만)
+│       │       ├── LX / SN → SNFinish / SK (Attack) B 스킬 (skill_up_b / skill_neutral_b / skill_down_b)
 │       │       ├── RIT (Attack)              rit_attack: 무적 선딜(맞은 척 → 발광) → 순간이동 → 발밑 빛
 │       │       └── ARC → ARCFinish (Attack)  arc_counter: 원형 참격 다단히트 → follow_up 애스터리즘 마무리
 │       └── Boss (Fighter)                    actors/enemies/boss/boss.tscn (+ boss.gd, boss_tuning.cfg)
@@ -251,7 +252,8 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 │           ├── Pushbox
 │           ├── Combat
 │           │   ├── Health / Posture / Hurtbox
-│           │   ├── O (Attack)                임시 O: Hitbox(mask player_hurtbox) + Visual(임시 버스트 도형)
+│           │   ├── O → O2 → O3 (Attack)      O 3연타 (chain_next, 맞혔을 때만)
+│           │   ├── IF (Attack)               슈퍼아머 돌진
 │           │   ├── RIT → RITUpper (Attack)   rit_attack: 불길(무적) → 지면 강타 → follow_up 순간이동 어퍼컷
 │           │   └── ARC → ARCFinish (Attack)  arc_counter: 연쇄 폭발 다단히트 → follow_up 큰 폭발
 │           └── TestBehavior                  boss_test_behavior.gd — PASSIVE / REPEAT / APPROACH / GUARD / ARC + RIT·재카운터 확률 반응. 진짜 AI가 생기면 이 노드만 교체
@@ -264,7 +266,7 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 - `Toolkit` (`toolkit.gd`, `toolkit_tuning.cfg`): F1 HUD, F2 Hitbox(빨강)·Hurtbox(초록)·Pushbox(노랑) 표시, F3 슬로모션, F4 프레임 진행 모드, F5 틱 1회 진행, F6 보스 테스트 행동 순환, F7 보스 공격 1회 요청, F9 보스 O 슈퍼아머 순환, `5`/패드 Minus 길게 재시작, Esc/`6`/패드 Plus 일시정지. 재시작하면 정지·슬로모션이 풀린다.
 - `DebugHud`: FPS, 씬, 슬로모션·정지 상태, Fighter마다 상태·공격 구간·HP·경직·히트스톱·마지막 전투 이벤트.
 - 입력 배치와 커맨드 규칙: `docs/design/plyin.md` "조작".
-- 헤드리스 자가검사 (`godot --path . --headless -s res://<경로>`): `core/data/tuning_test.gd`, `actors/player/player_run_test.gd`, `actors/player/player_input_test.gd`(가상 패드 이벤트), `combat/combat_test.gd`, `combat/dash_test.gd`, `combat/reciprocal_test.gd`, `combat/defense_test.gd`, `combat/arbitration_test.gd`, `combat/counter_test.gd`(RIT·ARC·재카운터), `levels/arena/arena_test.gd`(실제 main 씬 — 에디터 저장으로 스크립트가 지워지지 않았는지), `toolkit/toolkit_test.gd`.
+- 헤드리스 자가검사 (`godot --path . --headless -s res://<경로>`): `core/data/tuning_test.gd`, `actors/player/player_run_test.gd`, `actors/player/player_input_test.gd`(가상 패드 이벤트), `combat/combat_test.gd`, `combat/dash_test.gd`, `combat/reciprocal_test.gd`, `combat/defense_test.gd`, `combat/arbitration_test.gd`, `combat/counter_test.gd`(RIT·ARC·재카운터), `combat/combo_test.gd`(연타·스킬 캔슬·쿨타임·방향 커맨드·보스 O 연타·IF), `levels/arena/arena_test.gd`(실제 main 씬 — 에디터 저장으로 스크립트가 지워지지 않았는지), `toolkit/toolkit_test.gd`.
 
 ---
 

@@ -113,6 +113,7 @@ var rit_signal: int = 0
 var arc_frame: int = 0
 var rng := RandomNumberGenerator.new()
 var _rit_delay: int = -1
+var _attacks: Array[Attack] = []
 var _rit_lockout: int = 0
 
 @onready var visual: Node2D = $Visual
@@ -134,6 +135,7 @@ func _ready() -> void:
 	for node in $Combat.get_children():
 		if node is Attack:
 			node.hitbox.hit_landed.connect(_on_hit_landed.bind(node.hitbox))
+			_attacks.append(node)
 
 
 func _physics_process(delta: float) -> void:
@@ -150,6 +152,9 @@ func _physics_process(delta: float) -> void:
 	visual.modulate = Color.WHITE
 
 	posture.tick()
+	for a in _attacks:
+		if a.cooldown_left > 0:
+			a.cooldown_left -= 1
 	if dash_cooldown_left > 0:
 		dash_cooldown_left -= 1
 	if is_on_floor():
@@ -163,7 +168,7 @@ func _physics_process(delta: float) -> void:
 			if attack.tick():
 				if attack.frame == attack.teleport_frame:
 					_teleport_to(true)
-				if is_on_floor():
+				if is_on_floor() and attack.launch_velocity == Vector2.ZERO:
 					velocity.x = facing * attack.advance_speed if attack.is_advancing() else 0.0
 			else:
 				var next := attack.follow_up
@@ -271,8 +276,20 @@ func set_facing(direction: int) -> void:
 	visual.scale.x = direction
 
 
-## FREE 또는 DASH(캔슬)일 때만 시작된다. 시작했으면 true.
+## FREE, DASH(캔슬), 또는 맞힌 공격의 판정 이후(캔슬 — 맞혔을 때만 이어짐)일 때 시작된다.
+## 쿨타임 중이거나, 순간이동 기술인데 범위 안에 적이 없으면 거절. 시작했으면 true.
 func start_attack(next: Attack) -> bool:
+	if next.cooldown_left > 0:
+		return false
+	if next.teleport_frame > 0 and next.teleport_range > 0.0:
+		var foe := _opponent()
+		if foe == null or absf(foe.global_position.x - global_position.x) > next.teleport_range:
+			return false
+	if state == State.ATTACK and attack != next and attack.can_cancel():
+		log_event("%s 캔슬 → %s" % [attack.name, next.name])
+		attack.stop()
+		attack = null
+		state = State.FREE
 	if state == State.DASH:
 		velocity.x = _dash_dir * dash_speed * dash_cancel_carry
 		_end_dash()
@@ -281,7 +298,9 @@ func start_attack(next: Attack) -> bool:
 	attack = next
 	state = State.ATTACK
 	attack.start(facing)
-	if is_on_floor():
+	if attack.launch_velocity != Vector2.ZERO:
+		velocity = Vector2(attack.launch_velocity.x * facing, attack.launch_velocity.y)
+	elif is_on_floor():
 		velocity.x = 0.0
 	return true
 
@@ -571,7 +590,13 @@ func debug_text() -> String:
 	if state == State.GUARDSTUN:
 		line += "  가드 경직 %df" % guardstun
 	if attack:
-		line += "  %s %s %d/%d" % [attack.name, Attack.Phase.keys()[attack.phase], attack.frame, attack.total_frames()]
+		line += "  %s %s %d/%d%s" % [attack.name, Attack.Phase.keys()[attack.phase], attack.frame, attack.total_frames(), " 캔슬가능" if attack.can_cancel() else ""]
+	var cooling := PackedStringArray()
+	for a in _attacks:
+		if a.cooldown_left > 0:
+			cooling.append("%s %.1fs" % [a.name, a.cooldown_left / 60.0])
+	if not cooling.is_empty():
+		line += "  쿨 " + " ".join(cooling)
 	if state == State.HITSTUN:
 		line += "  경직 %df" % hitstun
 	if rit_signal > 0:

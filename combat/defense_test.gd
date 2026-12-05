@@ -30,6 +30,8 @@ func _initialize() -> void:
 	# RIT 신호는 무작위 — 이 테스트는 RIT 이전 규칙만 본다 (RIT는 counter_test)
 	_player.rit_attack = null
 	_boss.rit_attack = null
+	# 보스 O 연타(STEP 3)도 끈다 — 이 테스트는 O 한 방 기준
+	_boss.get_node("Combat/O").chain_next = null
 	root.add_child(load("res://toolkit/toolkit.tscn").instantiate())
 	_run.call_deferred()
 

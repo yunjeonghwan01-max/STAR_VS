@@ -4,7 +4,9 @@ extends Node
 ## Boss의 자식 노드 TestBehavior. 실제 AI가 생기면 이 노드를 지우거나 바꾸면 된다 — Boss는 control()만 부른다.
 ##   PASSIVE  - 가만히 서 있는 샌드백
 ##   REPEAT   - 공격이 끝나고 repeat_interval 프레임마다 플레이어 쪽을 보고 O (사거리 무시 — 판정·타이밍 실험용)
-##   APPROACH - 사거리 밖이면 걸어서(멀면 대시로) 접근, 사거리 안이면 O, 끝나면 approach_wait 프레임 대기
+##   APPROACH - 사거리 안이면 O, if_range 안이면 IF 돌진(쿨타임이면 걸음), 더 멀면 걸어서(아주 멀면 대시로) 접근,
+##              끝나면 approach_wait 프레임 대기
+## O가 맞으면(가드 포함) 모든 모드에서 O2 → O3로 이어 친다 (STEP 3).
 ##   GUARD    - 제자리에서 플라인 반대쪽을 누르고 있다 (뒤로 가드 검증·자세 압박 실험용. 기획상 보스는 원래 가드하지 않는다)
 ##   ARC      - 제자리에서 ARC 카운터 자세를 반복 (repeat_interval 간격). 플라인 공격을 받아내는 샌드백
 ## 모든 모드 공통 카운터 (STEP 2D, 임시 반응 — 진짜 AI 아님):
@@ -25,6 +27,8 @@ enum Mode { PASSIVE, REPEAT, APPROACH, GUARD, ARC }
 @export var approach_dash_distance: float = 600.0
 ## APPROACH: 공격이 끝난 뒤 쉬는 시간 (프레임).
 @export var approach_wait: int = 40
+## APPROACH: 공격 사거리 밖이고 이 거리(px) 안이면 IF.
+@export var if_range: float = 320.0
 ## 자기 RIT 신호를 보고 RIT를 쓸 확률 (0~1) / 반응까지 (프레임).
 @export var rit_response_chance: float = 0.5
 @export var rit_reaction: int = 6
@@ -74,6 +78,8 @@ func control(boss: Fighter, attack: Attack) -> void:
 	if mode == Mode.GUARD and target:
 		boss.hold_direction = -1 if target.global_position.x > boss.global_position.x else 1
 	_counters(boss, target)
+	if boss.state == Fighter.State.ATTACK and boss.attack.chain_next and boss.attack.can_cancel():
+		boss.start_attack(boss.attack.chain_next)
 	if boss.state == Fighter.State.ATTACK or boss.state == Fighter.State.ARC:
 		_wait = approach_wait if mode == Mode.APPROACH else repeat_interval
 		return
@@ -106,6 +112,8 @@ func control(boss: Fighter, attack: Attack) -> void:
 			var distance := absf(target.global_position.x - boss.global_position.x)
 			if distance <= attack_range:
 				boss.start_attack(attack)
+			elif distance <= if_range and boss.start_attack(get_parent().inferno):
+				pass
 			elif approach_dash_distance > 0.0 and distance > approach_dash_distance and boss.start_dash(boss.facing):
 				pass
 			else:

@@ -211,6 +211,7 @@ func _setup() -> void:
 	root.add_child(_level)
 	_bo = _player.get_node("Combat/BO")
 	_o = _boss.get_node("Combat/O")
+	_o.chain_next = null  # O 한 방 기준 (보스 O 연타는 combo_test)
 	_set_chance(_player, 0.0)
 	_set_chance(_boss, 0.0)
 	_boss.test_behavior.rit_response_chance = 0.0

@@ -1,11 +1,12 @@
 extends Fighter
 
-## 폭발의 왕. 임시 O(거구의 강한 근접 타격) 하나를 가진다. 진짜 AI는 아직 없다.
+## 폭발의 왕. O 3연타(O → O2 → O3, 맞으면 이어짐)와 IF(슈퍼아머 돌진). 진짜 AI는 아직 없다.
 ## 무엇을 할지는 자식 TestBehavior(boss_test_behavior.gd)가 고른다 — 진짜 AI로 바꿀 때 그 노드만 교체한다.
 ## AI도 Player와 같은 Fighter API(start_attack, start_dash, set_facing)를 직접 부른다.
 ## 수치는 boss_tuning.cfg.
 
 @onready var o: Attack = $Combat/O
+@onready var inferno: Attack = $Combat/IF
 @onready var test_behavior: Node = get_node_or_null(^"TestBehavior")
 
 

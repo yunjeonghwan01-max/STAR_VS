@@ -10,6 +10,10 @@ extends Node2D
 ##
 ## RIT·ARC 같은 여러 동작 기술 (STEP 2D): follow_up으로 다음 Attack을 잇고, rehit_interval로 판정 중 다단히트,
 ## teleport_frame에 상대 뒤로 순간이동(Fighter가 실행), invincible_startup이면 선딜 동안 무적.
+##
+## 스킬 (STEP 3): cooldown(시작할 때부터 셈), chain_next(평타 연타의 다음 타), launch_velocity(시작 순간 내 몸의 속도),
+## teleport_range(이 거리 안에 적이 없으면 시작 안 함). landed = 이번 공격이 적중·가드됐는가 — 맞힌 공격만
+## 다음 기술로 캔슬된다 (Fighter.start_attack, 2026-12-05 디렉터).
 
 enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 
@@ -36,10 +40,21 @@ enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 @export var allows_rit: bool = true
 ## false면 가드로 막을 수 없다 (RIT 타격 [임시] — 끊긴 상대가 뒤만 눌러 RIT를 막으면 재카운터(ARC)의 의미가 사라지므로).
 @export var guardable: bool = true
+## 다시 쓸 수 있을 때까지 (프레임, 시작한 순간부터). 0이면 없음.
+@export var cooldown: int = 0
+## 평타 연타: 이 공격이 맞았을 때 O를 다시 누르면 나가는 다음 타.
+@export var chain_next: Attack
+## 시작 순간 내 몸에 주는 속도 (px/s, x는 바라보는 방향 기준 앞 +). 0이면 없음 — 있으면 지상 전진(advance_speed)은 쓰지 않는다.
+@export var launch_velocity: Vector2 = Vector2.ZERO
+## teleport_frame이 있을 때: 이 거리(px, 중심 사이) 안에 적이 없으면 시작하지 않는다. 0이면 거리 무관.
+@export var teleport_range: float = 0.0
 
 var phase: Phase = Phase.NONE
 ## start() 후 지난 프레임 (첫 tick이 1).
 var frame: int = 0
+var cooldown_left: int = 0
+## 이번 공격이 적중(HIT) 또는 가드(GUARDED)됐는가. 슈퍼아머에 막힌 것은 아니다.
+var landed: bool = false
 
 @onready var hitbox: HitboxComponent = $Hitbox
 @onready var visual: Node2D = get_node_or_null(^"Visual")
@@ -49,11 +64,19 @@ var frame: int = 0
 func _ready() -> void:
 	if visual:
 		visual.visible = false
+	hitbox.hit_landed.connect(_on_hit_landed)
+
+
+func _on_hit_landed(_hurtbox: HurtboxComponent, result: HurtboxComponent.Result) -> void:
+	if result == HurtboxComponent.Result.HIT or result == HurtboxComponent.Result.GUARDED:
+		landed = true
 
 
 func start(facing: int) -> void:
 	frame = 0
 	phase = Phase.STARTUP
+	landed = false
+	cooldown_left = cooldown
 	orient(facing)
 	hitbox.reset_hits()
 	hitbox.active = false
@@ -106,6 +129,11 @@ func is_advancing() -> bool:
 ## 지금 슈퍼아머가 켜져 있으면 그 방어 우선도, 아니면 0.
 func current_armor() -> int:
 	return armor_priority if is_advancing() else 0
+
+
+## 맞힌 뒤라서 다음 기술로 캔슬할 수 있는가 (판정이 나온 뒤부터).
+func can_cancel() -> bool:
+	return landed and phase != Phase.STARTUP and phase != Phase.NONE
 
 
 func is_invincible() -> bool:
