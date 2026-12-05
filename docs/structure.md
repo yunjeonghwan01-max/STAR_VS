@@ -148,7 +148,7 @@ HitboxComponent (Area2D)  ──active 동안 겹침 검사──▶  HurtboxCom
 | `HealthComponent` (Node) | `health/health.gd` | `max_hp`, `hp`, `take_damage(amount) -> bool`, `is_dead()` | `damaged(amount)`, `died` |
 | `PostureComponent` (Node) | `posture/posture.gd` | `max_posture`, `posture`, `recovery_delay`(f), `recovery_per_frame`, `locked`, `add(amount)`, `tick()`, `reset()` | `broken` |
 | `HurtboxComponent` (Area2D) | `hurtbox/hurtbox.gd` | `health`, `posture`, `defense_check: Callable`, `invincibility_duration`, `invincible`, `can_be_hit()`, `receive_hit(hitbox) -> Result`(`REJECTED`/`HIT`/`GUARDED`/`ARMORED`) | `hit_received(hitbox, guarded)` |
-| `HitboxComponent` (Area2D) | `hitbox/hitbox.gd` | `damage`, `attack_priority`(1~3), `hitstun`(f), `knockback`(px/s, x=앞), `hitstop`(f), `posture_damage`, `guard_damage`, `guard_posture_damage`, `guardstun`(f), `active`, `facing`, `source`, `hit_targets`, `reset_hits()`, `record_hit()`, `get_attacker()`, `get_knockback_velocity()` | `hit_landed(hurtbox, result)` |
+| `HitboxComponent` (Area2D) | `hitbox/hitbox.gd` | `damage`, `attack_priority`(1~3), `hitstun`(f), `knockback`(px/s, x=앞), `hitstop`(f), `posture_damage`, `guard_damage`, `guard_posture_damage`, `guardstun`(f), `pin`(경직 동안 제자리 고정), `active`, `facing`, `source`, `hit_targets`, `reset_hits()`, `record_hit()`, `get_attacker()`, `get_knockback_velocity()` | `hit_landed(hurtbox, result)` |
 
 - 공격 쪽은 `HitboxComponent`를 가진다. 판정 on/off는 `active`로 한다 (`monitoring`을 켜고 끄지 않는다 — 피격 콜백 안에서도 즉시 꺼지게). Hitbox는 `process_physics_priority = -1`로 모든 Fighter보다 먼저 판정한다. 중복 방지는 Hitbox가 하고, 다단히트는 `reset_hits()`를 주기적으로 부른다.
 - 타격 성질(피해·경직·넉백·히트스톱·자세 피해·가드 시 값, 나중에 우선도)은 Hitbox가 가진다 — 스윗스팟·투사체도 같은 모양.
@@ -173,6 +173,32 @@ HitboxComponent (Area2D)  ──active 동안 겹침 검사──▶  HurtboxCom
 - 입력 해석은 Player만 한다 (Input Map 액션 → 방향·상태 해석 → Fighter API). Boss(AI)는 같은 Fighter API를 직접 부른다.
 - 기술 노드는 `Combat/<약칭>` (예: `Combat/BO`). 수치는 `[Combat/BO]`(구간) / `[Combat/BO/Hitbox]`(타격) 튜닝 섹션.
 - 좌우: Attack은 Hitbox **위치**만 방향에 맞춰 옮기고(판정 노드는 뒤집지 않음), Attack의 `Visual`만 `scale.x`로 뒤집는다.
+- `Projectile` (Node2D, `combat/projectiles/projectile.gd`): 독립 공격(투사체·설치물). `Projectile.spawn(scene, attack, velocity, frames)`이 쏜 Attack의 Hitbox 성질·`collision_mask`·`facing`을 복사하고 `source` = 쏜 Actor, `skill_id` = 기술 이름으로 레벨의 `Projectiles` 컨테이너(그룹 `projectile_container`)에 붙인다. 쏜 뒤엔 시전자와 따로 산다 (수명 `lifetime`, `pierce`, `_move` / `_expire` 덮어쓰기). 쏘는 Attack의 Hitbox는 모양 없는 "성질 틀"이다.
+
+### 기술 흐름 — 입력 → 실행 → 판정 → 정리 (STEP 3)
+
+1. **입력** (`player.gd` `_pre_tick`): 누른 순간 스타일·방향으로 기술(Attack)을 골라 버퍼에 넣는다(`input_buffer_frames`). STYLE은 같은 틱의 공격보다 먼저 받고, 같이 누른 공격은 바뀔 스타일로 해석한다. 버퍼의 기술은 해석한 스타일과 지금 스타일이 다르면 버린다. Boss(AI)는 입력 없이 Fighter API를 부른다.
+2. **실행** (`Fighter.start_attack`): 쿨타임·궁극기 자원(`ult_cost`)·순간이동 범위를 검사하고, FREE·DASH 중이거나 지금 공격이 맞힌 뒤(`can_cancel`)일 때만 시작한다. 스타일 전환(AB/BA)도 Attack이라 같은 규칙. `Attack.tick()`이 선딜(`StartupVisual`) → 판정(`Visual`, 첫 프레임 `_on_strike()` — 투사체 발사) → 후딜을 센다. 끝나면 `follow_up`(맞혔을 때만이면 `follow_up_needs_hit`).
+3. **판정** (`CombatArbiter.step`): 근접·광선·투사체·폭발 모두 active Hitbox → 같은 틱 후보 → 우선도·상쇄 → `Hurtbox.receive_hit` → Fighter의 `defend_against`(ARC·가드·아머) → `hit_received`(경직·`pin` 고정·RIT 신호·궁극기 자원 충전). 투사체 타격은 쏜 Actor·`skill_id`·쏠 때 복사한 성질로 판정되고, 시전자의 지금 공격을 "맞힌 공격"으로 만들지 않는다.
+4. **정리**: 끝나거나 끊기면 `Attack.stop()` 한 곳에서 판정·그림을 끄고 `finished(landed)`를 낸다(궁극기 빗나감 반환). 시전에 묶인 것(광선 판정, 전진 속도, 아직 쏘지 않은 투사체)은 함께 사라진다 — 예약 콜백이 없다(발사는 프레임 카운터의 `_on_strike`). `pin` 구속은 경직이 다하면 풀리므로 따로 해제할 것이 없다. 이미 쏜 Projectile은 자기 수명대로.
+
+**기술별 위치** (수치는 모두 Actor의 `*_tuning.cfg` `[Combat/<약칭>]` / `[Combat/<약칭>/Hitbox]`):
+
+| 기술 | 노드 | 스크립트 | 스폰물 |
+|---|---|---|---|
+| BO1~4, LX, SN(→SNFinish), SK, BZ, AB, BA, RIT, ARC(→ARCFinish) | `Player/Combat/<약칭>` | `combat/attacks/attack.gd` | — |
+| AO | `Player/Combat/AO` | `actors/player/abilities/ao/ao_ability.gd` | `ao_projectile.tscn` (거리 비례 피해) |
+| FL | `Player/Combat/FL` | `abilities/fl/fl_ability.gd` | `fl_projectile.tscn` (맵 끝 무작위 반사) |
+| SR | `Player/Combat/SR` | `abilities/sr/sr_ability.gd` | `sr_star.tscn` (시간차 폭발·지뢰) |
+| SG → SGSpin → SGNova | `Player/Combat/SG…` | SG: `attack.gd`, 후속: `abilities/sg/sg_stage.gd` | — |
+| 보스 O→O2→O3, IF, RIT→RITUpper, ARC→ARCFinish | `Boss/Combat/<약칭>` | `attack.gd` | — |
+
+**새 기술 추가 절차**:
+1. Actor 씬 `Combat/` 아래에 `<약칭>` 노드(`attack.gd`) + 자식 `Hitbox`(+ 모양) + `Visual`(판정과 같은 범위의 그림) [+ `StartupVisual`].
+2. 프레임·타격 수치를 tuning 파일 `[Combat/<약칭>]` / `[…/Hitbox]`에 한국어 주석과 함께 넣는다.
+3. 플레이어 기술이면 `player.gd`의 스타일·방향 표(`skill_*_a/b`, `ult_a`, `ao`/`bo`)에 연결한다.
+4. 투사체·특수 동작이 필요하면 `actors/<actor>/abilities/<약칭>/`에 `<약칭>_ability.gd`(Attack 하위, `_on_strike`) + 스폰물(`Projectile` 하위)을 둔다. 두 번째 사용처가 생기면 `combat/`으로 올린다.
+5. 자가검사(`combat/*_test.gd`)에 발동·판정·끊김을 한 줄씩 추가한다.
 
 ### Collision Layer 원칙
 
@@ -233,40 +259,44 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 │   │   ├── Background (ColorRect)            임시 단색 배경
 │   │   ├── Bounds (StaticBody2D)             Floor / Ceiling / WallLeft / WallRight (CollisionShape2D)
 │   │   └── FloorVisual (ColorRect)
-│   └── Actors
-│       ├── Player (Fighter)                  actors/player/player.tscn (+ player.gd, player_tuning.cfg)
-│       │   ├── Visual/Sprite2D               3×3 시트, frame은 AnimationPlayer가 바꾼다
-│       │   ├── BodyCollision
-│       │   ├── AnimationPlayer               idle / walk / run / jump / land
-│       │   ├── Pushbox
-│       │   └── Combat
-│       │       ├── Health / Posture / Hurtbox
-│       │       ├── BO → BO2 → BO3 → BO4 (Attack) 평타 4연타 (chain_next, 맞혔을 때만)
-│       │       ├── LX / SN → SNFinish / SK (Attack) B 스킬 (skill_up_b / skill_neutral_b / skill_down_b)
-│       │       ├── RIT (Attack)              rit_attack: 무적 선딜(맞은 척 → 발광) → 순간이동 → 발밑 빛
-│       │       └── ARC → ARCFinish (Attack)  arc_counter: 원형 참격 다단히트 → follow_up 애스터리즘 마무리
-│       └── Boss (Fighter)                    actors/enemies/boss/boss.tscn (+ boss.gd, boss_tuning.cfg)
-│           ├── Visual/Sprite2D
-│           ├── BodyCollision
-│           ├── AnimationPlayer               idle
-│           ├── Pushbox
-│           ├── Combat
-│           │   ├── Health / Posture / Hurtbox
-│           │   ├── O → O2 → O3 (Attack)      O 3연타 (chain_next, 맞혔을 때만)
-│           │   ├── IF (Attack)               슈퍼아머 돌진
-│           │   ├── RIT → RITUpper (Attack)   rit_attack: 불길(무적) → 지면 강타 → follow_up 순간이동 어퍼컷
-│           │   └── ARC → ARCFinish (Attack)  arc_counter: 연쇄 폭발 다단히트 → follow_up 큰 폭발
-│           └── TestBehavior                  boss_test_behavior.gd — PASSIVE / REPEAT / APPROACH / GUARD / ARC + RIT·재카운터 확률 반응. 진짜 AI가 생기면 이 노드만 교체
+│   ├── Actors
+│   │   ├── Player (Fighter)                  actors/player/player.tscn (+ player.gd, player_tuning.cfg)
+│   │   │   ├── Visual/Sprite2D               3×3 시트, frame은 AnimationPlayer가 바꾼다
+│   │   │   ├── BodyCollision
+│   │   │   ├── AnimationPlayer               idle / walk / run / jump / land
+│   │   │   ├── Pushbox
+│   │   │   └── Combat
+│   │   │       ├── Health / Posture / Hurtbox
+│   │   │       ├── BO → BO2 → BO3 → BO4 (Attack) 평타 4연타 (chain_next, 맞혔을 때만)
+│   │   │       ├── LX / SN → SNFinish / SK (Attack) B 스킬 (skill_up_b / skill_neutral_b / skill_down_b)
+│   │   │       ├── AO / SR / BZ / FL (Attack, AO·SR·FL은 abilities/ 스크립트) A 평타·스킬 (ao / skill_up_a / skill_neutral_a / skill_down_a)
+│   │   │       ├── SG → SGSpin → SGNova (Attack) A 궁극기 (ult_a): 명중했을 때만 회전 → 초신성
+│   │   │       ├── AB / BA (Attack)          style 전환: A→B 무적 돌진 / B→A 뒷걸음 + 밀치기
+│   │   │       ├── RIT (Attack)              rit_attack: 무적 선딜(맞은 척 → 발광) → 순간이동 → 발밑 빛
+│   │   │       └── ARC → ARCFinish (Attack)  arc_counter: 원형 참격 다단히트 → follow_up 애스터리즘 마무리
+│   │   └── Boss (Fighter)                    actors/enemies/boss/boss.tscn (+ boss.gd, boss_tuning.cfg)
+│   │       ├── Visual/Sprite2D
+│   │       ├── BodyCollision
+│   │       ├── AnimationPlayer               idle
+│   │       ├── Pushbox
+│   │       ├── Combat
+│   │       │   ├── Health / Posture / Hurtbox
+│   │       │   ├── O → O2 → O3 (Attack)      O 3연타 (chain_next, 맞혔을 때만)
+│   │       │   ├── IF (Attack)               슈퍼아머 돌진
+│   │       │   ├── RIT → RITUpper (Attack)   rit_attack: 불길(무적) → 지면 강타 → follow_up 순간이동 어퍼컷
+│   │       │   └── ARC → ARCFinish (Attack)  arc_counter: 연쇄 폭발 다단히트 → follow_up 큰 폭발
+│   │       └── TestBehavior                  boss_test_behavior.gd — PASSIVE / REPEAT / APPROACH / GUARD / ARC + RIT·재카운터 확률 반응. 진짜 AI가 생기면 이 노드만 교체
+│   └── Projectiles (Node2D)                  그룹 projectile_container — AO 탄, FL 빛줄기, SR 별빛 (Projectile)
 └── Toolkit (CanvasLayer)                     toolkit/toolkit.tscn
     └── DebugHud (Control)                    toolkit/debug_hud.gd
         └── InfoLabel (Label)
 ```
 
 - `Tuning` (`core/data/tuning.gd`): 씬 루트가 `_enter_tree()`에서 `Tuning.apply(self)`. 자가검사: `godot --path . --headless -s res://core/data/tuning_test.gd`.
-- `Toolkit` (`toolkit.gd`, `toolkit_tuning.cfg`): F1 HUD, F2 Hitbox(빨강)·Hurtbox(초록)·Pushbox(노랑) 표시, F3 슬로모션, F4 프레임 진행 모드, F5 틱 1회 진행, F6 보스 테스트 행동 순환, F7 보스 공격 1회 요청, F9 보스 O 슈퍼아머 순환, `5`/패드 Minus 길게 재시작, Esc/`6`/패드 Plus 일시정지. 재시작하면 정지·슬로모션이 풀린다.
+- `Toolkit` (`toolkit.gd`, `toolkit_tuning.cfg`): F1 HUD, F2 Hitbox(빨강)·Hurtbox(초록)·Pushbox(노랑) 표시, F3 슬로모션, F4 프레임 진행 모드, F5 틱 1회 진행, F6 보스 테스트 행동 순환, F7 보스 공격 1회 요청, F9 보스 O 슈퍼아머 순환, `0` 궁극기 자원 가득, `5`/패드 Minus 길게 재시작, Esc/`6`/패드 Plus 일시정지. 재시작하면 정지·슬로모션이 풀린다.
 - `DebugHud`: FPS, 씬, 슬로모션·정지 상태, Fighter마다 상태·공격 구간·HP·경직·히트스톱·마지막 전투 이벤트.
 - 입력 배치와 커맨드 규칙: `docs/design/plyin.md` "조작".
-- 헤드리스 자가검사 (`godot --path . --headless -s res://<경로>`): `core/data/tuning_test.gd`, `actors/player/player_run_test.gd`, `actors/player/player_input_test.gd`(가상 패드 이벤트), `combat/combat_test.gd`, `combat/dash_test.gd`, `combat/reciprocal_test.gd`, `combat/defense_test.gd`, `combat/arbitration_test.gd`, `combat/counter_test.gd`(RIT·ARC·재카운터), `combat/combo_test.gd`(연타·스킬 캔슬·쿨타임·방향 커맨드·보스 O 연타·IF), `levels/arena/arena_test.gd`(실제 main 씬 — 에디터 저장으로 스크립트가 지워지지 않았는지), `toolkit/toolkit_test.gd`.
+- 헤드리스 자가검사 (`godot --path . --headless -s res://<경로>`): `core/data/tuning_test.gd`, `actors/player/player_run_test.gd`, `actors/player/player_input_test.gd`(가상 패드 이벤트), `combat/combat_test.gd`, `combat/dash_test.gd`, `combat/reciprocal_test.gd`, `combat/defense_test.gd`, `combat/arbitration_test.gd`, `combat/counter_test.gd`(RIT·ARC·재카운터), `combat/combo_test.gd`(연타·스킬 캔슬·쿨타임·방향 커맨드·보스 O 연타·IF), `combat/style_test.gd`(AB/BA·스타일 버퍼·전환 중 피격·AO·투사체 소유권), `combat/a_skill_test.gd`(실제 아레나: BZ·FL·SR·SG·궁극기 자원), `levels/arena/arena_test.gd`(실제 main 씬 — 에디터 저장으로 스크립트가 지워지지 않았는지), `toolkit/toolkit_test.gd`.
 
 ---
 
