@@ -125,7 +125,7 @@ BZ 시동 → FL → style(BA) → LX → SN → SK → BO(원안: AO) → style
 
 ### STYLE / COUNTER / 상호작용
 - **STYLE**: 키 하나. A 상태면 style(AB), B 상태면 style(BA). 두 전환의 행동과 특성은 위 "style" 그대로.
-- **COUNTER**: 키 하나를 Reversal Initiative Transfer(RIT)와 Active Retribution Counter(ARC)가 공유한다. FREE → ARC 시도, HITSTUN → RIT 시도, ATTACK → 상대 RIT 신호가 떠 있을 때만 공격을 캔슬하고 ARC(재카운터, `combat_rules.md` 3.3), 그 외·Stance Break State(SBS) → 불가. 발동 조건은 `combat_rules.md`. 내부 로직은 따로 (입력만 공유). RIT 입력이 실패하거나 버퍼에 남아도 경직이 끝난 직후 ARC로 넘어가지 않는다 (COUNTER는 버퍼에 넣지 않거나, 넣은 상태를 함께 저장).
+- **COUNTER**: 키 하나를 Reversal Initiative Transfer(RIT)와 Active Retribution Counter(ARC)가 공유한다. FREE → ARC 시도, HITSTUN → RIT 시도, ATTACK → 언제든 공격을 캔슬하고 ARC (2026-12-05: ARC = 캔슬 겸 반격. 상대 RIT 신호에 쓰면 재카운터), 그 외·Stance Break State(SBS) → 불가. 발동 조건은 `combat_rules.md`. 내부 로직은 따로 (입력만 공유). RIT 입력이 실패하거나 버퍼에 남아도 경직이 끝난 직후 ARC로 넘어가지 않는다 (COUNTER는 버퍼에 넣지 않거나, 넣은 상태를 함께 저장).
 - **상호작용 (프로콘 Y = O와 공유)**: 한 번 누름이 두 행동을 동시에 하지 않는다. 명확한 상호작용 대상이 활성화된 경우에만 상호작용이 우선하고, 그때는 공격으로 다시 처리하지 않는다. 가까이 있다는 이유만으로 전투 중 평타를 가로채지 않는다. 지금은 대상이 없어서 Y는 항상 O.
 
 ## RIT / ARC 행동 [DRAFT V0 2026-12-05]

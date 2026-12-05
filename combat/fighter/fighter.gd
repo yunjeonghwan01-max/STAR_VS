@@ -26,7 +26,8 @@ extends CharacterBody2D
 ##         rit_miss_lockout 동안 RIT 불가 (연타 방지). allows_rit = false인 공격(RIT·ARC 타격)에 맞으면 신호 없음.
 ##   ARC - start_arc() → 카운터 자세(State.ARC): arc_startup 뒤 arc_window 동안 P2 이하 공격을 받아냄(COUNTERED,
 ##         피해 없음) → 상대를 arc_stun 동안 묶고 arc_counter 시작. 못 받으면 arc_recovery 뒤 FREE.
-##         FREE에서, 또는 상대의 RIT 신호가 떠 있는 동안 공격을 캔슬해서(재카운터) 쓸 수 있다.
+##         FREE에서, 또는 공격 중 언제든 공격을 캔슬해서 쓸 수 있다 (ARC = 캔슬 겸 반격, 2026-12-05).
+##         상대 RIT 신호를 보고 캔슬 ARC하면 재카운터. 자원·쿨타임은 보류.
 ##   재카운터가 RIT의 첫 동작(피격된 척 / 불길)만 받아치는 것은 타이밍으로 성립한다 [임시]: RIT는 첫 동작 동안
 ##   무적이고, 첫 동작이 끝난 뒤 ARC를 누르면 arc_startup 때문에 RIT 타격 전에 자세가 서지 않는다.
 ##
@@ -448,16 +449,16 @@ func interrupt_by_rit() -> void:
 		log_event("RIT에 공격이 끊김")
 
 
-## ARC 카운터 자세. FREE에서, 또는 상대 RIT 신호가 떠 있는 동안 공격을 캔슬해서(재카운터). 시작했으면 true.
+## ARC 카운터 자세. FREE에서, 또는 공격 중이면 공격을 캔슬해서. 시작했으면 true.
 func start_arc() -> bool:
 	if arc_counter == null:
 		return false
-	var foe := _opponent()
-	if state == State.ATTACK and foe and foe.rit_signal > 0:
+	if state == State.ATTACK:
+		var foe := _opponent()
+		log_event("%s 캔슬 → ARC%s" % [attack.name, " (재카운터: 상대 RIT 신호)" if foe and foe.rit_signal > 0 else ""])
 		attack.stop()
 		attack = null
 		state = State.FREE
-		log_event("공격 캔슬 → ARC (상대 RIT 신호)")
 	if state != State.FREE:
 		return false
 	state = State.ARC

@@ -64,7 +64,7 @@ func _pre_tick() -> void:
 	_handle_counter()
 
 
-## COUNTER 키 하나: HITSTUN → RIT, FREE → ARC, 공격 중 → 상대 RIT 신호가 떠 있으면 캔슬 ARC(재카운터), 그 외 불가.
+## COUNTER 키 하나: HITSTUN → RIT, FREE → ARC, 공격 중 → 공격을 캔슬하고 ARC, 그 외 불가.
 ## 히트스톱 중 누른 입력만 잠깐 기억하는데, 누른 순간의 상태도 함께 기억해서 그 상태 그대로일 때만 쓴다
 ## (경직 중 누른 RIT가 경직이 끝난 뒤 ARC로 나가지 않게 — plyin.md "COUNTER").
 func _handle_counter() -> void:

@@ -2,7 +2,7 @@ extends SceneTree
 
 ## COUNTER(STEP 2D) 자가검사: RIT 신호·입력·연타 잠금, 플라인 RIT(상대 공격 끊기, 무적 첫 동작, 뒤로 순간이동, 띄우기),
 ## 보스 RIT(지면 강타 → 순간이동 → 어퍼컷, 가드 불가), ARC(받아냄 → 묶기 → 연타 → 멀리 날림, P3 관통, 헛침),
-## 재카운터(첫 동작 중 ARC는 성공 / 순간이동 뒤 ARC는 실패, 공격 캔슬은 상대 신호 중에만), SBS 중 RIT 불가.
+## 재카운터(첫 동작 중 ARC는 성공 / 순간이동 뒤 ARC는 실패), ARC의 공격 캔슬, SBS 중 RIT 불가.
 ## 확률은 테스트가 0 또는 1로 고정한다 (보스 테스트 행동의 자동 반응도 끔).
 ## 실행: godot --path . --headless -s res://combat/counter_test.gd
 
@@ -86,13 +86,15 @@ func _run() -> void:
 	await _until(func() -> bool: return _boss.health.hp < boss_hp or _boss.attack == _boss.arc_counter)
 	_check("첫 동작 뒤 ARC는 늦음 → RIT 적중", _boss.health.hp < boss_hp and _boss.state == Fighter.State.HITSTUN)
 
-	# 5. 공격 캔슬 ARC는 상대 RIT 신호가 떠 있을 때만 (재카운터)
+	# 5. ARC는 공격을 언제든 캔슬한다 (캔슬 겸 반격). 플라인은 COUNTER 키로
 	await _setup()
 	_boss.start_attack(_o)
 	await _frames(2)
-	_check("공격 중 ARC 불가 (신호 없음)", not _boss.start_arc() and _boss.attack == _o)
-	_player.rit_signal = 10
-	_check("상대 신호 중엔 공격 캔슬 → ARC", _boss.start_arc() and _boss.state == Fighter.State.ARC and _boss.attack == null)
+	_check("공격 중 ARC → 공격 캔슬", _boss.start_arc() and _boss.state == Fighter.State.ARC and _boss.attack == null and not _o.hitbox.active)
+	_player.start_attack(_bo)
+	await _frames(2)
+	await _tap("player_counter")
+	_check("플라인 공격 중 COUNTER → 캔슬 ARC", _player.state == Fighter.State.ARC and _player.attack == null)
 
 	# 6. ARC가 평타를 받아냄 / 7. P3는 관통 / 8. 헛치면 빈틈 뒤 FREE
 	await _setup()

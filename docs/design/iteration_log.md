@@ -321,3 +321,13 @@
 - 커밋: feat/combat-foundation
 - 판정:
 - 디렉터 메모:
+
+### #29 — 2026-12-05 — ARC = 캔슬 버튼 겸 반격
+- 디렉터 요청: "공격을 캔슬하고 ARC로 RIT에 대응"을 일반화 — ARC가 언제든 공격을 캔슬하고 반격도 하게. 자원은 보류.
+- 무엇을 바꿨나: Fighter.start_arc — 공격 중이면 상대 RIT 신호와 상관없이 공격을 끊고 ARC 자세 (신호 중이면 로그에 "재카운터"). plyin.md COUNTER, combat_rules.md 3.2.
+- 해볼 것: Z(평타) 누르자마자 C → 평타가 끊기고 파란 자세. 보스 주먹이 오기 직전 Z → C로 받아치기.
+- 검증: counter_test OK(공격 중 ARC 캔슬 — 보스 API, 플라인 COUNTER 키), 기존 테스트 OK.
+- 주의: 자원·쿨타임이 없어 평타 → 즉시 ARC가 공짜 — 헛치면 빈틈(20f)만이 대가.
+- 커밋: feat/combat-foundation
+- 판정:
+- 디렉터 메모:
