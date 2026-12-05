@@ -101,6 +101,7 @@ func start(facing: int) -> void:
 	frame = 0
 	phase = Phase.STARTUP
 	landed = false
+	last_target = null
 	cooldown_left = cooldown
 	orient(facing)
 	hitbox.reset_hits()
