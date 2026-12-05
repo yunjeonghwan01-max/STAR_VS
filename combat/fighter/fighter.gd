@@ -302,7 +302,7 @@ func start_attack(next: Attack) -> bool:
 		var foe := _opponent()
 		if foe == null or absf(foe.global_position.x - global_position.x) > next.teleport_range:
 			return false
-	if state == State.ATTACK and attack != next and attack.can_cancel():
+	if state == State.ATTACK and attack != next and attack.can_cancel_into(next):
 		log_event("%s 캔슬 → %s" % [attack.name, next.name])
 		attack.stop()
 		attack = null

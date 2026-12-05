@@ -442,3 +442,14 @@
 - 커밋: feat/combat-foundation
 - 판정:
 - 디렉터 메모:
+
+### #39 — 2026-12-05 — 콤보 연결: A 스킬 직후 style 전환, SK → BO
+- 무엇을 바꿨나: 대표 콤보(BZ→FL→BA→LX→SN→SK→BO→AB→FL→BZ→SR)의 끊기는 연결 두 곳을 엶 (디렉터 결정).
+  - `Attack.style_cancel`(BZ·FL·SR = true): 판정이 나온 뒤(판정·후딜)엔 맞히지 않아도 style 전환(`is_style_change`, AB·BA)으로 캔슬. 선딜 중엔 불가, 다른 기술로는 기존대로 맞혀야 캔슬. 캔슬 판단은 `Attack.can_cancel_into(next)` 한 곳.
+  - SK `chain_next` = BO: SK를 맞힌 뒤 O → BO 첫 타 [시험].
+- 해볼 것: A에서 BZ·FL·SR을 헛쏘고 바로 A키 → 돌진이 나가는지. B에서 LX→SN→SK 맞히고 Z → BO 4연타로 이어지는지.
+- 검증: style_test 9번(BZ·FL·SR 각각: 선딜 중 전환 불가, 헛친 뒤 AO 캔슬 불가, STYLE → AB), combo_test SK 맞힌 뒤 O → BO. 전체 14개 OK.
+- 검증 안 한 것: 대표 콤보 전체를 한 번에 이어 치는 것, 쿨타임(FL·BZ 두 번째 사용), BA 뒤 LX 거리.
+- 커밋: feat/combat-foundation
+- 판정:
+- 디렉터 메모:

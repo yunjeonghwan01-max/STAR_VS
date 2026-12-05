@@ -82,6 +82,12 @@ func _run() -> void:
 	_check("SK: 보스 등 뒤(오른쪽)로 순간이동 (%.0f vs %.0f)" % [_player.position.x, _boss.position.x], _player.position.x > _boss.position.x and _player.facing == -1)
 	await _until(func() -> bool: return _boss.health.hp < hp)
 	_check("SK 적중", _boss.health.hp < hp)
+	await _tap("player_attack")
+	for i in 12:  # 히트스톱 동안은 버퍼에서 기다린다
+		if _player.attack == _player.bo:
+			break
+		await _frames(1)
+	_check("SK 맞힌 뒤 O → BO 첫 타로 캔슬 (%s)" % (_player.attack.name if _player.attack else "-"), _player.attack == _player.bo)
 	await _until(func() -> bool: return _player.state == Fighter.State.FREE)
 	_check("쿨타임 중 SN·SK 재사용 거절", not _player.start_attack(sn) and not _player.start_attack(sk) and sn.cooldown_left > 0)
 

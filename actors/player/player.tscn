@@ -469,8 +469,9 @@ shape = SubResource("sn_hitbox_shape")
 color = Color(0.3, 0.55, 1, 0.85)
 polygon = PackedVector2Array(10, -90, 120, -100, 140, -80, 120, -60, 10, -70)
 
-[node name="SK" type="Node2D" parent="Combat" unique_id=370201705]
+[node name="SK" type="Node2D" parent="Combat" unique_id=370201705 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
+chain_next = NodePath("../BO")
 
 [node name="Hitbox" type="Area2D" parent="Combat/SK" unique_id=2125010630]
 position = Vector2(45, -80)
@@ -497,6 +498,7 @@ script = ExtResource("c_hitbox")
 
 [node name="AB" type="Node2D" parent="Combat"]
 script = ExtResource("c_attack")
+is_style_change = true
 invincible_startup = true
 
 [node name="Hitbox" type="Area2D" parent="Combat/AB"]
@@ -510,6 +512,7 @@ polygon = PackedVector2Array(-160, -110, -20, -125, 20, -80, -20, -35, -160, -50
 
 [node name="BA" type="Node2D" parent="Combat"]
 script = ExtResource("c_attack")
+is_style_change = true
 allows_rit = false
 
 [node name="Hitbox" type="Area2D" parent="Combat/BA"]
