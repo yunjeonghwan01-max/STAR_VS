@@ -159,6 +159,26 @@ func _run() -> void:
 	await _until(func() -> bool: return _player.state == Fighter.State.FREE or _boss.state == Fighter.State.FREE, 180)
 	_check("ARC 뒤 시전자가 상대보다 먼저 못 움직임 (플라인 %s / 보스 %s)" % [Fighter.State.keys()[_player.state], Fighter.State.keys()[_boss.state]], _player.state != Fighter.State.FREE or _boss.state == Fighter.State.FREE)
 
+	# 8-1. PASSIVE(샌드백) 보스는 RIT 신호가 떠도 RIT·재카운터를 안 함 (다른 모드는 반응)
+	await _setup()
+	_set_chance(_boss, 1.0)
+	_boss.test_behavior.rit_response_chance = 1.0
+	_boss.test_behavior.rit_reaction = 0
+	_boss.test_behavior.mode = _boss.test_behavior.Mode.PASSIVE
+	_player.start_attack(_bo)
+	await _until(func() -> bool: return _boss.rit_signal > 0)
+	await _frames(_boss.rit_window)
+	_check("PASSIVE 보스는 RIT 신호에 반응 안 함", _boss.attack != _boss.rit_attack)
+	_boss.test_behavior.mode = _boss.test_behavior.Mode.REPEAT
+	await _setup()
+	_set_chance(_boss, 1.0)
+	_boss.test_behavior.rit_response_chance = 1.0
+	_boss.test_behavior.rit_reaction = 0
+	_boss.test_behavior.mode = _boss.test_behavior.Mode.REPEAT
+	_player.start_attack(_bo)
+	await _until(func() -> bool: return _boss.attack == _boss.rit_attack, 120)
+	_check("REPEAT 보스는 RIT 신호에 반응", _boss.attack == _boss.rit_attack)
+
 	# 9. 보스 RIT: 플라인 공격 끊기 → 지면 강타 → 순간이동 → 어퍼컷. 뒤를 눌러도 가드 불가
 	await _setup()
 	_set_chance(_boss, 1.0)

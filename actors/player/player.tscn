@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://b3mbwagsbgpxb"]
 
 [ext_resource type="Script" uid="uid://cn7bpaakb8lvc" path="res://actors/player/player.gd" id="1_script"]
-[ext_resource type="Script" uid="uid://b286fhjkc7yy6" path="res://combat/fighter/test_behavior.gd" id="c_test"]
 [ext_resource type="Texture2D" uid="uid://bvomt1j44i2up" path="res://assets/temporary/STAR_PLAYER_jump.png" id="2_15y17"]
 [ext_resource type="Texture2D" uid="uid://b64jhxr2upbk2" path="res://assets/characters/player/STAR_PLAYER_idle.png" id="2_idle"]
 [ext_resource type="Texture2D" uid="uid://coaw5vt7tq0f5" path="res://assets/temporary/STAR_PLAYER_land.png" id="4_land"]
@@ -19,6 +18,7 @@
 [ext_resource type="Script" uid="uid://ccskgv0c6im1v" path="res://combat/components/hitbox/hitbox.gd" id="c_hitbox"]
 [ext_resource type="Script" uid="uid://bx17y8ogjsb4r" path="res://combat/components/hurtbox/hurtbox.gd" id="c_hurtbox"]
 [ext_resource type="Script" uid="uid://1257w2c76rbl" path="res://combat/components/posture/posture.gd" id="c_posture"]
+[ext_resource type="Script" uid="uid://b286fhjkc7yy6" path="res://combat/fighter/test_behavior.gd" id="c_test"]
 
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(48, 150)
@@ -232,14 +232,12 @@ size = Vector2(1280, 225)
 [sub_resource type="CircleShape2D" id="sg_nova_hitbox_shape"]
 radius = 120.0
 
-[node name="Player" type="CharacterBody2D" unique_id=80013499 node_paths=PackedStringArray("skill_up_b", "skill_neutral_b", "skill_down_b", "skill_up_a", "skill_neutral_a", "skill_down_a", "ult_a", "rit_attack", "arc_counter", "o_a", "o_b", "style_ab", "style_ba")]
+[node name="Player" type="CharacterBody2D" unique_id=80013499 node_paths=PackedStringArray("o_a", "o_b", "skill_up_b", "skill_neutral_b", "skill_down_b", "skill_up_a", "skill_neutral_a", "skill_down_a", "ult_a", "style_ab", "style_ba", "rit_attack", "arc_counter")]
 collision_layer = 0
 script = ExtResource("1_script")
 human_by_default = true
 o_a = NodePath("Combat/AO")
 o_b = NodePath("Combat/BO")
-style_ab = NodePath("Combat/AB")
-style_ba = NodePath("Combat/BA")
 skill_up_b = NodePath("Combat/LX")
 skill_neutral_b = NodePath("Combat/SN")
 skill_down_b = NodePath("Combat/SK")
@@ -247,6 +245,8 @@ skill_up_a = NodePath("Combat/SR")
 skill_neutral_a = NodePath("Combat/BZ")
 skill_down_a = NodePath("Combat/FL")
 ult_a = NodePath("Combat/SG")
+style_ab = NodePath("Combat/AB")
+style_ba = NodePath("Combat/BA")
 rit_attack = NodePath("Combat/RIT")
 arc_counter = NodePath("Combat/ARC")
 
@@ -642,6 +642,6 @@ shape = SubResource("sg_nova_hitbox_shape")
 color = Color(1, 1, 1, 0.9)
 polygon = PackedVector2Array(0, -150, 40.2, -97, 106.1, -106.1, 97, -40.2, 150, 0, 97, 40.2, 106.1, 106.1, 40.2, 97, 0, 150, -40.2, 97, -106.1, 106.1, -97, 40.2, -150, 0, -97, -40.2, -106.1, -106.1, -40.2, -97)
 
-[node name="TestBehavior" type="Node" parent="." node_paths=PackedStringArray("rush_attack")]
+[node name="TestBehavior" type="Node" parent="." unique_id=2142545454 node_paths=PackedStringArray("rush_attack")]
 script = ExtResource("c_test")
 rush_attack = NodePath("../Combat/LX")

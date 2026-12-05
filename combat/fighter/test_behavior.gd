@@ -4,14 +4,14 @@ extends Node
 ## PlayableFighter의 자식 노드 TestBehavior. 실제 AI가 생기면 이 노드를 지우거나 바꾸면 된다 — Fighter는 control()만 부른다.
 ## O = 그 캐릭터의 지금 스타일 O 첫 타(o_attack()), 돌진 기술 = rush_attack (보스 IF, Plyin LX).
 ## 툴킷 명령(F6·F7·F9)은 사람이 조작하지 않는 쪽에만 듣는다.
-##   PASSIVE  - 가만히 서 있는 샌드백
+##   PASSIVE  - 가만히 서 있는 샌드백 (RIT·재카운터도 안 함 — 콤보 실험용)
 ##   REPEAT   - 공격이 끝나고 repeat_interval 프레임마다 플레이어 쪽을 보고 O (사거리 무시 — 판정·타이밍 실험용)
 ##   APPROACH - 사거리 안이면 O, if_range 안이면 rush_attack(쿨타임이면 걸음), 더 멀면 걸어서(아주 멀면 대시로) 접근,
 ##              끝나면 approach_wait 프레임 대기
 ## O가 맞으면(가드 포함) 모든 모드에서 연타 다음 타(chain_next)로 이어 친다 (STEP 3).
 ##   GUARD    - 제자리에서 플라인 반대쪽을 누르고 있다 (뒤로 가드 검증·자세 압박 실험용. 기획상 보스는 원래 가드하지 않는다)
 ##   ARC      - 제자리에서 ARC 카운터 자세를 반복 (repeat_interval 간격). 플라인 공격을 받아내는 샌드백
-## 모든 모드 공통 카운터 (STEP 2D, 임시 반응 — 진짜 AI 아님):
+## PASSIVE를 뺀 모드 공통 카운터 (STEP 2D, 임시 반응 — 진짜 AI 아님):
 ##   자기 RIT 신호가 뜨면 rit_response_chance 확률로 rit_reaction 프레임 뒤 RIT,
 ##   플라인의 RIT 신호가 뜨면 recounter_chance 확률로 recounter_reaction 프레임 뒤 ARC (공격 중이면 캔슬 = 재카운터).
 ## 툴킷: F6 모드 순환, F7 공격 1회 요청 (FREE일 때만 받아들인다), F9 O 슈퍼아머 순환.
@@ -91,7 +91,8 @@ func control(boss: PlayableFighter) -> void:
 	boss.hold_direction = 0
 	if mode == Mode.GUARD and target:
 		boss.hold_direction = -1 if target.global_position.x > boss.global_position.x else 1
-	_counters(boss, target)
+	if mode != Mode.PASSIVE:
+		_counters(boss, target)
 	if boss.state == Fighter.State.ATTACK and boss.attack.chain_next and boss.attack.can_cancel():
 		boss.start_attack(boss.attack.chain_next)
 	if boss.state == Fighter.State.ATTACK or boss.state == Fighter.State.ARC:

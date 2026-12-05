@@ -474,3 +474,10 @@
 - 커밋: feat/combat-foundation
 - 판정:
 - 디렉터 메모:
+
+### #42 — 2026-12-05 — PASSIVE(샌드백) 모드는 RIT·재카운터 안 함
+- 무엇을 바꿨나: 테스트 행동 PASSIVE에서는 자기 RIT 신호에 RIT도, 상대 RIT 신호에 ARC(재카운터)도 안 한다 — 콤보 실험 방해 제거. 다른 모드(REPEAT·APPROACH·GUARD·ARC)는 그대로 50% / 30% 반응. 역할을 바꿔 플라인이 AI일 때도 같은 규칙.
+- 검증: counter_test 8-1 (RIT 확률·반응 100%로 두고 PASSIVE → 반응 없음, REPEAT → RIT 발동). counter·reciprocal·defense·swap·combo OK.
+- 커밋: feat/combat-foundation
+- 판정:
+- 디렉터 메모:
