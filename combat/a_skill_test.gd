@@ -202,7 +202,7 @@ func _test_sg() -> void:
 	# 1. 궁극기 자원: AO 한 발 → 플라인은 준 피해 × ult_gain_dealt, 보스는 받은 피해 × ult_gain_taken
 	await _setup(560.0)
 	var hp: int = _boss.health.hp
-	_player.start_attack(_player.ao)
+	_player.start_attack(_player.o_a)
 	await _until(func() -> bool: return _boss.health.hp < hp, 60)
 	var dealt := hp - _boss.health.hp
 	_check("ULT 충전: 플라인 %.1f (= %d × %.1f), 보스 %.1f (= %d × %.1f)" % [_player.ult, dealt, _player.ult_gain_dealt, _boss.ult, dealt, _boss.ult_gain_taken],

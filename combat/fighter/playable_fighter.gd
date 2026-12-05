@@ -1,0 +1,293 @@
+class_name PlayableFighter
+extends Fighter
+
+## 사람이 조작할 수 있는 Fighter (Plyin과 보스 공통 규격, combat_grammar.md 1장 키트 구조).
+## 같은 Input Map 액션(player_*)을 같은 규칙으로 해석한다: 이동·점프·달리기·대시, O / 방향 SKILL / ULT / STYLE, COUNTER(RIT·ARC).
+## 기술은 슬롯 표(아래 export)에 Attack 노드로 꽂는다 — 비어 있는 슬롯은 아무것도 안 한다.
+## 사람이 아닐 때(is_human() == false)는 자식 TestBehavior(test_behavior.gd)가 같은 Fighter API로 행동을 고른다.
+## 역할 바꾸기 (툴킷 0 / 패드 왼쪽 스틱 누르기): swapped가 켜지면 기본이 사람인 쪽은 AI, AI인 쪽은 사람이 된다.
+## 재시작해도 유지된다 (static).
+## 키보드와 게임패드는 Input Map 액션으로 같아진다. 예외: 아날로그 달리기는 왼쪽 스틱 수평값(_stick_x)을 따로 기억한다.
+## 키 배치와 커맨드 규칙: docs/design/plyin.md "조작". 수치는 각 Actor의 *_tuning.cfg.
+
+## 역할을 바꿨는가 (모든 PlayableFighter 공통).
+static var swapped := false
+
+## 기본으로 사람이 조작하는가 (Plyin = true, 보스 = false).
+@export var human_by_default: bool = false
+@export var move_speed: float = 320.0
+@export var jump_velocity: float = 720.0
+@export var run_speed: float = 420.0
+## 같은 방향키를 이 시간(초) 안에 두 번 누르면 달리기 (키보드·스틱 공통).
+@export var run_tap_window: float = 0.25
+## 스틱 중립 범위. 이 안쪽 기울기는 입력이 없는 것으로 본다 (이동·커맨드 액션에 적용).
+@export var stick_deadzone: float = 0.2
+## 스틱 수평 기울기가 이 이상이면 달리기.
+@export var stick_run_threshold: float = 0.8
+## 달리기를 멈추는 기준을 이만큼 낮춘다. 경계에서 걷기/달리기가 깜빡이지 않게.
+@export var stick_run_hysteresis: float = 0.05
+## 공격 입력을 이 프레임 동안 기억했다가, 행동할 수 있게 되면 실행한다 (히트스톱 동안은 줄지 않는다).
+@export var input_buffer_frames: int = 6
+## 스타일. 0 = A, 1 = B. 스타일 전환 기술(style_ab / style_ba)이 없는 캐릭터(보스)는 B 열만 쓰고 STYLE 키를 무시한다.
+## Plyin: A = 원거리 빛, B = 근거리 검. STYLE 키: A → AB(무적 전진 돌진) / B → BA(후퇴 + 밀치기).
+## 스타일은 전환 동작이 시작되는 순간 바뀐다 [임시] — 전환이 끊겨도 되돌아가지 않는다.
+@export_range(0, 1) var style: int = 1
+## 슬롯 표. O(B)는 연타 첫 타 — 맞히면 chain_next로 이어진다. O(A)는 한 기술.
+@export var o_a: Attack
+@export var o_b: Attack
+## 방향 커맨드 기술 (plyin.md "방향 커맨드").
+@export var skill_up_b: Attack
+@export var skill_neutral_b: Attack
+@export var skill_down_b: Attack
+@export var skill_up_a: Attack
+@export var skill_neutral_a: Attack
+@export var skill_down_a: Attack
+@export var ult_a: Attack
+@export var ult_b: Attack
+## 스타일 전환 동작: A → B / B → A. 둘 다 비면 STYLE 키 무시.
+@export var style_ab: Attack
+@export var style_ba: Attack
+
+const STICK_ACTIONS := [&"player_move_left", &"player_move_right", &"player_command_up", &"player_command_down"]
+
+var _running := false
+var _run_dir := 0.0
+var _last_tap_dir := 0.0
+var _tap_timer := 0.0
+var _stick_x := 0.0
+var _stick_running := false
+var _run_by_stick := false
+var _attack_buffer := 0
+## 버퍼에 든 기술: &"O"(B: 실행할 때 연타 다음 타를 고름) 또는 누른 순간 스타일·방향으로 정한 Attack.
+var _buffered: Variant = null
+## 버퍼의 기술을 해석한 스타일. 실행할 때 스타일이 다르면 버린다.
+var _buffered_style := 1
+var _style_buffer := 0
+var _counter_buffer := 0
+var _counter_state: State = State.FREE
+
+@onready var test_behavior: Node = get_node_or_null(^"TestBehavior")
+
+
+## 역할을 바꾼다 (툴킷). 모든 PlayableFighter의 입력 상태를 비운다.
+static func toggle_swap(tree: SceneTree) -> void:
+	swapped = not swapped
+	for fighter in tree.get_nodes_in_group(&"fighters"):
+		if fighter is PlayableFighter:
+			fighter._reset_control()
+
+
+func _ready() -> void:
+	super()
+	for action in STICK_ACTIONS:
+		InputMap.action_set_deadzone(action, stick_deadzone)
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+
+
+func is_human() -> bool:
+	return human_by_default != swapped
+
+
+func _reset_control() -> void:
+	_attack_buffer = 0
+	_style_buffer = 0
+	_counter_buffer = 0
+	_running = false
+	_run_by_stick = false
+	hold_direction = 0
+	log_event("조작 → %s" % ("사람" if is_human() else "AI"))
+
+
+func _input(event: InputEvent) -> void:
+	# shortcut: 왼쪽 스틱 X축으로 고정. 이동 축을 다른 스틱으로 바꾸면 이것도 바꿔야 한다.
+	if event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_X:
+		_stick_x = event.axis_value
+
+
+func _pre_tick() -> void:
+	if not is_human():
+		if test_behavior and hitstop == 0:
+			test_behavior.control(self)
+		return
+	# 버퍼는 공격·경직·히트스톱 중에도 받아둔다 (끝나는 순간 바로 나가도록).
+	# STYLE을 먼저 받는다: 같은 틱의 공격은 바뀔 스타일로 해석한다 (plyin.md "해석 규칙").
+	if Input.is_action_just_pressed(&"player_style") and has_style_change():
+		_style_buffer = input_buffer_frames
+	elif _style_buffer > 0 and hitstop == 0:
+		_style_buffer -= 1
+	var target := _target_style()
+	var pressed := true
+	if Input.is_action_just_pressed(&"player_skill"):
+		_buffered = _skill_for_direction()
+	elif Input.is_action_just_pressed(&"player_ult"):
+		_buffered = ult_a if target == 0 else ult_b
+	elif Input.is_action_just_pressed(&"player_attack"):
+		_buffered = o_a if target == 0 else &"O"
+	else:
+		pressed = false
+	if pressed:
+		_buffered_style = target
+		_attack_buffer = input_buffer_frames if _buffered != null else 0
+	elif _attack_buffer > 0 and hitstop == 0 and not is_changing_style():
+		_attack_buffer -= 1
+	# 대시 중 공격, 맞힌 공격 → 다음 기술 캔슬 (FREE의 공격은 _control에서)
+	if (state == State.DASH or state == State.ATTACK) and hitstop == 0:
+		_try_buffered()
+	_handle_counter()
+
+
+## 버퍼의 행동을 시작해 본다. STYLE이 먼저다 — 같이 누른 공격은 전환이 끝난 뒤에 나간다 (전환 중엔 공격 버퍼가 줄지 않는다).
+## 다른 스타일일 때 해석된 공격은 버린다 (전환 때문에 다른 기술로 바뀌어 나가지 않게).
+## 스타일 전환도 다른 기술처럼 FREE·대시 중, 또는 맞힌 공격의 캔슬로만 시작된다.
+## O(B)는 지금 맞힌 공격의 연타 다음 타, 공격 중이 아니면 연타 첫 타. 공격 중의 O는 연타 다음 타로만 이어진다
+## (마지막 타 → 첫 타 무한 반복 방지). 시작했으면 버퍼를 비운다.
+func _try_buffered() -> void:
+	if _style_buffer > 0:
+		if start_attack(style_ab if style == 0 else style_ba):
+			style = 1 - style
+			_style_buffer = 0
+			log_event("스타일 → %s" % style_name())
+		return
+	if _attack_buffer <= 0:
+		return
+	if _buffered_style != style:
+		_attack_buffer = 0
+		return
+	var next: Attack = _buffered if _buffered is Attack else null
+	if _buffered is StringName:
+		next = attack.chain_next if state == State.ATTACK else o_b
+	if next and start_attack(next):
+		_attack_buffer = 0
+
+
+## SKILL을 누른 순간의 방향 커맨드: 수직 입력이 우선(대각 위 = 위), ↑↓ 동시는 중립. 스타일은 바뀔 스타일 기준.
+func _skill_for_direction() -> Attack:
+	var vertical := int(Input.is_action_pressed(&"player_command_down")) - int(Input.is_action_pressed(&"player_command_up"))
+	var a := _target_style() == 0
+	if vertical < 0:
+		return skill_up_a if a else skill_up_b
+	if vertical > 0:
+		return skill_down_a if a else skill_down_b
+	return skill_neutral_a if a else skill_neutral_b
+
+
+## 지금 눌린 공격을 해석할 스타일: STYLE이 버퍼에 있으면 바뀔 스타일.
+func _target_style() -> int:
+	return 1 - style if _style_buffer > 0 else style
+
+
+func has_style_change() -> bool:
+	return style_ab != null or style_ba != null
+
+
+func is_changing_style() -> bool:
+	return state == State.ATTACK and attack != null and attack.is_style_change
+
+
+func style_name() -> String:
+	return "A" if style == 0 else "B"
+
+
+## 지금 스타일의 O 첫 타 (AI용).
+func o_attack() -> Attack:
+	return o_a if style == 0 else o_b
+
+
+## COUNTER 키 하나: HITSTUN → RIT, FREE → ARC, 공격 중 → 공격을 캔슬하고 ARC, 그 외 불가.
+## 히트스톱 중 누른 입력만 잠깐 기억하는데, 누른 순간의 상태도 함께 기억해서 그 상태 그대로일 때만 쓴다
+## (경직 중 누른 RIT가 경직이 끝난 뒤 ARC로 나가지 않게 — plyin.md "COUNTER").
+func _handle_counter() -> void:
+	if Input.is_action_just_pressed(&"player_counter"):
+		_counter_buffer = input_buffer_frames
+		_counter_state = state
+	elif _counter_buffer > 0:
+		_counter_buffer -= 1
+	if _counter_buffer == 0 or hitstop > 0:
+		return
+	_counter_buffer = 0
+	if state != _counter_state:
+		return
+	match state:
+		State.HITSTUN:
+			start_rit()
+		State.FREE, State.ATTACK:
+			start_arc()
+
+
+## 뒤로 가드는 피격 순간의 입력으로 판정한다 (판정 규칙은 Fighter). AI는 hold_direction을 직접 정한다.
+func get_hold_direction() -> int:
+	if not is_human():
+		return hold_direction
+	return int(signf(Input.get_axis(&"player_move_left", &"player_move_right")))
+
+
+func _control(delta: float) -> void:
+	if not is_human():
+		if test_behavior == null:
+			super(delta)
+		return  # TestBehavior가 _pre_tick에서 FREE의 행동(velocity 포함)을 이미 정했다
+	var direction := signf(Input.get_axis(&"player_move_left", &"player_move_right"))
+	_update_running(direction, delta)
+	velocity.x = direction * (run_speed if _running else move_speed)
+	if direction != 0.0:
+		set_facing(int(direction))
+	if Input.is_action_just_pressed(&"player_jump") and is_on_floor():
+		velocity.y = -jump_velocity
+	# 대시: 좌우 입력이 있으면 그 방향, 없으면 바라보는 방향
+	if Input.is_action_just_pressed(&"player_dash") and start_dash(int(direction) if direction != 0.0 else facing):
+		return
+	# 점프와 같은 프레임에 누르면 점프 공격이 된다.
+	_try_buffered()
+
+
+## 달리기 두 가지:
+##   더블탭 - 같은 방향 두 번으로 시작, 그 방향을 놓거나 반대로 누르면 끝 (공중에서도 유지)
+##   스틱   - 수평 기울기 stick_run_threshold 이상이면 달림
+func _update_running(direction: float, delta: float) -> void:
+	_tap_timer = maxf(_tap_timer - delta, 0.0)
+	var tap := 0.0
+	if Input.is_action_just_pressed(&"player_move_right"):
+		tap = 1.0
+	elif Input.is_action_just_pressed(&"player_move_left"):
+		tap = -1.0
+	if tap != 0.0:
+		if tap == _last_tap_dir and _tap_timer > 0.0:
+			_running = true
+			_run_dir = tap
+		_last_tap_dir = tap
+		_tap_timer = run_tap_window
+	if _running and direction != _run_dir:
+		_running = false
+
+	var tilt := absf(_stick_x)
+	var threshold := stick_run_threshold - (stick_run_hysteresis if _stick_running else 0.0)
+	_stick_running = tilt >= threshold
+	if _stick_running and direction == signf(_stick_x):
+		_running = true
+		_run_dir = direction
+		_run_by_stick = true
+	elif _run_by_stick:
+		_running = false
+		_run_by_stick = false
+
+
+func is_running() -> bool:
+	return _running
+
+
+func debug_text() -> String:
+	var text := super()
+	var extra := "  [%s]" % ("조작" if is_human() else "AI %s" % (test_behavior.mode_name() if test_behavior else "-"))
+	if has_style_change():
+		extra += "  스타일 %s%s" % [style_name(), " (전환 대기)" if _style_buffer > 0 else ""]
+	var line_end := text.find("\n")
+	return text + extra if line_end < 0 else text.insert(line_end, extra)
+
+
+func _on_joy_connection_changed(_device: int, connected: bool) -> void:
+	# 끊긴 패드의 스틱이 기울어진 채로 남아 계속 걷거나 달리지 않게 한다 (그 순간 눌린 키보드 방향도 한 번 풀린다).
+	if not connected:
+		_stick_x = 0.0
+		_stick_running = false
+		for action in STICK_ACTIONS:
+			Input.action_release(action)

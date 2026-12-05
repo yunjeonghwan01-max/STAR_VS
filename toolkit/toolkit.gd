@@ -6,10 +6,12 @@ extends CanvasLayer
 ##   F3 / 3   슬로모션
 ##   F4 / 4   프레임 진행 모드 (게임 정지)
 ##   F5       프레임 진행 모드에서 물리 틱 1회 진행
-##   F6       보스 테스트 행동 순환 (PASSIVE → REPEAT → APPROACH → GUARD → ARC)
+##   F6·F7·F9는 지금 AI 쪽(기본 보스, 역할을 바꾸면 플라인)에 듣는다.
+##   F6       AI 테스트 행동 순환 (PASSIVE → REPEAT → APPROACH → GUARD → ARC)
 ##   F7       보스에게 공격 1회 요청 (다음 물리 틱에 FREE일 때만 — 프레임 진행 모드면 F5로 진행)
 ##   F9       보스 O 슈퍼아머 순환 (없음 → P1 → P2 → P3)
-##   0        두 Fighter의 궁극기 자원(ULT)을 가득 채움 (SG 시험용)
+##   8        두 Fighter의 궁극기 자원(ULT)을 가득 채움 (SG 시험용)
+##   0 / 패드 왼쪽 스틱 누르기   역할 바꾸기: 내가 보스를 조작하고 플라인은 AI (다시 누르면 원래대로, 재시작해도 유지)
 ##   5        재시작 / 패드 Minus 길게 누르기(restart_hold_time초)
 ##   Esc / 6 / 패드 Plus   일시정지
 
@@ -54,13 +56,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_tree().paused = false
 			_step_pending = true
 	elif event.is_action_pressed("tool_boss_mode"):
-		get_tree().call_group(&"boss_test_behavior", &"cycle_mode")
+		get_tree().call_group(&"test_behavior", &"cycle_mode")
 	elif event.is_action_pressed("tool_boss_attack"):
-		get_tree().call_group(&"boss_test_behavior", &"request_attack")
+		get_tree().call_group(&"test_behavior", &"request_attack")
 	elif event.is_action_pressed("tool_boss_armor"):
-		get_tree().call_group(&"boss_test_behavior", &"cycle_armor")
+		get_tree().call_group(&"test_behavior", &"cycle_armor")
 	elif event.is_action_pressed("tool_fill_ult"):
 		get_tree().call_group(&"fighters", &"fill_ult")
+	elif event.is_action_pressed("tool_swap_control"):
+		PlayableFighter.toggle_swap(get_tree())
 	elif event.is_action_pressed("tool_restart"):
 		get_tree().reload_current_scene()
 	elif event.is_action_pressed("tool_pause") and not _frame_advance:

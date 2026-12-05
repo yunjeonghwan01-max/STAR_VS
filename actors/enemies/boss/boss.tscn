@@ -9,7 +9,7 @@
 [ext_resource type="Script" uid="uid://ccskgv0c6im1v" path="res://combat/components/hitbox/hitbox.gd" id="c_hitbox"]
 [ext_resource type="Script" uid="uid://bx17y8ogjsb4r" path="res://combat/components/hurtbox/hurtbox.gd" id="c_hurtbox"]
 [ext_resource type="Script" uid="uid://1257w2c76rbl" path="res://combat/components/posture/posture.gd" id="c_posture"]
-[ext_resource type="Script" uid="uid://b286fhjkc7yy6" path="res://actors/enemies/boss/boss_test_behavior.gd" id="c_test"]
+[ext_resource type="Script" uid="uid://b286fhjkc7yy6" path="res://combat/fighter/test_behavior.gd" id="c_test"]
 
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(80, 150)
@@ -134,10 +134,12 @@ radius = 220.0
 [sub_resource type="RectangleShape2D" id="if_hitbox_shape"]
 size = Vector2(100, 120)
 
-[node name="Boss" type="CharacterBody2D" unique_id=1160647140 node_paths=PackedStringArray("rit_attack", "arc_counter")]
+[node name="Boss" type="CharacterBody2D" unique_id=1160647140 node_paths=PackedStringArray("rit_attack", "arc_counter", "o_b", "skill_neutral_b")]
 scale = Vector2(1.2, 1.2)
 collision_layer = 0
 script = ExtResource("c_boss")
+o_b = NodePath("Combat/O")
+skill_neutral_b = NodePath("Combat/IF")
 rit_attack = NodePath("Combat/RIT")
 arc_counter = NodePath("Combat/ARC")
 
@@ -327,5 +329,6 @@ shape = SubResource("if_hitbox_shape")
 color = Color(1, 0.55, 0.15, 0.8)
 polygon = PackedVector2Array(30, -150, 70, -110, 110, -150, 90, -95, 130, -80, 90, -65, 110, -10, 70, -50, 30, -10, 50, -65, 10, -80, 50, -95)
 
-[node name="TestBehavior" type="Node" parent="." unique_id=202477605]
+[node name="TestBehavior" type="Node" parent="." unique_id=202477605 node_paths=PackedStringArray("rush_attack")]
 script = ExtResource("c_test")
+rush_attack = NodePath("../Combat/IF")

@@ -78,7 +78,7 @@ func _run() -> void:
 
 	# 5. 전환 전에 눌러 둔 공격은 버림: 헛친 BO 끝 무렵 O(B) → STYLE → BO가 끝나면 BA만, BO·AO는 나가지 않음
 	await _setup(1100.0, 1)
-	var bo: Attack = _player.bo
+	var bo: Attack = _player.o_b
 	_player.start_attack(bo)
 	await _until(func() -> bool: return bo.frame >= bo.total_frames() - 5)
 	await _tap("player_attack")
@@ -117,7 +117,7 @@ func _run() -> void:
 	if hits.is_empty():
 		_check("AO가 보스에 닿음", false)
 	else:
-		var ao: Attack = _player.ao
+		var ao: Attack = _player.o_a
 		_check("B 기술(%s, 스타일 %s) 중 맞은 것은 AO 탄: 기술 %s, 쏜 사람 %s, 피해 %d > 기본 %d" % [hits[0][1], "AB"[hits[0][2]], hits[0][0], hits[0][4].name, hits[0][3], ao.hitbox.damage],
 			hits[0][0] == "AO" and hits[0][4] == _player and hits[0][1] in ["SN", "SNFinish"] and hits[0][2] == 1 and hits[0][3] > ao.hitbox.damage)
 		_check("AO 적중이 SN을 '맞힌 공격'으로 만들지 않음 (캔슬 안 열림)", not sn.landed)
@@ -131,7 +131,7 @@ func _run() -> void:
 		_check("%s 선딜 중엔 전환 불가" % id, not _player.start_attack(_player.style_ab))
 		await _until(func() -> bool: return skill.phase != Attack.Phase.STARTUP)
 		await _frames(1)
-		_check("헛친 %s → 다른 스킬 캔슬 불가" % id, not _player.start_attack(_player.ao) and not skill.landed)
+		_check("헛친 %s → 다른 스킬 캔슬 불가" % id, not _player.start_attack(_player.o_a) and not skill.landed)
 		await _tap("player_style")
 		_check("헛친 %s 직후 STYLE → AB" % id, _player.attack == _player.style_ab and _player.style == 1)
 

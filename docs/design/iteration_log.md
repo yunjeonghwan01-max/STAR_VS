@@ -460,3 +460,17 @@
 - 커밋: feat/combat-foundation
 - 판정:
 - 디렉터 메모:
+
+### #41 — 2026-12-05 — 역할 바꾸기: 내가 보스, 플라인은 AI
+- 무엇을 바꿨나:
+  - 조작 규칙(입력 해석·버퍼·슬롯 표·달리기·COUNTER)을 player.gd에서 `combat/fighter/playable_fighter.gd`(PlayableFighter)로 옮겨 Plyin·보스가 같이 씀 (kit 문법의 "두 번째 사용처"). 슬롯 표 = 씬 루트 export (`o_a/o_b`, `skill_*`, `ult_a/b`, `style_ab/ba`).
+  - 보스 슬롯: O = O 3연타, 중립 SKILL = IF [임시]. STYLE·위/아래 SKILL·ULT는 빈 슬롯. 이동 240 / 달리기 360 / 점프 640 [임시].
+  - 테스트 행동을 `combat/fighter/test_behavior.gd`로 옮겨 Plyin에도 붙임 (APPROACH, 돌진 = LX). F6·F7·F9는 AI 쪽에만.
+  - 툴킷 `0` / 패드 왼쪽 스틱 누르기 = 역할 바꾸기 (`static swapped`, 재시작해도 유지). 궁극기 가득은 `0` → `8`로 옮김.
+  - HUD: 각 Fighter 첫 줄에 [조작] / [AI 모드].
+- 해볼 것: `0` → 방향키로 보스 이동, Z = O 연타, S = IF, C(COUNTER) = ARC/RIT. 플라인이 다가와 공격하는지. 다시 `0`이면 원래대로.
+- 검증: 새 `combat/swap_test.gd` OK (키 0 전환, 보스 O·IF·이동·ARC, STYLE 무시, 플라인 입력 무시, 플라인 AI가 다가와 맞힘, F6은 AI 쪽만, 새 씬에서도 유지, 다시 0 → 원래대로). 전체 15개 OK, 메인 씬 300프레임 오류 없음.
+- 검증 안 한 것: 패드 왼쪽 스틱 누르기(입력 맵만 추가, 가상 패드 테스트 없음), 실제 조작감.
+- 커밋: feat/combat-foundation
+- 판정:
+- 디렉터 메모:

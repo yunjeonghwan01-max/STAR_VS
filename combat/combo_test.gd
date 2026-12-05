@@ -19,7 +19,7 @@ func _initialize() -> void:
 func _run() -> void:
 	# 1. BO 4연타 = 진짜 콤보: 각 타가 맞은 뒤 O → 다음 타, 첫 타부터 4타까지 보스는 경직에서 못 벗어남
 	await _setup(470.0)
-	var bo: Attack = _player.bo
+	var bo: Attack = _player.o_b
 	var hp: int = _boss.health.hp
 	await _tap("player_attack")
 	await _until(func() -> bool: return _boss.health.hp < hp)
@@ -41,7 +41,7 @@ func _run() -> void:
 
 	# 2. 헛친 BO는 다음 타로 안 넘어감 (후딜 끝까지), 끝나면 다시 첫 타
 	await _setup(1000.0)
-	bo = _player.bo
+	bo = _player.o_b
 	await _tap("player_attack")
 	await _until(func() -> bool: return _player.attack and _player.attack.phase == Attack.Phase.RECOVERY)
 	await _tap("player_attack")
@@ -84,10 +84,10 @@ func _run() -> void:
 	_check("SK 적중", _boss.health.hp < hp)
 	await _tap("player_attack")
 	for i in 12:  # 히트스톱 동안은 버퍼에서 기다린다
-		if _player.attack == _player.bo:
+		if _player.attack == _player.o_b:
 			break
 		await _frames(1)
-	_check("SK 맞힌 뒤 O → BO 첫 타로 캔슬 (%s)" % (_player.attack.name if _player.attack else "-"), _player.attack == _player.bo)
+	_check("SK 맞힌 뒤 O → BO 첫 타로 캔슬 (%s)" % (_player.attack.name if _player.attack else "-"), _player.attack == _player.o_b)
 	await _until(func() -> bool: return _player.state == Fighter.State.FREE)
 	_check("쿨타임 중 SN·SK 재사용 거절", not _player.start_attack(sn) and not _player.start_attack(sk) and sn.cooldown_left > 0)
 
@@ -156,7 +156,7 @@ func _run() -> void:
 	hp = _player.health.hp
 	_boss.start_attack(inferno)
 	await _until(func() -> bool: return absf(_boss.position.x - _player.position.x) < 150.0)
-	_player.start_attack(_player.bo)
+	_player.start_attack(_player.o_b)
 	await _until(func() -> bool: return _player.health.hp < hp, 60)
 	_check("IF: BO를 슈퍼아머로 버팀 (공격 유지)", _boss.attack == inferno or "슈퍼아머" in _boss.last_event)
 	_check("IF 적중", _player.health.hp < hp)
