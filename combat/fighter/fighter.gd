@@ -33,6 +33,10 @@ extends CharacterBody2D
 ##   재카운터가 RIT의 첫 동작(피격된 척 / 불길)만 받아치는 것은 타이밍으로 성립한다 [임시]: RIT는 첫 동작 동안
 ##   무적이고, 첫 동작이 끝난 뒤 ARC를 누르면 arc_startup 때문에 RIT 타격 전에 자세가 서지 않는다.
 ##
+## 궁극기 자원 (combat_grammar.md 1장: 피해를 주거나 받으면 충전): 맞을 때 받은 피해 × ult_gain_taken, 때릴 때 준 피해 ×
+## ult_gain_dealt (투사체 포함 — 맞는 쪽이 공격자에게 채워 준다). 궁극기(P3) 타격으로는 공격자 자원이 차지 않는다.
+## ult_cost가 있는 공격은 시작할 때 자원을 쓰고, 맞히지 못하고 끝나면 일부를 돌려받는다 (Attack). 스타일 전환과 무관.
+##
 ## 씬 구성: Visual, BodyCollision, Pushbox(Area2D), Combat/Health, Combat/Posture, Combat/Hurtbox,
 ##          Combat/<기술>(Attack), AnimationPlayer.
 
@@ -88,6 +92,10 @@ const ARC_DEFENSE_PRIORITY := 2
 @export var arc_recovery: int = 20
 ## ARC 성공 시 상대가 묶이는 시간 (프레임). 반격이 닿을 때까지.
 @export var arc_stun: int = 40
+## 궁극기 자원 최대치와 충전 비율 (피해 1당).
+@export var ult_max: float = 100.0
+@export var ult_gain_dealt: float = 0.5
+@export var ult_gain_taken: float = 0.3
 
 var state: State = State.FREE
 ## +1 오른쪽, -1 왼쪽. Visual.scale.x와 같다.
@@ -118,6 +126,8 @@ var _attacks: Array[Attack] = []
 var _rit_lockout: int = 0
 ## 마지막 피격이 pin 타격이었다: HITSTUN 동안 제자리 고정.
 var _pinned := false
+## 궁극기 자원 (0 ~ ult_max).
+var ult: float = 0.0
 
 @onready var visual: Node2D = $Visual
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
@@ -138,6 +148,7 @@ func _ready() -> void:
 	for node in $Combat.get_children():
 		if node is Attack:
 			node.hitbox.hit_landed.connect(_on_hit_landed.bind(node.hitbox))
+			node.finished.connect(_on_attack_finished.bind(node))
 			_attacks.append(node)
 
 
@@ -174,7 +185,7 @@ func _physics_process(delta: float) -> void:
 				if is_on_floor() and attack.launch_velocity == Vector2.ZERO:
 					velocity.x = facing * attack.advance_speed if attack.is_advancing() else 0.0
 			else:
-				var next := attack.follow_up
+				var next := attack.follow_up if attack.landed or not attack.follow_up_needs_hit else null
 				attack = null
 				state = State.FREE
 				if next:
@@ -285,7 +296,7 @@ func set_facing(direction: int) -> void:
 ## FREE, DASH(캔슬), 또는 맞힌 공격의 판정 이후(캔슬 — 맞혔을 때만 이어짐)일 때 시작된다.
 ## 쿨타임 중이거나, 순간이동 기술인데 범위 안에 적이 없으면 거절. 시작했으면 true.
 func start_attack(next: Attack) -> bool:
-	if next.cooldown_left > 0:
+	if next.cooldown_left > 0 or ult < next.ult_cost:
 		return false
 	if next.teleport_frame > 0 and next.teleport_range > 0.0:
 		var foe := _opponent()
@@ -304,6 +315,7 @@ func start_attack(next: Attack) -> bool:
 	attack = next
 	state = State.ATTACK
 	attack.start(facing)
+	ult -= attack.ult_cost
 	if attack.launch_velocity != Vector2.ZERO:
 		velocity = Vector2(attack.launch_velocity.x * facing, attack.launch_velocity.y)
 	elif is_on_floor():
@@ -374,6 +386,11 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 	if result == HurtboxComponent.Result.COUNTERED:
 		_counter_success(hitbox)
 		return
+	var dealt := hitbox.guard_damage if guarded else hitbox.damage
+	add_ult(dealt * ult_gain_taken)
+	var by := hitbox.get_attacker() as Fighter
+	if by and hitbox.attack_priority < 3:
+		by.add_ult(dealt * by.ult_gain_dealt)
 	if result == HurtboxComponent.Result.ARMORED:
 		# 슈퍼아머: 피해·자세 피해는 Hurtbox가 그대로 적용, 경직·넉백·행동 중단은 없음
 		_flash = ARMOR_FLASH
@@ -401,6 +418,23 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 		velocity = Vector2.ZERO if _pinned else hitbox.get_knockback_velocity()
 		log_event("피격 ← %s %s: -%d HP, 자세 +%.0f, 경직 %df%s, 히트스톱 %df" % [attacker, hitbox.get_parent().name, hitbox.damage, hitbox.posture_damage, hitbox.hitstun, " 고정" if _pinned else "", hitbox.hitstop])
 		_roll_rit_signal(hitbox)
+
+
+func add_ult(amount: float) -> void:
+	ult = clampf(ult + amount, 0.0, ult_max)
+
+
+## 툴킷: 궁극기 자원을 가득 채운다.
+func fill_ult() -> void:
+	ult = ult_max
+	log_event("ULT 가득 (툴킷)")
+
+
+func _on_attack_finished(landed: bool, finished_attack: Attack) -> void:
+	if finished_attack.ult_cost > 0.0 and not landed:
+		var refund := finished_attack.ult_cost * finished_attack.ult_refund_on_miss
+		add_ult(refund)
+		log_event("%s 빗나감 — 자원 %.0f 돌려받음 (%.0f 잃음)" % [finished_attack.name, refund, finished_attack.ult_cost - refund])
 
 
 ## 동시 충돌에서 같은 우선도로 상쇄됐다 (CombatArbiter가 부른다). 공격은 이어지지만 그 대상은 이번 공격 동안 다시 치지 않는다.
@@ -584,10 +618,11 @@ func log_event(text: String) -> void:
 
 
 func debug_text() -> String:
-	var line := "%s  %s%s\n    HP   %s %d/%d\n    자세 %s %.0f/%.0f  (최근 +%.0f)" % [
+	var line := "%s  %s%s\n    HP   %s %d/%d\n    자세 %s %.0f/%.0f  (최근 +%.0f)\n    ULT  %s %.0f/%.0f" % [
 		name, State.keys()[state], "  [KO]" if health.is_dead() else "",
 		_bar(health.hp, health.max_hp), health.hp, health.max_hp,
-		_bar(posture.posture, posture.max_posture), posture.posture, posture.max_posture, posture.last_damage]
+		_bar(posture.posture, posture.max_posture), posture.posture, posture.max_posture, posture.last_damage,
+		_bar(ult, ult_max), ult, ult_max]
 	line += "\n   "
 	var opponent := _opponent()
 	if opponent:

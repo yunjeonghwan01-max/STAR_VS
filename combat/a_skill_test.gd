@@ -7,6 +7,9 @@ extends SceneTree
 ##        반사마다 다시 맞힐 수 있음, 같은 시드 = 같은 경로, 맞은 적 고정, 발사 전에 끊기면 빛줄기 없음
 ##   SR - 뛰어올라 등 뒤에서 별빛, 시전이 끝나도 별빛은 남음, 공중 별빛 시간차 폭발, 바닥 별빛은 지뢰로 남아 닿으면 폭발,
 ##        날아가는 별빛이 적에 닿으면 바로 폭발, 선딜에 끊기면 별빛 없음
+##   ULT 자원 - 준 피해·받은 피해로 참 (투사체 포함)
+##   SG - 자원 없으면 안 나감, 시작할 때 다 씀, 명중 → 회전(맞은 상대 중심, 다단·고정) → 초신성으로 날림·자원 반환 없음,
+##        빗나감 → 후속 없음·50%만 잃음, 선딜에 끊김 → 50% 반환 [임시]
 ## RIT·보스 자동 반응은 끈다 (무작위 제거).
 ## 실행: godot --path . --headless -s res://combat/a_skill_test.gd
 
@@ -24,6 +27,7 @@ func _run() -> void:
 	await _test_bz()
 	await _test_fl()
 	await _test_sr()
+	await _test_sg()
 	_level.queue_free()
 	print("[ASkillTest] OK" if _ok else "[ASkillTest] FAIL")
 	quit(0 if _ok else 1)
@@ -192,6 +196,74 @@ func _test_sr() -> void:
 	_player.hurtbox.receive_hit(_boss.o.hitbox)
 	await _frames(sr.startup + 5)
 	_check("SR 선딜에 끊김 → 별빛 없음", _projectiles(&"SR").is_empty())
+
+
+func _test_sg() -> void:
+	# 1. 궁극기 자원: AO 한 발 → 플라인은 준 피해 × ult_gain_dealt, 보스는 받은 피해 × ult_gain_taken
+	await _setup(560.0)
+	var hp: int = _boss.health.hp
+	_player.start_attack(_player.ao)
+	await _until(func() -> bool: return _boss.health.hp < hp, 60)
+	var dealt := hp - _boss.health.hp
+	_check("ULT 충전: 플라인 %.1f (= %d × %.1f), 보스 %.1f (= %d × %.1f)" % [_player.ult, dealt, _player.ult_gain_dealt, _boss.ult, dealt, _boss.ult_gain_taken],
+		is_equal_approx(_player.ult, dealt * _player.ult_gain_dealt) and is_equal_approx(_boss.ult, dealt * _boss.ult_gain_taken))
+
+	# 2. 자원이 모자라면 ULT(A) 안 나감
+	await _setup(560.0)
+	var sg: Attack = _player.ult_a
+	await _tap("player_ult")
+	_check("자원 0 → ULT(A) 안 나감", _player.attack == null)
+	await _frames(_player.input_buffer_frames + 2)
+
+	# 3. 자원 가득 → SG: 시작할 때 다 씀 → 명중 → 회전(보스 중심, 다단·고정) → 초신성으로 날림, 자원 반환 없음
+	_player.fill_ult()
+	hp = _boss.health.hp
+	await _tap("player_ult")
+	_check("자원 가득 → ULT(A) = SG, 자원을 다 씀 (%.0f)" % _player.ult, _player.attack == sg and _player.ult == 0.0)
+	var spin: Attack = sg.follow_up
+	var nova: Attack = spin.follow_up
+	await _until(func() -> bool: return _player.attack == spin, 90)
+	_check("SG 첫 별 명중 → 회전 단계", _player.attack == spin and sg.landed)
+	var body := (_boss.hurtbox.get_node(^"CollisionShape2D") as Node2D).global_position
+	_check("회전 별 중심 = 맞은 보스 몸 중심 (%s / %s)" % [spin.hitbox.global_position, body], spin.hitbox.global_position.distance_to(body) < 1.0)
+	var spin_hits := 0
+	var last: int = _boss.health.hp
+	var at := _boss.position
+	var moved := 0.0
+	while _player.attack == spin:
+		if _boss.health.hp < last:
+			spin_hits += 1
+			last = _boss.health.hp
+		moved = maxf(moved, _boss.position.distance_to(at))
+		await _frames(1)
+	_check("SG 회전 다단히트 %d타, 보스 고정 (%.1fpx), 별이 줄어듦 (%.2f)" % [spin_hits, moved, spin.hitbox.scale.x], spin_hits >= 4 and moved < 1.0 and spin.hitbox.scale.x < 0.6)
+	_check("SG 회전 → 초신성", _player.attack == nova)
+	await _until(func() -> bool: return not _boss.is_on_floor(), 30)
+	_check("초신성으로 보스를 날림", not _boss.is_on_floor())
+	await _until(func() -> bool: return _player.state == Fighter.State.FREE, 90)
+	_check("SG 명중 → 자원 반환 없음, 궁극기 타격으로는 내 자원이 안 참 (%.0f)" % _player.ult, _player.ult == 0.0)
+
+	# 4. 빗나감 → 회전·초신성 없이 끝, 자원 50%만 잃음
+	await _setup(1100.0)
+	sg = _player.ult_a
+	_player.fill_ult()
+	_player.start_attack(sg)
+	var stages := []
+	while _player.state == Fighter.State.ATTACK:
+		if stages.is_empty() or stages.back() != String(_player.attack.name):
+			stages.append(String(_player.attack.name))
+		await _frames(1)
+	_check("SG 빗나감 → 후속 없음 %s, 자원 %.0f (50%%만 잃음)" % [stages, _player.ult], stages == ["SG"] and is_equal_approx(_player.ult, 50.0))
+
+	# 5. 선딜에 끊김 → 50% 반환 [임시] (+ 맞아서 찬 자원)
+	await _setup(560.0)
+	sg = _player.ult_a
+	_player.fill_ult()
+	_player.start_attack(sg)
+	await _frames(5)
+	_player.hurtbox.receive_hit(_boss.o.hitbox)
+	var expected: float = 50.0 + _boss.o.hitbox.damage * _player.ult_gain_taken
+	_check("SG 선딜에 끊김 → 자원 %.1f (= 50 반환 + 맞아서 %.1f)" % [_player.ult, expected - 50.0], _player.attack == null and is_equal_approx(_player.ult, expected))
 
 
 func _projectiles(id: StringName) -> Array:

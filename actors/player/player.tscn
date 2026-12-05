@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" path="res://actors/player/abilities/fl/fl_projectile.tscn" id="a_fl_shot"]
 [ext_resource type="Script" path="res://actors/player/abilities/sr/sr_ability.gd" id="a_sr"]
 [ext_resource type="PackedScene" path="res://actors/player/abilities/sr/sr_star.tscn" id="a_sr_star"]
+[ext_resource type="Script" path="res://actors/player/abilities/sg/sg_stage.gd" id="a_sg_stage"]
 
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(48, 150)
@@ -227,7 +228,10 @@ size = Vector2(70, 120)
 [sub_resource type="RectangleShape2D" id="bz_hitbox_shape"]
 size = Vector2(1280, 225)
 
-[node name="Player" type="CharacterBody2D" unique_id=80013499 node_paths=PackedStringArray("skill_up_b", "skill_neutral_b", "skill_down_b", "skill_up_a", "skill_neutral_a", "skill_down_a", "rit_attack", "arc_counter")]
+[sub_resource type="CircleShape2D" id="sg_nova_hitbox_shape"]
+radius = 120.0
+
+[node name="Player" type="CharacterBody2D" unique_id=80013499 node_paths=PackedStringArray("skill_up_b", "skill_neutral_b", "skill_down_b", "skill_up_a", "skill_neutral_a", "skill_down_a", "ult_a", "rit_attack", "arc_counter")]
 collision_layer = 0
 script = ExtResource("1_script")
 skill_up_b = NodePath("Combat/LX")
@@ -236,6 +240,7 @@ skill_down_b = NodePath("Combat/SK")
 skill_up_a = NodePath("Combat/SR")
 skill_neutral_a = NodePath("Combat/BZ")
 skill_down_a = NodePath("Combat/FL")
+ult_a = NodePath("Combat/SG")
 rit_attack = NodePath("Combat/RIT")
 arc_counter = NodePath("Combat/ARC")
 
@@ -567,3 +572,60 @@ script = ExtResource("c_hitbox")
 [node name="StartupVisual" type="Polygon2D" parent="Combat/SR"]
 color = Color(1, 0.97, 0.8, 0.9)
 polygon = PackedVector2Array(30, -165, 34, -149, 50, -145, 34, -141, 30, -125, 26, -141, 10, -145, 26, -149)
+
+[node name="SG" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_attack")
+follow_up = NodePath("../SGSpin")
+follow_up_needs_hit = true
+
+[node name="Hitbox" type="Area2D" parent="Combat/SG"]
+position = Vector2(220, -90)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("c_hitbox")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Combat/SG/Hitbox"]
+polygon = PackedVector2Array(0, -150, 36.4, -50.2, 142.7, -46.4, 59, 19.2, 88.2, 121.4, 0, 62, -88.2, 121.4, -59, 19.2, -142.7, -46.4, -36.4, -50.2)
+
+[node name="StartupVisual" type="Polygon2D" parent="Combat/SG"]
+color = Color(0.7, 0.88, 1, 0.3)
+polygon = PackedVector2Array(220, -240, 256.4, -140.2, 362.7, -136.4, 279, -70.8, 308.2, 31.4, 220, -28, 131.8, 31.4, 161, -70.8, 77.3, -136.4, 183.6, -140.2)
+
+[node name="Visual" type="Polygon2D" parent="Combat/SG"]
+color = Color(0.9, 0.97, 1, 0.8)
+polygon = PackedVector2Array(220, -240, 256.4, -140.2, 362.7, -136.4, 279, -70.8, 308.2, 31.4, 220, -28, 131.8, 31.4, 161, -70.8, 77.3, -136.4, 183.6, -140.2)
+
+[node name="SGSpin" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up", "first")]
+script = ExtResource("a_sg_stage")
+follow_up = NodePath("../SGNova")
+first = NodePath("../SG")
+
+[node name="Hitbox" type="Area2D" parent="Combat/SGSpin"]
+position = Vector2(220, -90)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("c_hitbox")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Combat/SGSpin/Hitbox"]
+polygon = PackedVector2Array(0, -150, 36.4, -50.2, 142.7, -46.4, 59, 19.2, 88.2, 121.4, 0, 62, -88.2, 121.4, -59, 19.2, -142.7, -46.4, -36.4, -50.2)
+
+[node name="Visual" type="Polygon2D" parent="Combat/SGSpin"]
+color = Color(0.85, 0.95, 1, 0.85)
+polygon = PackedVector2Array(0, -150, 36.4, -50.2, 142.7, -46.4, 59, 19.2, 88.2, 121.4, 0, 62, -88.2, 121.4, -59, 19.2, -142.7, -46.4, -36.4, -50.2)
+
+[node name="SGNova" type="Node2D" parent="Combat" node_paths=PackedStringArray("first")]
+script = ExtResource("a_sg_stage")
+first = NodePath("../SG")
+
+[node name="Hitbox" type="Area2D" parent="Combat/SGNova"]
+position = Vector2(220, -90)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/SGNova/Hitbox"]
+shape = SubResource("sg_nova_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/SGNova"]
+color = Color(1, 1, 1, 0.9)
+polygon = PackedVector2Array(0, -150, 40.2, -97, 106.1, -106.1, 97, -40.2, 150, 0, 97, 40.2, 106.1, 106.1, 40.2, 97, 0, 150, -40.2, 97, -106.1, 106.1, -97, 40.2, -150, 0, -97, -40.2, -106.1, -106.1, -40.2, -97)

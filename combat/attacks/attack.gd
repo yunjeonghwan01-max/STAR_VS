@@ -17,6 +17,11 @@ extends Node2D
 ##
 ## 투사체·광선 기술 (STEP 3 A 스타일): 하위 스크립트가 _on_strike()(판정 첫 프레임)에서 Projectile을 쏜다.
 ## 선딜 동안만 보이는 StartupVisual(있으면)로 모으기·법진 같은 준비 동작을 보여준다.
+## 궁극기: ult_cost만큼 자원이 있어야 시작하고 시작할 때 쓴다. 맞히지 못하고 끝나면(빗나감·끊김) ult_refund_on_miss만큼
+## 돌려준다 (Fighter가 finished 시그널로). follow_up_needs_hit이면 맞혔을 때만 다음 단계로 (SG: 첫 별 명중/실패 분기).
+
+## 시작한 공격이 끝났다 (끝까지 갔거나 끊겼거나). landed = 이번에 맞혔는가.
+signal finished(landed: bool)
 
 enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 
@@ -56,6 +61,12 @@ enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 @export var strike_on_contact_from: int = 0
 ## false면 맞혀도 다른 기술(ARC 캔슬 포함)로 끊을 수 없다 — 끝까지 나간다 (ARC 반격: 반격 뒤 추격 콤보 금지).
 @export var cancelable: bool = true
+## true면 이 공격이 맞혔을 때만 follow_up으로 이어진다.
+@export var follow_up_needs_hit: bool = false
+## 시작할 때 쓰는 궁극기 자원. 0이면 없음. 이만큼 없으면 시작하지 않는다.
+@export var ult_cost: float = 0.0
+## 맞히지 못하고 끝나면 ult_cost의 이 비율(0~1)을 돌려준다.
+@export_range(0.0, 1.0) var ult_refund_on_miss: float = 0.0
 
 var phase: Phase = Phase.NONE
 ## start() 후 지난 프레임 (첫 tick이 1).
@@ -63,6 +74,8 @@ var frame: int = 0
 var cooldown_left: int = 0
 ## 이번 공격이 적중(HIT) 또는 가드(GUARDED)됐는가. 슈퍼아머에 막힌 것은 아니다.
 var landed: bool = false
+## 마지막으로 맞힌(적중·가드) 상대 Hurtbox. 다음 단계가 그 상대에게 중심을 맞출 때 쓴다 (SG).
+var last_target: HurtboxComponent = null
 
 @onready var hitbox: HitboxComponent = $Hitbox
 @onready var visual: Node2D = get_node_or_null(^"Visual")
@@ -78,9 +91,10 @@ func _ready() -> void:
 	hitbox.hit_landed.connect(_on_hit_landed)
 
 
-func _on_hit_landed(_hurtbox: HurtboxComponent, result: HurtboxComponent.Result) -> void:
+func _on_hit_landed(hurtbox: HurtboxComponent, result: HurtboxComponent.Result) -> void:
 	if result == HurtboxComponent.Result.HIT or result == HurtboxComponent.Result.GUARDED:
 		landed = true
+		last_target = hurtbox
 
 
 func start(facing: int) -> void:
@@ -143,14 +157,17 @@ func _enemy_in_reach() -> bool:
 	return false
 
 
-## 중단 (피격 등). 판정은 그 즉시 꺼진다.
+## 중단 (피격 등) 또는 끝. 판정은 그 즉시 꺼진다.
 func stop() -> void:
+	var was_running := phase != Phase.NONE
 	phase = Phase.NONE
 	hitbox.active = false
 	if visual:
 		visual.visible = false
 	if startup_visual:
 		startup_visual.visible = false
+	if was_running:
+		finished.emit(landed)
 
 
 func total_frames() -> int:

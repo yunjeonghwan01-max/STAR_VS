@@ -52,6 +52,7 @@ func _run() -> void:
 	var sn: Attack = _player.skill_neutral_b
 	sn.cooldown_left = 100
 	_player._rit_lockout = 300
+	_player.ult = 40.0
 	await _tap("player_style")
 	await _until(func() -> bool: return _player.state == Fighter.State.FREE)
 	_check("전환해도 HP 그대로 (%d)" % _player.health.hp, _player.health.hp == 70)
@@ -59,6 +60,7 @@ func _run() -> void:
 	_check("공중 전환해도 공중 대시가 돌아오지 않음 (공중 %s, 남은 %d)" % [not _player.is_on_floor(), _player.air_dashes_left], not _player.is_on_floor() and _player.air_dashes_left == 0)
 	_check("전환해도 쿨타임은 이어서 줄기만 함 (%d)" % sn.cooldown_left, sn.cooldown_left > 0 and sn.cooldown_left < 100)
 	_check("전환해도 RIT 잠김 유지 (%d)" % _player._rit_lockout, _player._rit_lockout > 0)
+	_check("전환해도 궁극기 자원 유지 (%.0f)" % _player.ult, _player.ult == 40.0)
 
 	# 4. STYLE + O 같은 틱(B): 전환이 먼저, O는 바뀐 스타일(A)의 AO로 — BO는 나가지 않음
 	await _setup(1100.0, 1)
