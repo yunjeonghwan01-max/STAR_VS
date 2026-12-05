@@ -126,21 +126,25 @@ func _test_rule() -> void:
 	await _until(func() -> bool: return _boss.state == Fighter.State.FREE, 200)
 	_check("RULE 피함 → 충격파만, 가드 가능 %s" % [results], results == [["RULEWave", "GUARDED"]])
 
-	# 점프로 충격파 피하기
-	await _setup(700.0)
-	rule = _boss.slot_attack(&"ult", 0)
-	_boss.fill_ult()
-	await _tap(&"player_ult")
-	await _until(func() -> bool: return rule.get_node(^"LandingMarker").visible, 80)
-	_player.position.x = 200.0
-	results = []
-	_player.hurtbox.hit_received.connect(func(hitbox: HitboxComponent, result: HurtboxComponent.Result) -> void:
-		results.append(String(hitbox.get_parent().name)))
-	await _until(func() -> bool: return _boss.attack and _boss.attack.phase == Attack.Phase.ACTIVE, 120)
-	await _until(func() -> bool: return _boss.position.y > 300.0, 60)
-	_player.velocity.y = -900.0
-	await _until(func() -> bool: return _boss.state == Fighter.State.FREE, 200)
-	_check("RULE: 공중이면 충격파도 안 맞음 %s" % [results], results.is_empty())
+	# 점프해도 충격파는 맞음 (판정 높이가 통상 점프 최고점까지), 공중이라 가드 불가 (STEP 4.5)
+	# 낙하 시작 몇 프레임 전에 통상 점프 — 최고점 근처·올라가는 중·막 뛴 순간
+	for lead in [24, 12, 2]:
+		await _setup(700.0)
+		rule = _boss.slot_attack(&"ult", 0)
+		_boss.fill_ult()
+		await _tap(&"player_ult")
+		await _until(func() -> bool: return rule.get_node(^"LandingMarker").visible, 80)
+		_player.position.x = 200.0
+		_player.test_behavior.mode = 3
+		results = []
+		_player.hurtbox.hit_received.connect(func(hitbox: HitboxComponent, result: HurtboxComponent.Result) -> void:
+			results.append([String(hitbox.get_parent().name), HurtboxComponent.Result.keys()[result], int(640.0 - _player.position.y)]))
+		await _until(func() -> bool: return rule.frame >= rule.startup - lead, 120)
+		_player.velocity.y = -_player.jump_velocity
+		await _until(func() -> bool: return _boss.state == Fighter.State.FREE, 200)
+		_check("RULE: 낙하 %df 전 점프 → 충격파 피격, 가드 불가 %s" % [lead, results],
+			results.size() == 1 and results[0][0] == "RULEWave" and results[0][1] == "HIT" and results[0][2] > 2)
+		print("[BossArsenalTest] 낙하 %df 전 점프: 맞은 높이 %dpx" % [lead, results[0][2] if results else -1])
 
 
 func _test_phase() -> void:

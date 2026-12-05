@@ -28,6 +28,10 @@ extends CharacterBody2D
 ##   ARC - start_arc() → 카운터 자세(State.ARC): arc_startup 뒤 arc_window 동안 P2 이하 공격을 받아냄(COUNTERED,
 ##         피해 없음) → 상대를 arc_stun 동안 묶고 arc_counter 시작. 못 받으면 arc_recovery 뒤 FREE.
 ##         FREE에서, 또는 공격 중 언제든 공격을 캔슬해서 쓸 수 있다 (ARC = 캔슬 겸 반격, 2026-12-05).
+##         전환 (STEP 4.5): arc_exit_from ~ arc_exit_until 동안 start_attack()이 받아들여지면 ARC를 끝내고 그 기술로 넘어간다
+##         (O·SKILL·ULT·스타일 전환 — 다음 기술의 쿨타임·자원·조건은 그대로 검사, 거절되면 ARC 그대로). 같은 틱의 타격은
+##         CombatArbiter가 행동 결정보다 먼저 판정하므로 받아낸 타격이 있으면 반격이 이긴다(반격 중엔 캔슬 불가 — #33).
+##         ARC → ARC 재시작, 헛침 후딜(전환 구간 뒤)에서의 이탈은 없다.
 ##         RIT 대응 전용이 아닌 평범한 대치용 반격기다 — 상대 RIT 신호를 보고 쓰면 재카운터가 될 뿐.
 ##         원거리(투사체) 공격을 받아내면 적 앞까지 순간이동한 뒤 같은 반격. 자원·쿨타임은 보류.
 ##   재카운터가 RIT의 첫 동작(피격된 척 / 불길)만 받아치는 것은 타이밍으로 성립한다 [임시]: RIT는 첫 동작 동안
@@ -55,6 +59,7 @@ const KO_TINT := Color(0.35, 0.35, 0.35)
 const ARMOR_FLASH := Color(2.2, 1.2, 0.3)
 const CLASH_FLASH := Color(2.2, 2.2, 0.4)
 const ARC_TINT := Color(0.6, 0.75, 1.5)
+const ARC_MISS_TINT := Color(0.55, 0.55, 0.6)
 const COUNTER_FLASH := Color(1.4, 2.4, 3.0)
 const BURN_TINT := Color(2.0, 0.9, 0.4)
 ## ARC 카운터 자세의 방어 우선도 (combat_rules.md 3.2 확정: P2). P3은 관통.
@@ -98,6 +103,10 @@ const ARC_DEFENSE_PRIORITY := 2
 @export var arc_recovery: int = 20
 ## ARC 성공 시 상대가 묶이는 시간 (프레임). 반격이 닿을 때까지.
 @export var arc_stun: int = 40
+## ARC 자세에서 다른 기술로 빠져나갈 수 있는 구간 (arc_frame 기준, 양끝 포함) [임시, STEP 4.5].
+## 기본: 자세가 선 뒤(받아냄 시작과 같음)부터 받아냄 구간 끝까지 — 헛침 후딜에선 못 빠져나감.
+@export var arc_exit_from: int = 6
+@export var arc_exit_until: int = 29
 ## '불' 지속 피해 간격 (프레임).
 @export var burn_interval: int = 30
 ## 기술 쿨타임 배율 (1 = 그대로). 쓸 때 적용.
@@ -267,7 +276,8 @@ func _physics_process(delta: float) -> void:
 	elif rit_signal > 0:
 		visual.modulate = rit_color if (rit_signal / 3) % 2 == 0 else Color.WHITE
 	elif state == State.ARC:
-		visual.modulate = ARC_TINT if is_arc_active() else ARC_TINT.lerp(Color.WHITE, 0.6)
+		# 받아냄 가능 = 진한 파랑, 자세 잡는 중 = 옅은 파랑, 헛침 후딜 = 회색
+		visual.modulate = ARC_TINT if is_arc_active() else ARC_MISS_TINT if arc_frame > arc_startup + arc_window else ARC_TINT.lerp(Color.WHITE, 0.6)
 	elif attack and attack.is_invincible():
 		# RIT 첫 동작: 순간이동 전 앞 절반은 맞은 척(흰 번쩍), 그 뒤는 발광
 		var feint := attack.teleport_frame > 0 and attack.frame * 2 < attack.teleport_frame
@@ -328,6 +338,9 @@ func start_attack(next: Attack) -> bool:
 		log_event("%s 캔슬 → %s" % [attack.name, next.name])
 		attack.stop()
 		attack = null
+		state = State.FREE
+	if can_leave_arc():
+		log_event("ARC 전환 → %s (%df째)" % [next.name, arc_frame])
 		state = State.FREE
 	if state == State.DASH:
 		velocity.x = _dash_dir * dash_speed * dash_cancel_carry
@@ -564,6 +577,11 @@ func start_arc() -> bool:
 	return true
 
 
+## ARC 자세에서 지금 다른 기술로 넘어갈 수 있는가 (전환 구간).
+func can_leave_arc() -> bool:
+	return state == State.ARC and arc_frame >= arc_exit_from and arc_frame <= arc_exit_until
+
+
 ## ARC 자세가 지금 공격을 받아낼 수 있는가 (자세를 잡은 뒤 arc_window 동안).
 func is_arc_active() -> bool:
 	return state == State.ARC and arc_frame > arc_startup and arc_frame <= arc_startup + arc_window
@@ -684,7 +702,8 @@ func debug_text() -> String:
 	if _rit_lockout > 0:
 		line += "  RIT 잠김 %df" % _rit_lockout
 	if state == State.ARC:
-		line += "  ARC %s %d/%d" % ["받아냄 가능" if is_arc_active() else "-", arc_frame, arc_startup + arc_window + arc_recovery]
+		line += "  ARC %s%s %d/%d" % ["받아냄 가능" if is_arc_active() else "헛침 후딜" if arc_frame > arc_startup + arc_window else "-",
+			" · 전환 가능" if can_leave_arc() else "", arc_frame, arc_startup + arc_window + arc_recovery]
 	if hitstop > 0:
 		line += "  히트스톱 %df" % hitstop
 	if state == State.DASH:

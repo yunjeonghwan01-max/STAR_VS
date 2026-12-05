@@ -155,7 +155,7 @@ radius = 130.0
 size = Vector2(220, 220)
 
 [sub_resource type="RectangleShape2D" id="rulewave_hitbox_shape"]
-size = Vector2(2600, 50)
+size = Vector2(2600, 150)
 
 [sub_resource type="RectangleShape2D" id="ifpburst_hitbox_shape"]
 size = Vector2(150, 160)
@@ -526,7 +526,7 @@ skip_hits_of = NodePath("../RULE")
 allows_rit = false
 
 [node name="Hitbox" type="Area2D" parent="Combat/RULEWave"]
-position = Vector2(0, -25)
+position = Vector2(0, -75)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("c_hitbox")
@@ -536,7 +536,7 @@ shape = SubResource("rulewave_hitbox_shape")
 
 [node name="Visual" type="Polygon2D" parent="Combat/RULEWave"]
 color = Color(1, 0.5, 0.1, 0.55)
-polygon = PackedVector2Array(-1300, -25, 1300, -25, 1300, 25, -1300, 25)
+polygon = PackedVector2Array(-1300, -75, 1300, -75, 1300, 75, -1300, 75)
 
 [node name="ToDetonation" type="Node2D" parent="Combat"]
 script = ExtResource("c_attack")

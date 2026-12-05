@@ -135,8 +135,8 @@ func _pre_tick() -> void:
 		_attack_buffer = input_buffer_frames if _buffered != null else 0
 	elif _attack_buffer > 0 and hitstop == 0 and not is_changing_style():
 		_attack_buffer -= 1
-	# 대시 중 공격, 맞힌 공격 → 다음 기술 캔슬 (FREE의 공격은 _control에서)
-	if (state == State.DASH or state == State.ATTACK) and hitstop == 0:
+	# 대시 중 공격, 맞힌 공격 → 다음 기술 캔슬, ARC 자세 → 다음 기술 전환 (FREE의 공격은 _control에서)
+	if (state == State.DASH or state == State.ATTACK or state == State.ARC) and hitstop == 0:
 		_try_buffered()
 	_handle_counter()
 
@@ -241,7 +241,10 @@ func _handle_counter() -> void:
 		State.HITSTUN:
 			start_rit()
 		State.FREE, State.ATTACK:
-			start_arc()
+			# COUNTER 전에 눌러 둔 공격·STYLE은 ARC에서 나가지 않는다 (ARC 뒤에 새로 누른 입력만 전환에 씀)
+			if start_arc():
+				_attack_buffer = 0
+				_style_buffer = 0
 
 
 ## 뒤로 가드는 피격 순간의 입력으로 판정한다 (판정 규칙은 Fighter). AI는 hold_direction을 직접 정한다.
