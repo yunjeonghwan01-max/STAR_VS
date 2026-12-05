@@ -4,6 +4,9 @@ extends Fighter
 ## 사람이 조작할 수 있는 Fighter (Plyin과 보스 공통 규격, combat_grammar.md 1장 키트 구조).
 ## 같은 Input Map 액션(player_*)을 같은 규칙으로 해석한다: 이동·점프·달리기·대시, O / 방향 SKILL / ULT / STYLE, COUNTER(RIT·ARC).
 ## 기술은 슬롯 표(아래 export)에 Attack 노드로 꽂는다 — 비어 있는 슬롯은 아무것도 안 한다.
+## 슬롯 해석은 slot_attack(슬롯, 열) 한 곳: 열 = Plyin은 스타일(0 = A, 1 = B), 보스는 페이즈(boss.gd가 덮어씀).
+## 입력은 누른 순간의 열로 기술을 정하고, 실행할 때 열이 바뀌었으면 버린다 (다른 기술로 바뀌어 나가지 않음 — 보스 페이즈 전환도 같음).
+## STYLE 키: 기본은 스타일 전환 버퍼, 보스는 페이즈 전환 요청 (_on_style_pressed).
 ## 사람이 아닐 때(is_human() == false)는 자식 TestBehavior(test_behavior.gd)가 같은 Fighter API로 행동을 고른다.
 ## 역할 바꾸기 (툴킷 0 / 패드 왼쪽 스틱 누르기): swapped가 켜지면 기본이 사람인 쪽은 AI, AI인 쪽은 사람이 된다.
 ## 재시작해도 유지된다 (static).
@@ -60,8 +63,8 @@ var _run_by_stick := false
 var _attack_buffer := 0
 ## 버퍼에 든 기술: &"O"(B: 실행할 때 연타 다음 타를 고름) 또는 누른 순간 스타일·방향으로 정한 Attack.
 var _buffered: Variant = null
-## 버퍼의 기술을 해석한 스타일. 실행할 때 스타일이 다르면 버린다.
-var _buffered_style := 1
+## 버퍼의 기술을 해석한 열(스타일·페이즈). 실행할 때 열이 다르면 버린다.
+var _buffered_column := 1
 var _style_buffer := 0
 var _counter_buffer := 0
 var _counter_state: State = State.FREE
@@ -111,22 +114,24 @@ func _pre_tick() -> void:
 		return
 	# 버퍼는 공격·경직·히트스톱 중에도 받아둔다 (끝나는 순간 바로 나가도록).
 	# STYLE을 먼저 받는다: 같은 틱의 공격은 바뀔 스타일로 해석한다 (plyin.md "해석 규칙").
-	if Input.is_action_just_pressed(&"player_style") and has_style_change():
-		_style_buffer = input_buffer_frames
+	if Input.is_action_just_pressed(&"player_style"):
+		_on_style_pressed()
 	elif _style_buffer > 0 and hitstop == 0:
 		_style_buffer -= 1
-	var target := _target_style()
+	var target := _target_column()
 	var pressed := true
 	if Input.is_action_just_pressed(&"player_skill"):
 		_buffered = _skill_for_direction()
 	elif Input.is_action_just_pressed(&"player_ult"):
-		_buffered = ult_a if target == 0 else ult_b
+		_buffered = slot_attack(&"ult", target)
 	elif Input.is_action_just_pressed(&"player_attack"):
-		_buffered = o_a if target == 0 else &"O"
+		# 연타가 있는 O는 실행할 때 다음 타를 고른다 (&"O"), 한 방짜리(AO)는 그 기술 그대로
+		var o := slot_attack(&"o", target)
+		_buffered = &"O" if o and o.chain_next else o
 	else:
 		pressed = false
 	if pressed:
-		_buffered_style = target
+		_buffered_column = target
 		_attack_buffer = input_buffer_frames if _buffered != null else 0
 	elif _attack_buffer > 0 and hitstop == 0 and not is_changing_style():
 		_attack_buffer -= 1
@@ -150,12 +155,12 @@ func _try_buffered() -> void:
 		return
 	if _attack_buffer <= 0:
 		return
-	if _buffered_style != style:
+	if _buffered_column != _column():
 		_attack_buffer = 0
 		return
 	var next: Attack = _buffered if _buffered is Attack else null
 	if _buffered is StringName:
-		next = attack.chain_next if state == State.ATTACK else o_b
+		next = attack.chain_next if state == State.ATTACK else slot_attack(&"o", _column())
 	if next and start_attack(next):
 		_attack_buffer = 0
 
@@ -163,17 +168,42 @@ func _try_buffered() -> void:
 ## SKILL을 누른 순간의 방향 커맨드: 수직 입력이 우선(대각 위 = 위), ↑↓ 동시는 중립. 스타일은 바뀔 스타일 기준.
 func _skill_for_direction() -> Attack:
 	var vertical := int(Input.is_action_pressed(&"player_command_down")) - int(Input.is_action_pressed(&"player_command_up"))
-	var a := _target_style() == 0
-	if vertical < 0:
-		return skill_up_a if a else skill_up_b
-	if vertical > 0:
-		return skill_down_a if a else skill_down_b
-	return skill_neutral_a if a else skill_neutral_b
+	var slot := &"up" if vertical < 0 else &"down" if vertical > 0 else &"neutral"
+	return slot_attack(slot, _target_column())
 
 
-## 지금 눌린 공격을 해석할 스타일: STYLE이 버퍼에 있으면 바뀔 스타일.
-func _target_style() -> int:
+## 슬롯 표: slot = o / up / neutral / down / ult, column = 지금 열(스타일 0 = A, 1 = B). 비어 있으면 null.
+## 보스는 페이즈 열로 덮어쓴다.
+func slot_attack(slot: StringName, column: int) -> Attack:
+	var a := column == 0
+	match slot:
+		&"o":
+			return o_a if a else o_b
+		&"up":
+			return skill_up_a if a else skill_up_b
+		&"neutral":
+			return skill_neutral_a if a else skill_neutral_b
+		&"down":
+			return skill_down_a if a else skill_down_b
+		&"ult":
+			return ult_a if a else ult_b
+	return null
+
+
+## 지금 열 (Plyin: 스타일). 보스: 페이즈.
+func _column() -> int:
+	return style
+
+
+## 지금 눌린 공격을 해석할 열: STYLE이 버퍼에 있으면 바뀔 스타일.
+func _target_column() -> int:
 	return 1 - style if _style_buffer > 0 else style
+
+
+## STYLE 키. 기본: 스타일 전환 기술이 있으면 버퍼에 넣는다. 보스는 페이즈 전환 요청으로 덮어쓴다.
+func _on_style_pressed() -> void:
+	if has_style_change():
+		_style_buffer = input_buffer_frames
 
 
 func has_style_change() -> bool:
@@ -188,9 +218,9 @@ func style_name() -> String:
 	return "A" if style == 0 else "B"
 
 
-## 지금 스타일의 O 첫 타 (AI용).
+## 지금 열의 O 첫 타 (AI용).
 func o_attack() -> Attack:
-	return o_a if style == 0 else o_b
+	return slot_attack(&"o", _column())
 
 
 ## COUNTER 키 하나: HITSTUN → RIT, FREE → ARC, 공격 중 → 공격을 캔슬하고 ARC, 그 외 불가.

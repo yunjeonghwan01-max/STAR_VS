@@ -80,6 +80,8 @@ func _button(index: JoyButton, pressed: bool) -> void:
 
 
 func _frames(count: int) -> void:
+	# 가상 입력 이벤트는 다음 idle 프레임에 전달된다 — 물리 프레임만 기다리면 아직 안 왔을 수 있다
+	await process_frame
 	for i in count:
 		await physics_frame
 

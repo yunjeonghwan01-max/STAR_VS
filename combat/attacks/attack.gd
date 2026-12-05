@@ -12,13 +12,15 @@ extends Node2D
 ## teleport_frame에 상대 뒤로 순간이동(Fighter가 실행), invincible_startup이면 선딜 동안 무적.
 ##
 ## 스킬 (STEP 3): cooldown(시작할 때부터 셈), chain_next(평타 연타의 다음 타), launch_velocity(시작 순간 내 몸의 속도),
-## teleport_range(이 거리 안에 적이 없으면 시작 안 함). landed = 이번 공격이 적중·가드됐는가 — 맞힌 공격만
+## start_range(이 거리 안에 적이 없으면 시작 안 함 — SK 순간이동, END 잡기). landed = 이번 공격이 적중·가드됐는가 — 맞힌 공격만
 ## 다음 기술로 캔슬된다 (Fighter.start_attack, 2026-12-05 디렉터).
 ##
 ## 투사체·광선 기술 (STEP 3 A 스타일): 하위 스크립트가 _on_strike()(판정 첫 프레임)에서 Projectile을 쏜다.
 ## 선딜 동안만 보이는 StartupVisual(있으면)로 모으기·법진 같은 준비 동작을 보여준다.
 ## 궁극기: ult_cost만큼 자원이 있어야 시작하고 시작할 때 쓴다. 맞히지 못하고 끝나면(빗나감·끊김) ult_refund_on_miss만큼
 ## 돌려준다 (Fighter가 finished 시그널로). follow_up_needs_hit이면 맞혔을 때만 다음 단계로 (SG: 첫 별 명중/실패 분기).
+## 보스 기술 (STEP 4): invincible_active(판정 중에도 무적 — IF+ 돌진), land_ends(공중 동작이 착지하면 바로 끝 → follow_up),
+## hit_ends(맞히면 바로 끝 → follow_up — IF+), self_damage(판정 첫 프레임에 시전자가 받는 피해 — END 자폭, 체력 1은 남김), steer()(하위 스크립트가 매 틱 시전자 속도를 정함 — RULE).
 
 ## 시작한 공격이 끝났다 (끝까지 갔거나 끊겼거나). landed = 이번에 맞혔는가.
 signal finished(landed: bool)
@@ -44,6 +46,14 @@ enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 @export var teleport_frame: int = 0
 ## true면 선딜 동안 무적 (RIT의 첫 동작 — 맞지 않고, 판정이 나오는 순간부터 맞을 수 있다).
 @export var invincible_startup: bool = false
+## true면 판정 구간 동안에도 무적 (IF+ 돌진). 후딜은 무적 아님.
+@export var invincible_active: bool = false
+## true면 공중에서 시작한 뒤 땅에 닿는 순간 남은 구간을 건너뛰고 끝난다 → follow_up (AGD 낙하, RULE 낙하).
+@export var land_ends: bool = false
+## true면 맞히는(적중·가드) 순간 남은 구간을 건너뛰고 끝난다 → follow_up (IF+: 닿으면 바로 순간이동).
+@export var hit_ends: bool = false
+## 판정 첫 프레임에 시전자가 받는 피해 (END 자폭 — 체력 1은 남긴다). 0이면 없음.
+@export var self_damage: int = 0
 ## false면 이 공격에 맞아도 RIT 신호가 뜨지 않는다 (RIT·ARC 자체의 타격).
 @export var allows_rit: bool = true
 ## false면 가드로 막을 수 없다 (RIT 타격 [임시] — 끊긴 상대가 뒤만 눌러 RIT를 막으면 재카운터(ARC)의 의미가 사라지므로).
@@ -54,8 +64,8 @@ enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 @export var chain_next: Attack
 ## 시작 순간 내 몸에 주는 속도 (px/s, x는 바라보는 방향 기준 앞 +). 0이면 없음 — 있으면 지상 전진(advance_speed)은 쓰지 않는다.
 @export var launch_velocity: Vector2 = Vector2.ZERO
-## teleport_frame이 있을 때: 이 거리(px, 중심 사이) 안에 적이 없으면 시작하지 않는다. 0이면 거리 무관.
-@export var teleport_range: float = 0.0
+## 이 거리(px, 중심 사이) 안에 적이 없으면 시작하지 않는다 (SK 순간이동 범위, END "매우 가까운 영역"). 0이면 거리 무관.
+@export var start_range: float = 0.0
 ## 선딜 중 이 프레임부터, 판정 범위에 맞을 수 있는 적이 들어오면 남은 선딜을 건너뛰고 바로 판정을 낸다
 ## (LX: 도약 끝에서 베되, 도약 중 적을 만나면 미리 벰). 0이면 안 함.
 @export var strike_on_contact_from: int = 0
@@ -153,6 +163,16 @@ func _on_strike() -> void:
 	pass
 
 
+## Fighter가 매 틱(구간 진행 뒤) 부른다. 시전자 속도를 직접 정하는 기술(RULE 상승·정지·낙하)이 덮어쓴다.
+func steer(_body: CharacterBody2D) -> void:
+	pass
+
+
+## 남은 구간을 건너뛴다: 다음 tick에 끝나고 follow_up으로 (land_ends).
+func skip_to_end() -> void:
+	frame = total_frames()
+
+
 ## 꺼져 있어도 판정 범위에 맞을 수 있는 상대 Hurtbox가 겹쳐 있는가.
 func _enemy_in_reach() -> bool:
 	for area in hitbox.get_overlapping_areas():
@@ -201,4 +221,4 @@ func can_cancel_into(next: Attack) -> bool:
 
 
 func is_invincible() -> bool:
-	return invincible_startup and phase == Phase.STARTUP
+	return (invincible_startup and phase == Phase.STARTUP) or (invincible_active and phase == Phase.ACTIVE)

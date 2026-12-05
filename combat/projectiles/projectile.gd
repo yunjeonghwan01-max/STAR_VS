@@ -8,7 +8,7 @@ extends Node2D
 ## 씬 구성: Visual, Hitbox(+CollisionShape2D). 진영(collision_mask)·방향(facing)도 쏜 기술의 Hitbox에서 온다.
 
 const HIT_PROPERTIES: Array[StringName] = [&"damage", &"attack_priority", &"hitstun", &"knockback", &"hitstop",
-		&"posture_damage", &"guard_damage", &"guard_posture_damage", &"guardstun", &"pin", &"collision_mask"]
+		&"posture_damage", &"guard_damage", &"guard_posture_damage", &"guardstun", &"pin", &"burn_frames", &"burn_damage", &"collision_mask"]
 
 ## 쏜 기술 이름 (AO, FL, SR …). 노드 이름은 형제끼리 겹치면 바뀌므로 판정 기록은 이 값을 본다.
 var skill_id: StringName

@@ -37,6 +37,11 @@ extends CharacterBody2D
 ## ult_gain_dealt (투사체 포함 — 맞는 쪽이 공격자에게 채워 준다). 궁극기(P3) 타격으로는 공격자 자원이 차지 않는다.
 ## ult_cost가 있는 공격은 시작할 때 자원을 쓰고, 맞히지 못하고 끝나면 일부를 돌려받는다 (Attack). 스타일 전환과 무관.
 ##
+## '불' (STEP 4, 보스 IF+·BT+): 불 타격(Hitbox.burn_frames)에 맞으면(가드 제외) 그동안 burn_interval마다 burn_damage를
+## 받는다. 새 불은 남은 시간을 덮어쓴다(쌓이지 않음). 타격이 아니라 지속 피해라 경직·히트스톱·자세 피해·RIT 신호가 없고
+## Hurtbox를 거치지 않는다 — Health.take_damage만 부른다. 히트스톱 동안은 멈춘다.
+## cooldown_scale: 기술을 쓸 때 쿨타임에 곱한다 (보스 BEYOND "쿨타임 감소"). 이미 돌고 있는 쿨타임은 바꾸지 않는다.
+##
 ## 씬 구성: Visual, BodyCollision, Pushbox(Area2D), Combat/Health, Combat/Posture, Combat/Hurtbox,
 ##          Combat/<기술>(Attack), AnimationPlayer.
 
@@ -51,6 +56,7 @@ const ARMOR_FLASH := Color(2.2, 1.2, 0.3)
 const CLASH_FLASH := Color(2.2, 2.2, 0.4)
 const ARC_TINT := Color(0.6, 0.75, 1.5)
 const COUNTER_FLASH := Color(1.4, 2.4, 3.0)
+const BURN_TINT := Color(2.0, 0.9, 0.4)
 ## ARC 카운터 자세의 방어 우선도 (combat_rules.md 3.2 확정: P2). P3은 관통.
 const ARC_DEFENSE_PRIORITY := 2
 
@@ -92,6 +98,10 @@ const ARC_DEFENSE_PRIORITY := 2
 @export var arc_recovery: int = 20
 ## ARC 성공 시 상대가 묶이는 시간 (프레임). 반격이 닿을 때까지.
 @export var arc_stun: int = 40
+## '불' 지속 피해 간격 (프레임).
+@export var burn_interval: int = 30
+## 기술 쿨타임 배율 (1 = 그대로). 쓸 때 적용.
+@export var cooldown_scale: float = 1.0
 ## 궁극기 자원 최대치와 충전 비율 (피해 1당).
 @export var ult_max: float = 100.0
 @export var ult_gain_dealt: float = 0.5
@@ -128,6 +138,9 @@ var _rit_lockout: int = 0
 var _pinned := false
 ## 궁극기 자원 (0 ~ ult_max).
 var ult: float = 0.0
+## '불' 남은 프레임 / 한 번에 받는 피해.
+var burn_left: int = 0
+var burn_damage: int = 0
 
 @onready var visual: Node2D = $Visual
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
@@ -166,6 +179,7 @@ func _physics_process(delta: float) -> void:
 	visual.modulate = Color.WHITE
 
 	posture.tick()
+	_tick_burn()
 	for a in _attacks:
 		if a.cooldown_left > 0:
 			a.cooldown_left -= 1
@@ -182,8 +196,14 @@ func _physics_process(delta: float) -> void:
 			if attack.tick():
 				if attack.frame == attack.teleport_frame:
 					_teleport_to(true)
+				if attack.self_damage > 0 and attack.frame == attack.startup + 1 and health.hp > 1:
+					health.take_damage(mini(attack.self_damage, health.hp - 1))
+					log_event("%s 자폭 피해 -%d" % [attack.name, attack.self_damage])
 				if is_on_floor() and attack.launch_velocity == Vector2.ZERO:
 					velocity.x = facing * attack.advance_speed if attack.is_advancing() else 0.0
+				if (attack.land_ends and is_on_floor() and attack.frame > 1) or (attack.hit_ends and attack.landed):
+					attack.skip_to_end()
+				attack.steer(self)
 			else:
 				var next := attack.follow_up if attack.landed or not attack.follow_up_needs_hit else null
 				attack = null
@@ -252,6 +272,8 @@ func _physics_process(delta: float) -> void:
 		# RIT 첫 동작: 순간이동 전 앞 절반은 맞은 척(흰 번쩍), 그 뒤는 발광
 		var feint := attack.teleport_frame > 0 and attack.frame * 2 < attack.teleport_frame
 		visual.modulate = HIT_FLASH if feint else rit_color
+	elif burn_left > 0 and (burn_left / 4) % 2 == 0:
+		visual.modulate = BURN_TINT
 	if health.is_dead():
 		visual.modulate = KO_TINT
 
@@ -298,9 +320,9 @@ func set_facing(direction: int) -> void:
 func start_attack(next: Attack) -> bool:
 	if next.cooldown_left > 0 or ult < next.ult_cost:
 		return false
-	if next.teleport_frame > 0 and next.teleport_range > 0.0:
+	if next.start_range > 0.0:
 		var foe := _opponent()
-		if foe == null or absf(foe.global_position.x - global_position.x) > next.teleport_range:
+		if foe == null or absf(foe.global_position.x - global_position.x) > next.start_range:
 			return false
 	if state == State.ATTACK and attack != next and attack.can_cancel_into(next):
 		log_event("%s 캔슬 → %s" % [attack.name, next.name])
@@ -315,6 +337,7 @@ func start_attack(next: Attack) -> bool:
 	attack = next
 	state = State.ATTACK
 	attack.start(facing)
+	attack.cooldown_left = roundi(attack.cooldown * cooldown_scale)
 	ult -= attack.ult_cost
 	if attack.launch_velocity != Vector2.ZERO:
 		velocity = Vector2(attack.launch_velocity.x * facing, attack.launch_velocity.y)
@@ -416,8 +439,20 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 		hitstun = hitbox.hitstun
 		_pinned = hitbox.pin
 		velocity = Vector2.ZERO if _pinned else hitbox.get_knockback_velocity()
+		if hitbox.burn_frames > 0:
+			burn_left = hitbox.burn_frames
+			burn_damage = hitbox.burn_damage
 		log_event("피격 ← %s %s: -%d HP, 자세 +%.0f, 경직 %df%s, 히트스톱 %df" % [attacker, hitbox.get_parent().name, hitbox.damage, hitbox.posture_damage, hitbox.hitstun, " 고정" if _pinned else "", hitbox.hitstop])
 		_roll_rit_signal(hitbox)
+
+
+func _tick_burn() -> void:
+	if burn_left <= 0:
+		return
+	burn_left -= 1
+	if burn_left % burn_interval == 0 and not health.is_dead():
+		health.take_damage(burn_damage)
+		log_event("'불' -%d (남은 %df)" % [burn_damage, burn_left])
 
 
 func add_ult(amount: float) -> void:
@@ -644,6 +679,8 @@ func debug_text() -> String:
 		line += "  경직 %df%s" % [hitstun, " 고정" if _pinned else ""]
 	if rit_signal > 0:
 		line += "  ★RIT 신호 %df" % rit_signal
+	if burn_left > 0:
+		line += "  '불' %df" % burn_left
 	if _rit_lockout > 0:
 		line += "  RIT 잠김 %df" % _rit_lockout
 	if state == State.ARC:

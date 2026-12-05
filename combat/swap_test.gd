@@ -2,7 +2,7 @@ extends SceneTree
 
 ## 역할 바꾸기 자가검사 (실제 아레나 + 툴킷):
 ##   키 0 → 보스가 사람 조작, 플라인은 AI / 같은 Input Map으로 보스 O(연타)·중립 SKILL(IF)·이동·COUNTER(ARC),
-##   보스는 STYLE 키 무시, 플라인 AI는 다가와 공격해 맞힘, 사람 입력은 플라인에 안 들어감,
+##   보스의 STYLE 키 = 페이즈 전환 요청 (STEP 4, 전환 동작은 ARC로도 끊기지 않음), 플라인 AI는 다가와 공격해 맞힘, 사람 입력은 플라인에 안 들어감,
 ##   F6은 AI 쪽에만, 재시작(새 씬)해도 바뀐 역할 유지, 다시 0 → 원래대로.
 ## 실행: godot --path . --headless -s res://combat/swap_test.gd
 
@@ -31,14 +31,16 @@ func _run() -> void:
 	_check("O → 보스 O (%s), 플라인은 입력으로 공격 안 함" % (_boss.attack.name if _boss.attack else "-"), _boss.attack == _boss.o and _player.attack == null)
 	await _until(func() -> bool: return _boss.state == Fighter.State.FREE)
 
-	# 3. 중립 SKILL → IF, STYLE은 무시
+	# 3. 중립 SKILL → IF, STYLE = 페이즈 전환 (스타일은 그대로)
 	_boss.inferno.cooldown_left = 0
 	await _tap("player_skill")
 	_check("중립 SKILL → 보스 IF", _boss.attack == _boss.inferno)
 	await _until(func() -> bool: return _boss.state == Fighter.State.FREE)
 	await _tap("player_style")
-	await _frames(2)
-	_check("보스는 STYLE 무시 (스타일 %d, 공격 %s)" % [_boss.style, _boss.attack], _boss.style == 1 and _boss.attack == null)
+	_check("보스 STYLE → 페이즈 전환 동작 (스타일 %d)" % _boss.style, _boss.style == 1 and _boss.attack == _boss.to_detonation and _boss.phase == 1)
+	await _tap("player_counter")
+	_check("전환 동작은 ARC로 안 끊김", _boss.attack == _boss.to_detonation)
+	await _until(func() -> bool: return _boss.state == Fighter.State.FREE)
 
 	# 4. 이동: 오른쪽 입력 → 보스가 오른쪽으로 move_speed
 	_boss.set_facing(-1)
@@ -107,6 +109,9 @@ func _key(keycode: Key) -> void:
 		event.physical_keycode = keycode
 		event.pressed = pressed
 		Input.parse_input_event(event)
+		# 키 이벤트는 다음 idle 프레임에 전달된다 (물리 프레임만 기다리면 아직 안 왔을 수 있음)
+		for i in 2:
+			await process_frame
 		await _frames(2)
 
 

@@ -10,6 +10,8 @@
 [ext_resource type="Script" uid="uid://bx17y8ogjsb4r" path="res://combat/components/hurtbox/hurtbox.gd" id="c_hurtbox"]
 [ext_resource type="Script" uid="uid://1257w2c76rbl" path="res://combat/components/posture/posture.gd" id="c_posture"]
 [ext_resource type="Script" uid="uid://b286fhjkc7yy6" path="res://combat/fighter/test_behavior.gd" id="c_test"]
+[ext_resource type="Script" uid="uid://bnsej20dkiual" path="res://combat/attacks/follow_stage.gd" id="c_follow"]
+[ext_resource type="Script" path="res://actors/enemies/boss/abilities/rule/rule_ability.gd" id="c_rule"]
 
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(80, 150)
@@ -134,12 +136,73 @@ radius = 220.0
 [sub_resource type="RectangleShape2D" id="if_hitbox_shape"]
 size = Vector2(100, 120)
 
-[node name="Boss" type="CharacterBody2D" unique_id=1160647140 node_paths=PackedStringArray("rit_attack", "arc_counter", "o_b", "skill_neutral_b")]
+[sub_resource type="RectangleShape2D" id="bt_hitbox_shape"]
+size = Vector2(200, 150)
+
+[sub_resource type="CircleShape2D" id="btchain_hitbox_shape"]
+radius = 70.0
+
+[sub_resource type="RectangleShape2D" id="agd_hitbox_shape"]
+size = Vector2(140, 220)
+
+[sub_resource type="RectangleShape2D" id="agddive_hitbox_shape"]
+size = Vector2(170, 170)
+
+[sub_resource type="CircleShape2D" id="agdblast_hitbox_shape"]
+radius = 130.0
+
+[sub_resource type="RectangleShape2D" id="rule_hitbox_shape"]
+size = Vector2(220, 220)
+
+[sub_resource type="RectangleShape2D" id="rulewave_hitbox_shape"]
+size = Vector2(2600, 50)
+
+[sub_resource type="RectangleShape2D" id="ifpburst_hitbox_shape"]
+size = Vector2(150, 160)
+
+[sub_resource type="RectangleShape2D" id="btp_hitbox_shape"]
+size = Vector2(180, 140)
+
+[sub_resource type="RectangleShape2D" id="btpfinish_hitbox_shape"]
+size = Vector2(210, 160)
+
+[sub_resource type="CircleShape2D" id="btpchain_hitbox_shape"]
+radius = 70.0
+
+[sub_resource type="RectangleShape2D" id="agdp_hitbox_shape"]
+size = Vector2(140, 220)
+
+[sub_resource type="CircleShape2D" id="agdpblast_hitbox_shape"]
+radius = 150.0
+
+[sub_resource type="RectangleShape2D" id="agdpdrop_hitbox_shape"]
+size = Vector2(170, 110)
+
+[sub_resource type="RectangleShape2D" id="end_hitbox_shape"]
+size = Vector2(140, 180)
+
+[sub_resource type="CircleShape2D" id="endblast_hitbox_shape"]
+radius = 160.0
+
+[sub_resource type="CircleShape2D" id="endfinal_hitbox_shape"]
+radius = 230.0
+
+[node name="Boss" type="CharacterBody2D" unique_id=1160647140 node_paths=PackedStringArray("rit_attack", "arc_counter", "o_b", "skill_neutral_b", "skill_up_b", "skill_down_b", "ult_b", "o_det", "skill_up_det", "skill_neutral_det", "skill_down_det", "ult_beyond", "to_detonation", "to_beyond")]
 scale = Vector2(1.2, 1.2)
 collision_layer = 0
 script = ExtResource("c_boss")
 o_b = NodePath("Combat/O")
 skill_neutral_b = NodePath("Combat/IF")
+skill_up_b = NodePath("Combat/BT")
+skill_down_b = NodePath("Combat/AGD")
+ult_b = NodePath("Combat/RULE")
+o_det = NodePath("Combat/O+")
+skill_up_det = NodePath("Combat/BT+")
+skill_neutral_det = NodePath("Combat/IF+")
+skill_down_det = NodePath("Combat/AGD+")
+ult_beyond = NodePath("Combat/END")
+to_detonation = NodePath("Combat/ToDetonation")
+to_beyond = NodePath("Combat/ToBeyond")
 rit_attack = NodePath("Combat/RIT")
 arc_counter = NodePath("Combat/ARC")
 
@@ -329,6 +392,449 @@ shape = SubResource("if_hitbox_shape")
 color = Color(1, 0.55, 0.15, 0.8)
 polygon = PackedVector2Array(30, -150, 70, -110, 110, -150, 90, -95, 130, -80, 90, -65, 110, -10, 70, -50, 30, -10, 50, -65, 10, -80, 50, -95)
 
-[node name="TestBehavior" type="Node" parent="." unique_id=202477605 node_paths=PackedStringArray("rush_attack")]
+[node name="BT" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_attack")
+follow_up = NodePath("../BTChain")
+follow_up_needs_hit = true
+
+[node name="Hitbox" type="Area2D" parent="Combat/BT"]
+position = Vector2(150, -90)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/BT/Hitbox"]
+shape = SubResource("bt_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/BT"]
+color = Color(1, 0.45, 0.1, 0.85)
+polygon = PackedVector2Array(150, -210, 171, -140.8, 234.9, -174.9, 200.8, -111, 270, -90, 200.8, -69, 234.9, -5.1, 171, -39.2, 150, 30, 129, -39.2, 65.1, -5.1, 99.2, -69, 30, -90, 99.2, -111, 65.1, -174.9, 129, -140.8)
+
+[node name="StartupVisual" type="Polygon2D" parent="Combat/BT"]
+color = Color(1, 0.6, 0.2, 0.45)
+polygon = PackedVector2Array(20, -160, 31.5, -127.7, 62.4, -142.4, 47.7, -111.5, 80, -100, 47.7, -88.5, 62.4, -57.6, 31.5, -72.3, 20, -40, 8.5, -72.3, -22.4, -57.6, -7.7, -88.5, -40, -100, -7.7, -111.5, -22.4, -142.4, 8.5, -127.7)
+
+[node name="BTChain" type="Node2D" parent="Combat" node_paths=PackedStringArray("first")]
+script = ExtResource("c_follow")
+first = NodePath("../BT")
+track = true
+
+[node name="Hitbox" type="Area2D" parent="Combat/BTChain"]
+position = Vector2(150, -90)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/BTChain/Hitbox"]
+shape = SubResource("btchain_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/BTChain"]
+color = Color(1, 0.45, 0.1, 0.85)
+polygon = PackedVector2Array(0, -80, 15.3, -37, 56.6, -56.6, 37, -15.3, 80, 0, 37, 15.3, 56.6, 56.6, 15.3, 37, 0, 80, -15.3, 37, -56.6, 56.6, -37, 15.3, -80, 0, -37, -15.3, -56.6, -56.6, -15.3, -37)
+
+[node name="AGD" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_attack")
+follow_up = NodePath("../AGDDive")
+follow_up_needs_hit = true
+
+[node name="Hitbox" type="Area2D" parent="Combat/AGD"]
+position = Vector2(60, -110)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/AGD/Hitbox"]
+shape = SubResource("agd_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/AGD"]
+color = Color(1, 0.45, 0.1, 0.85)
+polygon = PackedVector2Array(60, -245, 77.5, -190.3, 133.6, -202.5, 95, -160, 133.6, -117.5, 77.5, -129.7, 60, -75, 42.5, -129.7, -13.6, -117.5, 25, -160, -13.6, -202.5, 42.5, -190.3)
+
+[node name="AGDDive" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_attack")
+follow_up = NodePath("../AGDBlast")
+land_ends = true
+
+[node name="Hitbox" type="Area2D" parent="Combat/AGDDive"]
+position = Vector2(60, -60)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/AGDDive/Hitbox"]
+shape = SubResource("agddive_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/AGDDive"]
+color = Color(1, 0.45, 0.1, 0.85)
+polygon = PackedVector2Array(60, -150, 80, -94.6, 137.9, -105, 100, -60, 137.9, -15, 80, -25.4, 60, 30, 40, -25.4, -17.9, -15, 20, -60, -17.9, -105, 40, -94.6)
+
+[node name="AGDBlast" type="Node2D" parent="Combat"]
+script = ExtResource("c_attack")
+
+[node name="Hitbox" type="Area2D" parent="Combat/AGDBlast"]
+position = Vector2(50, -50)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/AGDBlast/Hitbox"]
+shape = SubResource("agdblast_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/AGDBlast"]
+color = Color(1, 0.25, 0.05, 0.85)
+polygon = PackedVector2Array(50, -200, 71.6, -116.6, 138.2, -171.4, 106.6, -91.1, 192.7, -96.4, 120, -50, 192.7, -3.6, 106.6, -8.9, 138.2, 71.4, 71.6, 16.6, 50, 100, 28.4, 16.6, -38.2, 71.4, -6.6, -8.9, -92.7, -3.6, -20, -50, -92.7, -96.4, -6.6, -91.1, -38.2, -171.4, 28.4, -116.6)
+
+[node name="FloorMark" type="Polygon2D" parent="Combat/AGDBlast/Visual"]
+color = Color(0.15, 0.05, 0.02, 0.9)
+polygon = PackedVector2Array(-110, -7, 210, -7, 210, 7, -110, 7)
+
+[node name="RULE" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_rule")
+follow_up = NodePath("../RULEWave")
+land_ends = true
+allows_rit = false
+guardable = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/RULE"]
+position = Vector2(0, -90)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/RULE/Hitbox"]
+shape = SubResource("rule_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/RULE"]
+color = Color(1, 0.35, 0.05, 0.9)
+polygon = PackedVector2Array(91.9, -181.9, 50, -90, 91.9, 1.9, 0, -40, -91.9, 1.9, -50, -90, -91.9, -181.9, -0, -140)
+
+[node name="StartupVisual" type="Polygon2D" parent="Combat/RULE"]
+color = Color(1, 0.4, 0.05, 0.35)
+polygon = PackedVector2Array(0, -240, 15.5, -148, 75, -219.9, 42.4, -132.4, 129.9, -165, 58, -105.5, 150, -90, 58, -74.5, 129.9, -15, 42.4, -47.6, 75, 39.9, 15.5, -32, 0, 60, -15.5, -32, -75, 39.9, -42.4, -47.6, -129.9, -15, -58, -74.5, -150, -90, -58, -105.5, -129.9, -165, -42.4, -132.4, -75, -219.9, -15.5, -148)
+
+[node name="MapMarker" type="Polygon2D" parent="Combat/RULE"]
+color = Color(1, 0.3, 0.05, 0.25)
+polygon = PackedVector2Array(-1300, -40, 1300, -40, 1300, 0, -1300, 0)
+
+[node name="LandingMarker" type="Polygon2D" parent="Combat/RULE"]
+color = Color(1, 0.15, 0.05, 0.55)
+polygon = PackedVector2Array(130, -10, 107.9, 11.5, 120.1, 39.7, 91.5, 51.1, 91.9, 81.9, 61.1, 81.5, 49.7, 110.1, 21.5, 97.9, 0, 120, -21.5, 97.9, -49.7, 110.1, -61.1, 81.5, -91.9, 81.9, -91.5, 51.1, -120.1, 39.7, -107.9, 11.5, -130, -10, -107.9, -31.5, -120.1, -59.7, -91.5, -71.1, -91.9, -101.9, -61.1, -101.5, -49.7, -130.1, -21.5, -117.9, -0, -140, 21.5, -117.9, 49.7, -130.1, 61.1, -101.5, 91.9, -101.9, 91.5, -71.1, 120.1, -59.7, 107.9, -31.5)
+
+[node name="RULEWave" type="Node2D" parent="Combat" node_paths=PackedStringArray("skip_hits_of")]
+script = ExtResource("c_follow")
+skip_hits_of = NodePath("../RULE")
+allows_rit = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/RULEWave"]
+position = Vector2(0, -25)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/RULEWave/Hitbox"]
+shape = SubResource("rulewave_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/RULEWave"]
+color = Color(1, 0.5, 0.1, 0.55)
+polygon = PackedVector2Array(-1300, -25, 1300, -25, 1300, 25, -1300, 25)
+
+[node name="ToDetonation" type="Node2D" parent="Combat"]
+script = ExtResource("c_attack")
+invincible_startup = true
+cancelable = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/ToDetonation"]
+position = Vector2(0, -90)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="StartupVisual" type="Polygon2D" parent="Combat/ToDetonation"]
+color = Color(1, 0.55, 0.1, 0.55)
+polygon = PackedVector2Array(0, -260, 18.1, -157.6, 85, -237.2, 49.5, -139.5, 147.2, -175, 67.6, -108.1, 170, -90, 67.6, -71.9, 147.2, -5, 49.5, -40.5, 85, 57.2, 18.1, -22.4, 0, 80, -18.1, -22.4, -85, 57.2, -49.5, -40.5, -147.2, -5, -67.6, -71.9, -170, -90, -67.6, -108.1, -147.2, -175, -49.5, -139.5, -85, -237.2, -18.1, -157.6)
+
+[node name="ToBeyond" type="Node2D" parent="Combat"]
+script = ExtResource("c_attack")
+invincible_startup = true
+cancelable = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/ToBeyond"]
+position = Vector2(0, -90)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="StartupVisual" type="Polygon2D" parent="Combat/ToBeyond"]
+color = Color(0.5, 0.05, 0.05, 0.7)
+polygon = PackedVector2Array(0, -280, 17.8, -168, 82.4, -261.2, 49.9, -152.5, 148.5, -208.5, 72.1, -124.7, 185.2, -132.3, 80, -90, 185.2, -47.7, 72.1, -55.3, 148.5, 28.5, 49.9, -27.5, 82.4, 81.2, 17.8, -12, 0, 100, -17.8, -12, -82.4, 81.2, -49.9, -27.5, -148.5, 28.5, -72.1, -55.3, -185.2, -47.7, -80, -90, -185.2, -132.3, -72.1, -124.7, -148.5, -208.5, -49.9, -152.5, -82.4, -261.2, -17.8, -168)
+
+[node name="O+" type="Node2D" parent="Combat" node_paths=PackedStringArray("chain_next")]
+script = ExtResource("c_attack")
+chain_next = NodePath("../O2+")
+
+[node name="Hitbox" type="Area2D" parent="Combat/O+"]
+position = Vector2(70, -90)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/O+/Hitbox"]
+shape = SubResource("o_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/O+"]
+color = Color(1, 0.85, 0.2, 0.9)
+polygon = PackedVector2Array(70, -160, 82.1, -119.1, 119.5, -139.5, 99.1, -102.1, 140, -90, 99.1, -77.9, 119.5, -40.5, 82.1, -60.9, 70, -20, 57.9, -60.9, 20.5, -40.5, 40.9, -77.9, 0, -90, 40.9, -102.1, 20.5, -139.5, 57.9, -119.1)
+
+[node name="O2+" type="Node2D" parent="Combat" node_paths=PackedStringArray("chain_next")]
+script = ExtResource("c_attack")
+chain_next = NodePath("../O3+")
+
+[node name="Hitbox" type="Area2D" parent="Combat/O2+"]
+position = Vector2(70, -70)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/O2+/Hitbox"]
+shape = SubResource("o_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/O2+"]
+color = Color(1, 0.85, 0.2, 0.9)
+polygon = PackedVector2Array(70, -130, 80.3, -94.9, 112.4, -112.4, 94.9, -80.3, 130, -70, 94.9, -59.7, 112.4, -27.6, 80.3, -45.1, 70, -10, 59.7, -45.1, 27.6, -27.6, 45.1, -59.7, 10, -70, 45.1, -80.3, 27.6, -112.4, 59.7, -94.9)
+
+[node name="O3+" type="Node2D" parent="Combat"]
+script = ExtResource("c_attack")
+
+[node name="Hitbox" type="Area2D" parent="Combat/O3+"]
+position = Vector2(75, -50)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/O3+/Hitbox"]
+shape = SubResource("o_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/O3+"]
+color = Color(1, 0.85, 0.2, 0.9)
+polygon = PackedVector2Array(75, -125, 87.9, -81.2, 128, -103, 106.2, -62.9, 150, -50, 106.2, -37.1, 128, 3, 87.9, -18.8, 75, 25, 62.1, -18.8, 22, 3, 43.8, -37.1, 0, -50, 43.8, -62.9, 22, -103, 62.1, -81.2)
+
+[node name="IF+" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_attack")
+follow_up = NodePath("../IF+Burst")
+follow_up_needs_hit = true
+invincible_startup = true
+invincible_active = true
+hit_ends = true
+
+[node name="Hitbox" type="Area2D" parent="Combat/IF+"]
+position = Vector2(70, -80)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/IF+/Hitbox"]
+shape = SubResource("if_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/IF+"]
+color = Color(1, 0.85, 0.2, 0.9)
+polygon = PackedVector2Array(109.5, -129.5, 90, -80, 109.5, -30.5, 60, -50, 10.5, -30.5, 30, -80, 10.5, -129.5, 60, -110)
+
+[node name="IF+Burst" type="Node2D" parent="Combat"]
+script = ExtResource("c_attack")
+
+[node name="Hitbox" type="Area2D" parent="Combat/IF+Burst"]
+position = Vector2(60, -80)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/IF+Burst/Hitbox"]
+shape = SubResource("ifpburst_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/IF+Burst"]
+color = Color(1, 0.85, 0.2, 0.9)
+polygon = PackedVector2Array(60, -175, 75.3, -117, 127.2, -147.2, 97, -95.3, 155, -80, 97, -64.7, 127.2, -12.8, 75.3, -43, 60, 15, 44.7, -43, -7.2, -12.8, 23, -64.7, -35, -80, 23, -95.3, -7.2, -147.2, 44.7, -117)
+
+[node name="StartupVisual" type="Polygon2D" parent="Combat/IF+Burst"]
+color = Color(1, 0.5, 0.1, 0.5)
+polygon = PackedVector2Array(0, -170, 17.5, -120.3, 69.3, -130, 35, -90, 69.3, -50, 17.5, -59.7, 0, -10, -17.5, -59.7, -69.3, -50, -35, -90, -69.3, -130, -17.5, -120.3)
+
+[node name="BT+" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_attack")
+follow_up = NodePath("../BT+Finish")
+follow_up_needs_hit = true
+
+[node name="Hitbox" type="Area2D" parent="Combat/BT+"]
+position = Vector2(110, -90)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/BT+/Hitbox"]
+shape = SubResource("btp_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/BT+"]
+color = Color(1, 0.85, 0.2, 0.9)
+polygon = PackedVector2Array(110, -185, 125.5, -137.6, 165.8, -166.9, 150.5, -119.4, 200.4, -119.4, 160, -90, 200.4, -60.6, 150.5, -60.6, 165.8, -13.1, 125.5, -42.4, 110, 5, 94.5, -42.4, 54.2, -13.1, 69.5, -60.6, 19.6, -60.6, 60, -90, 19.6, -119.4, 69.5, -119.4, 54.2, -166.9, 94.5, -137.6)
+
+[node name="StartupVisual" type="Polygon2D" parent="Combat/BT+"]
+color = Color(1, 0.7, 0.2, 0.45)
+polygon = PackedVector2Array(20, -155, 30.7, -125.9, 58.9, -138.9, 45.9, -110.7, 75, -100, 45.9, -89.3, 58.9, -61.1, 30.7, -74.1, 20, -45, 9.3, -74.1, -18.9, -61.1, -5.9, -89.3, -35, -100, -5.9, -110.7, -18.9, -138.9, 9.3, -125.9)
+
+[node name="BT+Finish" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_attack")
+follow_up = NodePath("../BT+Chain")
+follow_up_needs_hit = true
+
+[node name="Hitbox" type="Area2D" parent="Combat/BT+Finish"]
+position = Vector2(130, -90)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/BT+Finish/Hitbox"]
+shape = SubResource("btpfinish_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/BT+Finish"]
+color = Color(1, 0.85, 0.2, 0.9)
+polygon = PackedVector2Array(130, -220, 153, -145.4, 221.9, -181.9, 185.4, -113, 260, -90, 185.4, -67, 221.9, 1.9, 153, -34.6, 130, 40, 107, -34.6, 38.1, 1.9, 74.6, -67, 0, -90, 74.6, -113, 38.1, -181.9, 107, -145.4)
+
+[node name="BT+Chain" type="Node2D" parent="Combat" node_paths=PackedStringArray("first")]
+script = ExtResource("c_follow")
+first = NodePath("../BT+Finish")
+track = true
+
+[node name="Hitbox" type="Area2D" parent="Combat/BT+Chain"]
+position = Vector2(150, -90)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/BT+Chain/Hitbox"]
+shape = SubResource("btpchain_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/BT+Chain"]
+color = Color(1, 0.85, 0.2, 0.9)
+polygon = PackedVector2Array(0, -85, 16.1, -38.8, 60.1, -60.1, 38.8, -16.1, 85, 0, 38.8, 16.1, 60.1, 60.1, 16.1, 38.8, 0, 85, -16.1, 38.8, -60.1, 60.1, -38.8, 16.1, -85, 0, -38.8, -16.1, -60.1, -60.1, -16.1, -38.8)
+
+[node name="AGD+" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_attack")
+follow_up = NodePath("../AGD+Blast")
+follow_up_needs_hit = true
+
+[node name="Hitbox" type="Area2D" parent="Combat/AGD+"]
+position = Vector2(60, -110)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/AGD+/Hitbox"]
+shape = SubResource("agdp_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/AGD+"]
+color = Color(1, 0.85, 0.2, 0.9)
+polygon = PackedVector2Array(60, -245, 77.5, -190.3, 133.6, -202.5, 95, -160, 133.6, -117.5, 77.5, -129.7, 60, -75, 42.5, -129.7, -13.6, -117.5, 25, -160, -13.6, -202.5, 42.5, -190.3)
+
+[node name="AGD+Blast" type="Node2D" parent="Combat" node_paths=PackedStringArray("first", "follow_up")]
+script = ExtResource("c_follow")
+first = NodePath("../AGD+")
+follow_up = NodePath("../AGD+Drop")
+follow_up_needs_hit = true
+
+[node name="Hitbox" type="Area2D" parent="Combat/AGD+Blast"]
+position = Vector2(60, -150)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/AGD+Blast/Hitbox"]
+shape = SubResource("agdpblast_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/AGD+Blast"]
+color = Color(1, 0.85, 0.2, 0.9)
+polygon = PackedVector2Array(0, -170, 20.7, -77.3, 85, -147.2, 56.6, -56.6, 147.2, -85, 77.3, -20.7, 170, 0, 77.3, 20.7, 147.2, 85, 56.6, 56.6, 85, 147.2, 20.7, 77.3, 0, 170, -20.7, 77.3, -85, 147.2, -56.6, 56.6, -147.2, 85, -77.3, 20.7, -170, 0, -77.3, -20.7, -147.2, -85, -56.6, -56.6, -85, -147.2, -20.7, -77.3)
+
+[node name="AGD+Drop" type="Node2D" parent="Combat"]
+script = ExtResource("c_attack")
+
+[node name="Hitbox" type="Area2D" parent="Combat/AGD+Drop"]
+position = Vector2(60, -40)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/AGD+Drop/Hitbox"]
+shape = SubResource("agdpdrop_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/AGD+Drop"]
+color = Color(1, 0.85, 0.2, 0.9)
+polygon = PackedVector2Array(60, -150, 75.5, -87.6, 124.7, -129, 100.5, -69.4, 164.6, -74, 110, -40, 164.6, -6, 100.5, -10.6, 124.7, 49, 75.5, 7.6, 60, 70, 44.5, 7.6, -4.7, 49, 19.5, -10.6, -44.6, -6, 10, -40, -44.6, -74, 19.5, -69.4, -4.7, -129, 44.5, -87.6)
+
+[node name="StartupVisual" type="Polygon2D" parent="Combat/AGD+Drop"]
+color = Color(1, 0.5, 0.1, 0.45)
+polygon = PackedVector2Array(0, -160, 15, -116, 60.6, -125, 30, -90, 60.6, -55, 15, -64, 0, -20, -15, -64, -60.6, -55, -30, -90, -60.6, -125, -15, -116)
+
+[node name="END" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_attack")
+follow_up = NodePath("../ENDBlast")
+follow_up_needs_hit = true
+allows_rit = false
+guardable = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/END"]
+position = Vector2(60, -90)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/END/Hitbox"]
+shape = SubResource("end_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/END"]
+color = Color(0.6, 0.05, 0.05, 0.6)
+polygon = PackedVector2Array(0, -170, 120, -170, 120, -10, 0, -10)
+
+[node name="ENDBlast" type="Node2D" parent="Combat" node_paths=PackedStringArray("first", "follow_up")]
+script = ExtResource("c_follow")
+first = NodePath("../END")
+follow_up = NodePath("../ENDFinal")
+track = true
+allows_rit = false
+guardable = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/ENDBlast"]
+position = Vector2(60, -90)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/ENDBlast/Hitbox"]
+shape = SubResource("endblast_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/ENDBlast"]
+color = Color(0.55, 0.05, 0.05, 0.8)
+polygon = PackedVector2Array(0, -180, 20.7, -77.3, 90, -155.9, 56.6, -56.6, 155.9, -90, 77.3, -20.7, 180, 0, 77.3, 20.7, 155.9, 90, 56.6, 56.6, 90, 155.9, 20.7, 77.3, 0, 180, -20.7, 77.3, -90, 155.9, -56.6, 56.6, -155.9, 90, -77.3, 20.7, -180, 0, -77.3, -20.7, -155.9, -90, -56.6, -56.6, -90, -155.9, -20.7, -77.3)
+
+[node name="ENDFinal" type="Node2D" parent="Combat" node_paths=PackedStringArray("first")]
+script = ExtResource("c_follow")
+first = NodePath("../END")
+allows_rit = false
+guardable = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/ENDFinal"]
+position = Vector2(60, -90)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/ENDFinal/Hitbox"]
+shape = SubResource("endfinal_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/ENDFinal"]
+color = Color(0.4, 0.02, 0.02, 0.9)
+polygon = PackedVector2Array(0, -260, 26.7, -117, 112.8, -234.3, 74.8, -93.8, 203.3, -162.1, 108.1, -52.1, 253.5, -57.9, 120, 0, 253.5, 57.9, 108.1, 52.1, 203.3, 162.1, 74.8, 93.8, 112.8, 234.3, 26.7, 117, 0, 260, -26.7, 117, -112.8, 234.3, -74.8, 93.8, -203.3, 162.1, -108.1, 52.1, -253.5, 57.9, -120, 0, -253.5, -57.9, -108.1, -52.1, -203.3, -162.1, -74.8, -93.8, -112.8, -234.3, -26.7, -117)
+
+
+[node name="TestBehavior" type="Node" parent="." unique_id=202477605]
 script = ExtResource("c_test")
-rush_attack = NodePath("../Combat/IF")
+rush_slot = &"neutral"

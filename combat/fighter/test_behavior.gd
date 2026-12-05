@@ -2,11 +2,12 @@ extends Node
 
 ## 테스트 행동 (진짜 AI 아님). 사람이 조작하지 않는 PlayableFighter(기본은 보스, 역할 바꾸기 뒤엔 Plyin)가 무엇을 할지 고른다.
 ## PlayableFighter의 자식 노드 TestBehavior. 실제 AI가 생기면 이 노드를 지우거나 바꾸면 된다 — Fighter는 control()만 부른다.
-## O = 그 캐릭터의 지금 스타일 O 첫 타(o_attack()), 돌진 기술 = rush_attack (보스 IF, Plyin LX).
+## O = 그 캐릭터의 지금 열(스타일·페이즈)의 O 첫 타(o_attack()), 돌진 기술 = rush_slot 슬롯의 기술 (보스 neutral = IF·IF+, Plyin up = LX).
+## 기술은 사람 입력과 같은 slot_attack → start_attack 경로로 나간다. 페이즈는 바꾸지 않는다 (보스 자동 전환 정책이 따로 요청).
 ## 툴킷 명령(F6·F7·F9)은 사람이 조작하지 않는 쪽에만 듣는다.
 ##   PASSIVE  - 가만히 서 있는 샌드백 (RIT·재카운터도 안 함 — 콤보 실험용)
 ##   REPEAT   - 공격이 끝나고 repeat_interval 프레임마다 플레이어 쪽을 보고 O (사거리 무시 — 판정·타이밍 실험용)
-##   APPROACH - 사거리 안이면 O, if_range 안이면 rush_attack(쿨타임이면 걸음), 더 멀면 걸어서(아주 멀면 대시로) 접근,
+##   APPROACH - 사거리 안이면 O, if_range 안이면 rush_slot 기술(쿨타임이면 걸음), 더 멀면 걸어서(아주 멀면 대시로) 접근,
 ##              끝나면 approach_wait 프레임 대기
 ## O가 맞으면(가드 포함) 모든 모드에서 연타 다음 타(chain_next)로 이어 친다 (STEP 3).
 ##   GUARD    - 제자리에서 플라인 반대쪽을 누르고 있다 (뒤로 가드 검증·자세 압박 실험용. 기획상 보스는 원래 가드하지 않는다)
@@ -30,10 +31,10 @@ enum Mode { PASSIVE, REPEAT, APPROACH, GUARD, ARC }
 @export var approach_dash_distance: float = 600.0
 ## APPROACH: 공격이 끝난 뒤 쉬는 시간 (프레임).
 @export var approach_wait: int = 40
-## APPROACH: 공격 사거리 밖이고 이 거리(px) 안이면 rush_attack.
+## APPROACH: 공격 사거리 밖이고 이 거리(px) 안이면 rush_slot 기술.
 @export var if_range: float = 320.0
-## APPROACH의 돌진 기술. 비어 있으면 안 씀.
-@export var rush_attack: Attack
+## APPROACH의 돌진 기술 슬롯 (o / up / neutral / down). 비어 있으면 안 씀.
+@export var rush_slot: StringName = &""
 ## 자기 RIT 신호를 보고 RIT를 쓸 확률 (0~1) / 반응까지 (프레임).
 @export var rit_response_chance: float = 0.5
 @export var rit_reaction: int = 6
@@ -127,7 +128,7 @@ func control(boss: PlayableFighter) -> void:
 			var distance := absf(target.global_position.x - boss.global_position.x)
 			if distance <= attack_range:
 				boss.start_attack(attack)
-			elif distance <= if_range and rush_attack and boss.start_attack(rush_attack):
+			elif distance <= if_range and _rush(boss) and boss.start_attack(_rush(boss)):
 				pass
 			elif approach_dash_distance > 0.0 and distance > approach_dash_distance and boss.start_dash(boss.facing):
 				pass
@@ -160,6 +161,10 @@ func _counters(boss: Fighter, target: Fighter) -> void:
 		_recounter_in = -1
 	elif _recounter_in > 0:
 		_recounter_in -= 1
+
+
+func _rush(fighter: PlayableFighter) -> Attack:
+	return fighter.slot_attack(rush_slot, fighter._column()) if rush_slot else null
 
 
 func _face_target(boss: Fighter) -> void:

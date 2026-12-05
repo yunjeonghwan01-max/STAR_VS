@@ -10,7 +10,7 @@
 [ext_resource type="PackedScene" path="res://actors/player/abilities/ao/ao_projectile.tscn" id="a_ao_shot"]
 [ext_resource type="Script" uid="uid://dqo1pb8duprxw" path="res://actors/player/abilities/fl/fl_ability.gd" id="a_fl"]
 [ext_resource type="PackedScene" path="res://actors/player/abilities/fl/fl_projectile.tscn" id="a_fl_shot"]
-[ext_resource type="Script" uid="uid://bnsej20dkiual" path="res://actors/player/abilities/sg/sg_stage.gd" id="a_sg_stage"]
+[ext_resource type="Script" uid="uid://bnsej20dkiual" path="res://combat/attacks/follow_stage.gd" id="a_sg_stage"]
 [ext_resource type="Script" uid="uid://drhfmf83col8f" path="res://actors/player/abilities/sr/sr_ability.gd" id="a_sr"]
 [ext_resource type="PackedScene" path="res://actors/player/abilities/sr/sr_star.tscn" id="a_sr_star"]
 [ext_resource type="Script" uid="uid://ca5b56ra6rmy" path="res://combat/attacks/attack.gd" id="c_attack"]
@@ -642,6 +642,6 @@ shape = SubResource("sg_nova_hitbox_shape")
 color = Color(1, 1, 1, 0.9)
 polygon = PackedVector2Array(0, -150, 40.2, -97, 106.1, -106.1, 97, -40.2, 150, 0, 97, 40.2, 106.1, 106.1, 40.2, 97, 0, 150, -40.2, 97, -106.1, 106.1, -97, 40.2, -150, 0, -97, -40.2, -106.1, -106.1, -40.2, -97)
 
-[node name="TestBehavior" type="Node" parent="." unique_id=2142545454 node_paths=PackedStringArray("rush_attack")]
+[node name="TestBehavior" type="Node" parent="." unique_id=2142545454]
 script = ExtResource("c_test")
-rush_attack = NodePath("../Combat/LX")
+rush_slot = &"up"

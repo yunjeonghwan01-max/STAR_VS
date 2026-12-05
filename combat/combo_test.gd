@@ -124,7 +124,7 @@ func _run() -> void:
 	_check("헛친 SN 중엔 LX로 캔슬 불가", not _player.start_attack(lx) and _player.attack == sn)
 	await _setup(1000.0)
 	sk = _player.skill_down_b
-	_check("SK: 범위(%.0f) 밖이면 안 나감" % sk.teleport_range, not _player.start_attack(sk) and sk.cooldown_left == 0)
+	_check("SK: 범위(%.0f) 밖이면 안 나감" % sk.start_range, not _player.start_attack(sk) and sk.cooldown_left == 0)
 
 	# 6. 방향 커맨드: 위 = LX, 아래 = SK, 중립·↑↓ 동시 = SN
 	await _setup(1000.0)
