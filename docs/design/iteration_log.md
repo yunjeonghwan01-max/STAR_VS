@@ -481,3 +481,35 @@
 - 커밋: feat/combat-foundation
 - 판정:
 - 디렉터 메모:
+
+### #43 — 2026-12-05 — STEP 4 묶음 1: 보스 NORMAL 기술 (BT · AGD · RULE) + 공통 확장
+- 무엇을 바꿨나: BT(강타 → 날아간 상대 따라가는 연쇄 소폭발), AGD(함께 상승 → 사선 낙하 → 착지 폭발 → 약간 에어본), RULE(상승 → 맵 전체·낙하 지점 표시 → 낙하 직격 P3·가드 불가 / 맵 전체 바닥 충격파 가드 가능, 자원 100·환급 없음). 공통: Attack `land_ends`·`hit_ends`·`invincible_active`·`self_damage`·`steer()`·`start_range`(← teleport_range), Hitbox '불', Fighter '불'·`cooldown_scale`, sg_stage → `combat/attacks/follow_stage.gd`(두 번째 사용처). 슬롯 해석을 `slot_attack(슬롯, 열)` 한 곳으로.
+- 검증: boss_arsenal_test — 슬롯, BT 연쇄 5타·헛치면 없음, AGD 3단계·함께 상승, RULE 자원·표시 위치·직격(가드 자세여도 피격, 충격파 중복 없음)·피하면 충격파만 가드·점프하면 안 맞음·환급 없음.
+- 커밋: feat/combat-foundation 771d0ad
+- 판정:
+- 디렉터 메모:
+
+### #44 — 2026-12-05 — STEP 4 묶음 2: 보스 페이즈 전환 (수동·자동 정책, 보류)
+- 무엇을 바꿨나: `boss.gd` `request_phase_step()` 한 곳. 정책 `phase_policy`(0 조작 따라감 / 1 수동 / 2 자동), 자동 = 체력 60%·25% [임시]. (출발 → 목표) 보류, 쌓이지 않음, FREE에서만 실행, 출발 페이즈 재확인, 역할 바꾸기에도 유지. 전환 동작 40f 무적·캔슬 불가. 같은 슬롯 쿨타임 이어받음. HUD에 페이즈·정책·보류. 몸 색 페이즈별.
+- 검증: boss_arsenal_test — STYLE → 전환·무적·자원/자세/HP/RIT 잠김 유지·IF 쿨 → IF+, 공격·경직·SBS 중 보류(상태 안 끊음), 연타해도 한 단계, 보류 중 역할 바꾸기 유지, 출발이 다르면 버림, NORMAL에 예약한 RULE은 전환 뒤 안 나감, BEYOND에서 STYLE 무시, 자동 한 단계씩, AI도 자동. swap_test: 보스 STYLE = 전환, ARC로 안 끊김.
+- 커밋: 771d0ad
+
+### #45 — 2026-12-05 — STEP 4 묶음 3: DETONATION 강화 기술 (O+ · IF+ · BT+ · AGD+) + '불'
+- 무엇을 바꿨나: O+ 피해 ~1.3배, IF+ 무적 돌진 → 닿으면(hit_ends) 등 뒤 순간이동 → 띄움 + '불', BT+ 연격 → 마무리 → 소형 폭발 + '불', AGD+ 공중 폭발로 던짐 → 등 뒤 선착 → 다시 띄움. '불' 3초·0.5초마다 3 [임시].
+- 검증: boss_arsenal_test — O+ > O, IF+ 돌진 중 REJECTED·등 뒤 이동·띄움·'불' 지속 피해, BT+ 3단계·'불', AGD+ 3단계·경직.
+- 커밋: 771d0ad
+
+### #46 — 2026-12-05 — STEP 4 묶음 4: BEYOND + END
+- 무엇을 바꿨나: BEYOND = DETONATION 기술 + 쿨타임 ×0.6(새로 쓸 때), 이동 ×1.25, 대시 2400px/s × 6f [임시]. END = 180px 안에서만, 잡기 → 연쇄 대폭발 5번(보스 20 자폭 피해) → 날림, 자원 100·환급 없음, RIT 신호 없음.
+- 검증: boss_arsenal_test — 쿨타임 감소, 이동·대시, END 범위 밖 거절(자원 유지), 3단계·피해·자폭·RIT 신호 없음.
+- 커밋: 771d0ad
+
+### #47 — 2026-12-05 — STEP 4 대표 콤보 측정
+- NORMAL `O → IF → AGD → O → BT → RULE`: O → IF → AGD 연결 / AGD → O 사이 플라인 풀림 (착지 폭발 뒤 보스 후딜 26f + O 선딜 18f > 경직 40f) / O → BT 사이 풀림 (BT 선딜 26f > O 경직 25f), BT 시점 상대 SBS(자세 100) / RULE 안 나감 — 보스 ULT 51.
+- BEYOND `O+ → IF+ → AGD+ → O+ → BT+ → DASH → END`: DASH까지 연결(BT+ 시점 상대 SBS) / END 안 나감 — 보스 ULT 50.
+- 선행 조건(상대 SBS + 자원 가득)을 갖추면 RULE·END 모두 발동해 끝까지 진행 (자동 검사 OK).
+- 경직을 늘리거나 캔슬을 열지 않았다 (명세). 결정 → `open_questions.md` "보스 궁극기 자원", "대표 콤보 연결".
+- 기타: swap_test·player_input_test가 가상 입력 이벤트 뒤 물리 프레임만 기다려 가끔 실패하던 것을 idle 프레임도 기다리게 고침 (테스트만).
+- 전체 자가검사 17개 OK, 메인 씬 600프레임 오류 없음.
+- 판정:
+- 디렉터 메모:
