@@ -9,7 +9,8 @@ extends CharacterBody2D
 ##   ATTACK  - 공격이 정한다 (지상: 전진 또는 정지 / 공중: 관성 유지, 착지해도 공격은 이어짐)
 ##   DASH    - 정한 방향으로 dash_speed 고정 (방향 전환 불가). 공중 대시는 수직 속도 0에서 중력 없이 수평으로,
 ##             끝나면 기존 공중 이동처럼 0부터 다시 떨어진다. 벽에 막히면 바로 끝. FREE·DASH에서 공격으로 캔슬 가능
-##   HITSTUN - 넉백 (땅에서는 마찰로 감속), 경직이 끝나면 FREE
+##   HITSTUN - 넉백 (땅에서는 마찰로 감속), 경직이 끝나면 FREE. pin 타격(BZ·FL)이면 경직 동안 제자리에 고정
+##             (공중이어도 떨어지지 않음). 다음 pin 타격이 없으면 경직이 끝나는 대로 풀린다 — 시전이 끊겨도 같다
 ##   GUARDSTUN - 가드 경직. 밀려나기만 한다. 이 동안에도 계속 뒤를 누르고 있으면 다음 타격도 막는다
 ##   SBS     - 자세 격파 (Stance Break State). sbs_frames 동안 아무 행동 불가. 추가 피격은 피해·넉백만 받고
 ##             SBS를 끊거나 늘리지 않는다. 끝나면 자세 게이지를 0으로 되돌리고 FREE
@@ -115,6 +116,8 @@ var rng := RandomNumberGenerator.new()
 var _rit_delay: int = -1
 var _attacks: Array[Attack] = []
 var _rit_lockout: int = 0
+## 마지막 피격이 pin 타격이었다: HITSTUN 동안 제자리 고정.
+var _pinned := false
 
 @onready var visual: Node2D = $Visual
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
@@ -177,7 +180,10 @@ func _physics_process(delta: float) -> void:
 				if next:
 					start_attack(next)
 		State.HITSTUN:
-			_slide_to_stop(delta)
+			if _pinned:
+				velocity = Vector2.ZERO
+			else:
+				_slide_to_stop(delta)
 			_tick_rit_signal()
 			hitstun -= 1
 			if hitstun <= 0:
@@ -391,8 +397,9 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 	else:
 		state = State.HITSTUN
 		hitstun = hitbox.hitstun
-		velocity = hitbox.get_knockback_velocity()
-		log_event("피격 ← %s: -%d HP, 자세 +%.0f, 경직 %df, 히트스톱 %df" % [attacker, hitbox.damage, hitbox.posture_damage, hitbox.hitstun, hitbox.hitstop])
+		_pinned = hitbox.pin
+		velocity = Vector2.ZERO if _pinned else hitbox.get_knockback_velocity()
+		log_event("피격 ← %s %s: -%d HP, 자세 +%.0f, 경직 %df%s, 히트스톱 %df" % [attacker, hitbox.get_parent().name, hitbox.damage, hitbox.posture_damage, hitbox.hitstun, " 고정" if _pinned else "", hitbox.hitstop])
 		_roll_rit_signal(hitbox)
 
 
@@ -517,6 +524,7 @@ func on_countered(stun: int) -> void:
 		attack = null
 	state = State.HITSTUN
 	hitstun = stun
+	_pinned = false
 	velocity = Vector2.ZERO
 	hurtbox.invincible = false  # RIT 첫 동작이 끊겼다 — 히트스톱 동안 무적이 남지 않게
 	_flash = COUNTER_FLASH
@@ -598,7 +606,7 @@ func debug_text() -> String:
 	if not cooling.is_empty():
 		line += "  쿨 " + " ".join(cooling)
 	if state == State.HITSTUN:
-		line += "  경직 %df" % hitstun
+		line += "  경직 %df%s" % [hitstun, " 고정" if _pinned else ""]
 	if rit_signal > 0:
 		line += "  ★RIT 신호 %df" % rit_signal
 	if _rit_lockout > 0:
