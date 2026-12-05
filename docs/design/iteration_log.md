@@ -536,6 +536,7 @@
   - 보스 각성: DETONATION 대폭발 + 코트 밑단 불 루프, BEYOND 같은 것 검붉은 색. 페이즈마다 불 하나만.
   - 엔진: `combat/effects/effect.gd`(Effect: 격자 시트 재생, one-shot은 끝나면 사라짐, `Effect.spawn` = Projectile.spawn 패턴), arena `Effects` 컨테이너(그룹 effect_container), Fighter `hit_effect`·`rit_signal_effect`·`arc_entry_effect`·`arc_counter_effect`·`sbs_effect`, Boss `detonation_awaken`·`beyond_awaken`·`detonation_fire`·`beyond_fire` — 각 .tscn에서 연결. 몸 색 틴트는 보조로 그대로.
 - 검증: effect_test(새, 6회 반복 OK) + 전체 18개 OK, 메인 씬 600f 오류 없음. 실제 크기·위치·느낌은 플레이로만 판단.
+- 커밋: 74afe72
 - 남은 것: 보스 ARC 받아냄 전용 이펙트, '불' 지속 피해 불꽃(선택), 캐릭터 자세 애니(묶음 B).
 - 판정:
 - 디렉터 메모:
