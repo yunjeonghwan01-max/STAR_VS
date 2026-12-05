@@ -51,3 +51,5 @@ position = Vector2(320, 640)
 position = Vector2(960, 640)
 
 [node name="Projectiles" type="Node2D" parent="." groups=["projectile_container"]]
+
+[node name="Effects" type="Node2D" parent="." groups=["effect_container"]]

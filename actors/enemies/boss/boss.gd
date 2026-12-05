@@ -39,6 +39,11 @@ enum PhasePolicy { FOLLOW_CONTROL, MANUAL, AUTO }
 @export var beyond_dash_frames: int = 6
 ## 페이즈 색 (몸 그림에 곱함): NORMAL / DETONATION(빨강·노랑 불) / BEYOND(검붉은 불).
 @export var phase_tints: Array[Color] = [Color.WHITE, Color(1.35, 0.85, 0.45), Color(0.8, 0.3, 0.3)]
+## 각성 이펙트 (STEP 5, 임시 그림): 페이즈가 바뀌는 순간 몸 중심의 대폭발, 그 페이즈 동안 켜 두는 코트 밑단 불 (자식 노드).
+@export var detonation_awaken: PackedScene
+@export var beyond_awaken: PackedScene
+@export var detonation_fire: CanvasItem
+@export var beyond_fire: CanvasItem
 
 var phase: BossPhase = BossPhase.NORMAL
 ## 보류된 전환 요청 (출발 → 목표). -1이면 없음.
@@ -146,6 +151,11 @@ func _enter_phase(next: BossPhase) -> void:
 		dash_speed = beyond_dash_speed
 		dash_frames = beyond_dash_frames
 	_sprite.self_modulate = phase_tints[phase]
+	_spawn_effect(detonation_awaken if phase == BossPhase.DETONATION else beyond_awaken)
+	if detonation_fire:
+		detonation_fire.visible = phase == BossPhase.DETONATION
+	if beyond_fire:
+		beyond_fire.visible = phase == BossPhase.BEYOND
 	log_event("페이즈 → %s" % phase_name(phase))
 
 

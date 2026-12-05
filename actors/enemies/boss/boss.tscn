@@ -12,6 +12,14 @@
 [ext_resource type="Script" uid="uid://b286fhjkc7yy6" path="res://combat/fighter/test_behavior.gd" id="c_test"]
 [ext_resource type="Script" uid="uid://bnsej20dkiual" path="res://combat/attacks/follow_stage.gd" id="c_follow"]
 [ext_resource type="Script" path="res://actors/enemies/boss/abilities/rule/rule_ability.gd" id="c_rule"]
+[ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/hit_spark.tscn" id="fx_hit"]
+[ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/sbs_stars.tscn" id="fx_sbs"]
+[ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/arc_entry.tscn" id="fx_arc"]
+[ext_resource type="PackedScene" path="res://combat/effects/rit_signal.tscn" id="fx_rit"]
+[ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/detonation_awaken.tscn" id="fx_det"]
+[ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/beyond_awaken.tscn" id="fx_bey"]
+[ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/detonation_coat_fire.tscn" id="fx_det_fire"]
+[ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/beyond_coat_fire.tscn" id="fx_bey_fire"]
 
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(80, 150)
@@ -187,10 +195,19 @@ radius = 160.0
 [sub_resource type="CircleShape2D" id="endfinal_hitbox_shape"]
 radius = 230.0
 
-[node name="Boss" type="CharacterBody2D" unique_id=1160647140 node_paths=PackedStringArray("rit_attack", "arc_counter", "o_b", "skill_neutral_b", "skill_up_b", "skill_down_b", "ult_b", "o_det", "skill_up_det", "skill_neutral_det", "skill_down_det", "ult_beyond", "to_detonation", "to_beyond")]
+[node name="Boss" type="CharacterBody2D" unique_id=1160647140 node_paths=PackedStringArray("rit_attack", "arc_counter", "o_b", "skill_neutral_b", "skill_up_b", "skill_down_b", "ult_b", "o_det", "skill_up_det", "skill_neutral_det", "skill_down_det", "ult_beyond", "to_detonation", "to_beyond", "sbs_effect", "detonation_fire", "beyond_fire")]
 scale = Vector2(1.2, 1.2)
 collision_layer = 0
 script = ExtResource("c_boss")
+hit_effect = ExtResource("fx_hit")
+rit_signal_effect = ExtResource("fx_rit")
+arc_entry_effect = ExtResource("fx_arc")
+arc_counter_effect = ExtResource("fx_hit")
+sbs_effect = NodePath("SBSStars")
+detonation_awaken = ExtResource("fx_det")
+beyond_awaken = ExtResource("fx_bey")
+detonation_fire = NodePath("DetonationFire")
+beyond_fire = NodePath("BeyondFire")
 o_b = NodePath("Combat/O")
 skill_neutral_b = NodePath("Combat/IF")
 skill_up_b = NodePath("Combat/BT")
@@ -838,3 +855,15 @@ polygon = PackedVector2Array(0, -260, 26.7, -117, 112.8, -234.3, 74.8, -93.8, 20
 [node name="TestBehavior" type="Node" parent="." unique_id=202477605]
 script = ExtResource("c_test")
 rush_slot = &"neutral"
+
+[node name="SBSStars" parent="." instance=ExtResource("fx_sbs")]
+visible = false
+position = Vector2(0, -172)
+
+[node name="DetonationFire" parent="." instance=ExtResource("fx_det_fire")]
+visible = false
+position = Vector2(0, -30)
+
+[node name="BeyondFire" parent="." instance=ExtResource("fx_bey_fire")]
+visible = false
+position = Vector2(0, -30)

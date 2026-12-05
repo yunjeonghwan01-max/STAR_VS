@@ -527,3 +527,15 @@
 - 무엇을 바꿨나: RULEWave 판정 높이 50 → 150(보스 배율 1.2 → 180px) — 통상 점프(최고점 ~130px) 어느 순간이든 닿음. 지상 가드 그대로, 공중은 가드 불가(기존 규칙). 직격 맞은 상대는 제외(중복 없음 확인). ADF = 성질 분류: RULE에 SBS 조건이 없음을 확인(코드에 원래 없음).
 - 검증: boss_arsenal_test — 낙하 24/12/2f 전 점프 → 65/131/125px 높이에서 충격파 HIT, 지상 뒤로 → GUARDED, 직격 → RULE만.
 - 커밋: 635e376
+
+### #50 — 2026-12-05 — STEP 5 묶음 A: 상태 이펙트 (경직·SBS·RIT·ARC·DETONATION)
+- 무엇을 바꿨나: PixelLab vfx_workbench(무료)로 이펙트 12개 → `assets/temporary/effects/` (png 시트 + json + gif, 승인 전 임시). 플라인 = 하늘색 스파클 별, 보스 = 주황 💥.
+  - 피격 스파크: 맞힌 쪽 문법의 별이 판정이 겹친 곳에 (투사체 포함, 가드엔 없음, 폴리곤 판정 SG는 몸 중심).
+  - SBS: 머리 위 도는 별 루프 (격파 순간부터, 히트스톱 중에도).
+  - RIT 신호 섬광(공용, `combat/effects/rit_signal.tscn`), ARC 진입(플라인 별빛 / 보스 발밑 불꽃 + 💥 반짝), ARC 받아냄(플라인 X자 빛 / 보스는 임시로 피격 💥 재사용).
+  - 보스 각성: DETONATION 대폭발 + 코트 밑단 불 루프, BEYOND 같은 것 검붉은 색. 페이즈마다 불 하나만.
+  - 엔진: `combat/effects/effect.gd`(Effect: 격자 시트 재생, one-shot은 끝나면 사라짐, `Effect.spawn` = Projectile.spawn 패턴), arena `Effects` 컨테이너(그룹 effect_container), Fighter `hit_effect`·`rit_signal_effect`·`arc_entry_effect`·`arc_counter_effect`·`sbs_effect`, Boss `detonation_awaken`·`beyond_awaken`·`detonation_fire`·`beyond_fire` — 각 .tscn에서 연결. 몸 색 틴트는 보조로 그대로.
+- 검증: effect_test(새, 6회 반복 OK) + 전체 18개 OK, 메인 씬 600f 오류 없음. 실제 크기·위치·느낌은 플레이로만 판단.
+- 남은 것: 보스 ARC 받아냄 전용 이펙트, '불' 지속 피해 불꽃(선택), 캐릭터 자세 애니(묶음 B).
+- 판정:
+- 디렉터 메모:

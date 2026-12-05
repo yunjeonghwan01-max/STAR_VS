@@ -1,0 +1,287 @@
+{
+ "frames": [
+  {
+   "filename": "star-plyin-arc-entry 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 130,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 42
+  },
+  {
+   "filename": "star-plyin-arc-entry 1.png",
+   "frame": {
+    "x": 130,
+    "y": 0,
+    "w": 130,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 130,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 42
+  },
+  {
+   "filename": "star-plyin-arc-entry 2.png",
+   "frame": {
+    "x": 260,
+    "y": 0,
+    "w": 130,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 130,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 42
+  },
+  {
+   "filename": "star-plyin-arc-entry 3.png",
+   "frame": {
+    "x": 390,
+    "y": 0,
+    "w": 130,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 130,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 42
+  },
+  {
+   "filename": "star-plyin-arc-entry 4.png",
+   "frame": {
+    "x": 0,
+    "y": 180,
+    "w": 130,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 130,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 42
+  },
+  {
+   "filename": "star-plyin-arc-entry 5.png",
+   "frame": {
+    "x": 130,
+    "y": 180,
+    "w": 130,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 130,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 42
+  },
+  {
+   "filename": "star-plyin-arc-entry 6.png",
+   "frame": {
+    "x": 260,
+    "y": 180,
+    "w": 130,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 130,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 42
+  },
+  {
+   "filename": "star-plyin-arc-entry 7.png",
+   "frame": {
+    "x": 390,
+    "y": 180,
+    "w": 130,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 130,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 42
+  },
+  {
+   "filename": "star-plyin-arc-entry 8.png",
+   "frame": {
+    "x": 0,
+    "y": 360,
+    "w": 130,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 130,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 42
+  },
+  {
+   "filename": "star-plyin-arc-entry 9.png",
+   "frame": {
+    "x": 130,
+    "y": 360,
+    "w": 130,
+    "h": 180
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 180
+   },
+   "sourceSize": {
+    "w": 130,
+    "h": 180
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "duration": 42
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "star-plyin-arc-entry.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 520,
+   "h": 540
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 65,
+   "y": 90
+  },
+  "frameTags": [
+   {
+    "name": "star-plyin-arc-entry",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ]
+ }
+}

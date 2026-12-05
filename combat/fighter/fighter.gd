@@ -103,6 +103,15 @@ const ARC_DEFENSE_PRIORITY := 2
 @export var arc_recovery: int = 20
 ## ARC 성공 시 상대가 묶이는 시간 (프레임). 반격이 닿을 때까지.
 @export var arc_stun: int = 40
+## 상태 이펙트 (STEP 5, 임시 그림 assets/temporary/effects — 비어 있으면 없음, 몸 색 틴트는 그대로 보조).
+##   hit_effect: 내가 맞힐 때 상대 몸(판정이 겹친 곳)에 뜨는 내 문법의 별 (플라인 스파클 / 보스 💥) — 투사체 포함
+##   rit_signal_effect: 내 RIT 신호가 켜지는 순간 번쩍 / arc_entry_effect: ARC 자세 진입 / arc_counter_effect: ARC로 받아낸 순간
+##   sbs_effect: SBS 동안 켜 두는 루프 (자식 노드, 머리 위)
+@export var hit_effect: PackedScene
+@export var rit_signal_effect: PackedScene
+@export var arc_entry_effect: PackedScene
+@export var arc_counter_effect: PackedScene
+@export var sbs_effect: CanvasItem
 ## ARC 자세에서 다른 기술로 빠져나갈 수 있는 구간 (arc_frame 기준, 양끝 포함) [임시, STEP 4.5].
 ## 기본: 자세가 선 뒤(받아냄 시작과 같음)부터 받아냄 구간 끝까지 — 헛침 후딜에선 못 빠져나감.
 @export var arc_exit_from: int = 6
@@ -179,6 +188,8 @@ func _physics_process(delta: float) -> void:
 	# 하위 클래스의 행동 결정(_pre_tick)은 판정 뒤에 — 그래야 어느 Fighter가 먼저 처리되든 결과가 같다.
 	CombatArbiter.step(get_tree())
 	_pre_tick()
+	if sbs_effect:
+		sbs_effect.visible = state == State.SBS  # 히트스톱 중에도 격파 순간부터 보이게
 	if hitstop > 0:
 		hitstop -= 1
 		animation_player.speed_scale = 0.0
@@ -422,9 +433,16 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 	if result == HurtboxComponent.Result.COUNTERED:
 		_counter_success(hitbox)
 		return
+	var by := hitbox.get_attacker() as Fighter
+	if not guarded and by and by.hit_effect:
+		var at := _body_center()
+		if hitbox.has_node(^"CollisionShape2D"):  # 폴리곤 판정(SG)은 겹친 곳 대신 몸 중심
+			var overlap := _area_rect(hitbox).intersection(_area_rect(hurtbox))
+			if overlap.has_area():
+				at = overlap.get_center()
+		Effect.spawn(by.hit_effect, at, self)
 	var dealt := hitbox.guard_damage if guarded else hitbox.damage
 	add_ult(dealt * ult_gain_taken)
-	var by := hitbox.get_attacker() as Fighter
 	if by and hitbox.attack_priority < 3:
 		by.add_ult(dealt * by.ult_gain_dealt)
 	if result == HurtboxComponent.Result.ARMORED:
@@ -521,6 +539,7 @@ func _tick_rit_signal() -> void:
 		rit_signal -= 1
 	if _rit_delay == 0:
 		rit_signal = rit_window
+		_spawn_effect(rit_signal_effect)
 		log_event("RIT 신호! (%df)" % rit_window)
 	if _rit_delay >= 0:
 		_rit_delay -= 1
@@ -572,6 +591,7 @@ func start_arc() -> bool:
 		return false
 	state = State.ARC
 	arc_frame = 0
+	_spawn_effect(arc_entry_effect)
 	if is_on_floor():
 		velocity.x = 0.0
 	return true
@@ -589,6 +609,7 @@ func is_arc_active() -> bool:
 
 func _counter_success(hitbox: HitboxComponent) -> void:
 	_flash = COUNTER_FLASH
+	_spawn_effect(arc_counter_effect)
 	var foe := hitbox.get_attacker() as Fighter
 	if foe:
 		foe.on_countered(arc_stun)
@@ -658,6 +679,16 @@ func _push_apart(before_x: float) -> void:
 		if side == 0.0:
 			side = 1.0 if pushbox.get_instance_id() > area.get_instance_id() else -1.0
 		move_and_collide(Vector2(side * overlap * 0.5, 0.0))
+
+
+## 한 번 재생하는 이펙트를 내 몸 중심에 (비어 있으면 없음).
+func _spawn_effect(scene: PackedScene) -> void:
+	if scene:
+		Effect.spawn(scene, _body_center(), self)
+
+
+func _body_center() -> Vector2:
+	return _area_rect(hurtbox).get_center()
 
 
 func _area_rect(area: Area2D) -> Rect2:

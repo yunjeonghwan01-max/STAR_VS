@@ -19,6 +19,11 @@
 [ext_resource type="Script" uid="uid://bx17y8ogjsb4r" path="res://combat/components/hurtbox/hurtbox.gd" id="c_hurtbox"]
 [ext_resource type="Script" uid="uid://1257w2c76rbl" path="res://combat/components/posture/posture.gd" id="c_posture"]
 [ext_resource type="Script" uid="uid://b286fhjkc7yy6" path="res://combat/fighter/test_behavior.gd" id="c_test"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/hit_spark.tscn" id="fx_hit"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/sbs_stars.tscn" id="fx_sbs"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/arc_entry.tscn" id="fx_arc"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/arc_counter.tscn" id="fx_counter"]
+[ext_resource type="PackedScene" path="res://combat/effects/rit_signal.tscn" id="fx_rit"]
 
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(48, 150)
@@ -232,9 +237,14 @@ size = Vector2(1280, 225)
 [sub_resource type="CircleShape2D" id="sg_nova_hitbox_shape"]
 radius = 120.0
 
-[node name="Player" type="CharacterBody2D" unique_id=80013499 node_paths=PackedStringArray("o_a", "o_b", "skill_up_b", "skill_neutral_b", "skill_down_b", "skill_up_a", "skill_neutral_a", "skill_down_a", "ult_a", "style_ab", "style_ba", "rit_attack", "arc_counter")]
+[node name="Player" type="CharacterBody2D" unique_id=80013499 node_paths=PackedStringArray("o_a", "o_b", "skill_up_b", "skill_neutral_b", "skill_down_b", "skill_up_a", "skill_neutral_a", "skill_down_a", "ult_a", "style_ab", "style_ba", "rit_attack", "arc_counter", "sbs_effect")]
 collision_layer = 0
 script = ExtResource("1_script")
+hit_effect = ExtResource("fx_hit")
+rit_signal_effect = ExtResource("fx_rit")
+arc_entry_effect = ExtResource("fx_arc")
+arc_counter_effect = ExtResource("fx_counter")
+sbs_effect = NodePath("SBSStars")
 human_by_default = true
 o_a = NodePath("Combat/AO")
 o_b = NodePath("Combat/BO")
@@ -645,3 +655,7 @@ polygon = PackedVector2Array(0, -150, 40.2, -97, 106.1, -106.1, 97, -40.2, 150, 
 [node name="TestBehavior" type="Node" parent="." unique_id=2142545454]
 script = ExtResource("c_test")
 rush_slot = &"up"
+
+[node name="SBSStars" parent="." instance=ExtResource("fx_sbs")]
+visible = false
+position = Vector2(0, -172)
