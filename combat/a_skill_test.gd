@@ -216,6 +216,10 @@ func _test_sg() -> void:
 	await _frames(_player.input_buffer_frames + 2)
 
 	# 3. 자원 가득 → SG: 시작할 때 다 씀 → 명중 → 회전(보스 중심, 다단·고정) → 초신성으로 날림, 자원 반환 없음
+	#    보스 RIT 확률 100%여도 궁극기 도중엔 RIT 신호가 안 뜸 (RIT으로 탈출 불가)
+	_boss.rit_attack = _boss.get_node(^"Combat/RIT")
+	_boss.rit_chance_full_hp = 1.0
+	_boss.rit_chance_low_hp = 1.0
 	_player.fill_ult()
 	hp = _boss.health.hp
 	await _tap("player_ult")
@@ -230,7 +234,9 @@ func _test_sg() -> void:
 	var last: int = _boss.health.hp
 	var at := _boss.position
 	var moved := 0.0
+	var rit_seen := false
 	while _player.attack == spin:
+		rit_seen = rit_seen or _boss.rit_signal > 0 or _boss.attack == _boss.rit_attack
 		if _boss.health.hp < last:
 			spin_hits += 1
 			last = _boss.health.hp
@@ -238,6 +244,7 @@ func _test_sg() -> void:
 		await _frames(1)
 	_check("SG 회전 다단히트 %d타, 보스 고정 (%.1fpx), 별이 줄어듦 (%.2f)" % [spin_hits, moved, spin.hitbox.scale.x], spin_hits >= 4 and moved < 1.0 and spin.hitbox.scale.x < 0.6)
 	_check("SG 회전 → 초신성", _player.attack == nova)
+	_check("SG 도중 보스 RIT 신호·발동 없음", not rit_seen)
 	await _until(func() -> bool: return not _boss.is_on_floor(), 30)
 	_check("초신성으로 보스를 날림", not _boss.is_on_floor())
 	await _until(func() -> bool: return _player.state == Fighter.State.FREE, 90)

@@ -453,3 +453,10 @@
 - 커밋: feat/combat-foundation
 - 판정:
 - 디렉터 메모:
+
+### #40 — 2026-12-05 — SG 도중 보스 RIT 탈출 막음
+- 무엇을 바꿨나: SG·SGSpin·SGNova `allows_rit = false` — 궁극기에 맞는 동안엔 RIT 신호가 뜨지 않아 RIT으로 빠져나갈 수 없다 (RIT·ARC 반격과 같은 규칙).
+- 검증: a_skill_test SG 명중 단계를 보스 RIT 확률 100%로 돌려 회전 → 초신성까지 RIT 신호·발동 없음 확인. counter·arena 테스트 OK.
+- 커밋: feat/combat-foundation
+- 판정:
+- 디렉터 메모:

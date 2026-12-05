@@ -580,6 +580,7 @@ polygon = PackedVector2Array(30, -165, 34, -149, 50, -145, 34, -141, 30, -125, 2
 script = ExtResource("c_attack")
 follow_up = NodePath("../SGSpin")
 follow_up_needs_hit = true
+allows_rit = false
 
 [node name="Hitbox" type="Area2D" parent="Combat/SG"]
 position = Vector2(220, -90)
@@ -602,6 +603,7 @@ polygon = PackedVector2Array(220, -240, 256.4, -140.2, 362.7, -136.4, 279, -70.8
 script = ExtResource("a_sg_stage")
 follow_up = NodePath("../SGNova")
 first = NodePath("../SG")
+allows_rit = false
 
 [node name="Hitbox" type="Area2D" parent="Combat/SGSpin"]
 position = Vector2(220, -90)
@@ -619,6 +621,7 @@ polygon = PackedVector2Array(0, -150, 36.4, -50.2, 142.7, -46.4, 59, 19.2, 88.2,
 [node name="SGNova" type="Node2D" parent="Combat" node_paths=PackedStringArray("first")]
 script = ExtResource("a_sg_stage")
 first = NodePath("../SG")
+allows_rit = false
 
 [node name="Hitbox" type="Area2D" parent="Combat/SGNova"]
 position = Vector2(220, -90)
