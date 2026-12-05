@@ -5,6 +5,8 @@ extends SceneTree
 ##        정상 종료·강제 중단(ARC 캔슬 / 시전자 피격) 모두에서 구속이 풀림
 ##   FL - 첫 구간은 앞으로 똑바로, 맵 끝에서 무작위 각도 반사 4번 → 다음 맵 끝에서 사라짐, 같은 벽 연속 반사 없음,
 ##        반사마다 다시 맞힐 수 있음, 같은 시드 = 같은 경로, 맞은 적 고정, 발사 전에 끊기면 빛줄기 없음
+##   SR - 뛰어올라 등 뒤에서 별빛, 시전이 끝나도 별빛은 남음, 공중 별빛 시간차 폭발, 바닥 별빛은 지뢰로 남아 닿으면 폭발,
+##        날아가는 별빛이 적에 닿으면 바로 폭발, 선딜에 끊기면 별빛 없음
 ## RIT·보스 자동 반응은 끈다 (무작위 제거).
 ## 실행: godot --path . --headless -s res://combat/a_skill_test.gd
 
@@ -21,6 +23,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await _test_bz()
 	await _test_fl()
+	await _test_sr()
 	_level.queue_free()
 	print("[ASkillTest] OK" if _ok else "[ASkillTest] FAIL")
 	quit(0 if _ok else 1)
@@ -141,6 +144,54 @@ func _test_fl() -> void:
 	_player.hurtbox.receive_hit(_boss.o.hitbox)
 	await _frames(fl.startup + 5)
 	_check("FL 선딜에 끊김 → 빛줄기 없음", _projectiles(&"FL").is_empty())
+
+
+func _test_sr() -> void:
+	# 1. 위 + SKILL(A) → SR: 뛰어올라 판정 첫 프레임에 등 뒤에서 별빛 count개
+	await _setup(1200.0)
+	var sr: Attack = _player.skill_up_a
+	Input.action_press("player_command_up")
+	await _tap("player_skill")
+	Input.action_release("player_command_up")
+	_check("A 위 SKILL → SR", _player.attack == sr)
+	await _until(func() -> bool: return not _projectiles(&"SR").is_empty(), 40)
+	var stars := _projectiles(&"SR")
+	var px := _player.global_position.x
+	_check("SR: 뛰어오름 + 등 뒤에서 별빛 %d개" % stars.size(), not _player.is_on_floor() and stars.size() == sr.count and stars.all(func(s: Node2D) -> bool: return s.global_position.x < px))
+	var reasons := {}
+	for star in stars:
+		star.exploded.connect(func(reason: String) -> void: reasons[reason] = reasons.get(reason, 0) + 1)
+	await _until(func() -> bool: return _player.state == Fighter.State.FREE)
+	_check("SR 시전이 끝나도 별빛은 남음 (%d개)" % _projectiles(&"SR").size(), _projectiles(&"SR").size() == sr.count)
+	await _frames(sr.fuse + 5)
+	var mines := _projectiles(&"SR").filter(func(s: Node) -> bool: return s.is_mine and not s.exploding)
+	_check("SR: 공중 별빛은 시간차 폭발 %s, 바닥 별빛은 지뢰로 남음 (%d개)" % [reasons, mines.size()], reasons.get("시간차", 0) > 0 and not mines.is_empty())
+	if not mines.is_empty():
+		var hp: int = _boss.health.hp
+		_boss.position.x = mines[0].global_position.x
+		await _until(func() -> bool: return _boss.health.hp < hp, 20)
+		_check("SR 지뢰에 보스가 닿으면 폭발해 맞힘 %s" % [reasons], reasons.get("닿음", 0) > 0 and _boss.health.hp < hp)
+
+	# 2. 날아가는 별빛이 적에 닿으면 시간차 전에 바로 폭발
+	await _setup(520.0)
+	sr = _player.skill_up_a
+	var hp: int = _boss.health.hp
+	_player.start_attack(sr)
+	await _until(func() -> bool: return not _projectiles(&"SR").is_empty(), 40)
+	var early := [false]
+	for star in _projectiles(&"SR"):
+		star.exploded.connect(func(reason: String) -> void: early[0] = early[0] or (reason == "닿음" and star.lifetime > 0))
+	await _until(func() -> bool: return _boss.health.hp < hp, 90)
+	_check("SR 별빛이 날아가다 보스에 닿으면 바로 폭발", early[0] and _boss.health.hp < hp)
+
+	# 3. 선딜에 끊기면 별빛 없음
+	await _setup(1200.0)
+	sr = _player.skill_up_a
+	_player.start_attack(sr)
+	await _frames(3)
+	_player.hurtbox.receive_hit(_boss.o.hitbox)
+	await _frames(sr.startup + 5)
+	_check("SR 선딜에 끊김 → 별빛 없음", _projectiles(&"SR").is_empty())
 
 
 func _projectiles(id: StringName) -> Array:

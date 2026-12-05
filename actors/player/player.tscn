@@ -15,6 +15,8 @@
 [ext_resource type="PackedScene" path="res://actors/player/abilities/ao/ao_projectile.tscn" id="a_ao_shot"]
 [ext_resource type="Script" path="res://actors/player/abilities/fl/fl_ability.gd" id="a_fl"]
 [ext_resource type="PackedScene" path="res://actors/player/abilities/fl/fl_projectile.tscn" id="a_fl_shot"]
+[ext_resource type="Script" path="res://actors/player/abilities/sr/sr_ability.gd" id="a_sr"]
+[ext_resource type="PackedScene" path="res://actors/player/abilities/sr/sr_star.tscn" id="a_sr_star"]
 
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(48, 150)
@@ -225,12 +227,13 @@ size = Vector2(70, 120)
 [sub_resource type="RectangleShape2D" id="bz_hitbox_shape"]
 size = Vector2(1280, 225)
 
-[node name="Player" type="CharacterBody2D" unique_id=80013499 node_paths=PackedStringArray("skill_up_b", "skill_neutral_b", "skill_down_b", "skill_neutral_a", "skill_down_a", "rit_attack", "arc_counter")]
+[node name="Player" type="CharacterBody2D" unique_id=80013499 node_paths=PackedStringArray("skill_up_b", "skill_neutral_b", "skill_down_b", "skill_up_a", "skill_neutral_a", "skill_down_a", "rit_attack", "arc_counter")]
 collision_layer = 0
 script = ExtResource("1_script")
 skill_up_b = NodePath("Combat/LX")
 skill_neutral_b = NodePath("Combat/SN")
 skill_down_b = NodePath("Combat/SK")
+skill_up_a = NodePath("Combat/SR")
 skill_neutral_a = NodePath("Combat/BZ")
 skill_down_a = NodePath("Combat/FL")
 rit_attack = NodePath("Combat/RIT")
@@ -550,3 +553,17 @@ script = ExtResource("c_hitbox")
 [node name="StartupVisual" type="Polygon2D" parent="Combat/FL"]
 color = Color(0.9, 0.98, 1, 0.95)
 polygon = PackedVector2Array(45, -125, 49, -109, 65, -105, 49, -101, 45, -85, 41, -101, 25, -105, 41, -109)
+
+[node name="SR" type="Node2D" parent="Combat"]
+script = ExtResource("a_sr")
+star = ExtResource("a_sr_star")
+
+[node name="Hitbox" type="Area2D" parent="Combat/SR"]
+position = Vector2(-30, -120)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("c_hitbox")
+
+[node name="StartupVisual" type="Polygon2D" parent="Combat/SR"]
+color = Color(1, 0.97, 0.8, 0.9)
+polygon = PackedVector2Array(30, -165, 34, -149, 50, -145, 34, -141, 30, -125, 26, -141, 10, -145, 26, -149)
