@@ -27,7 +27,8 @@ extends CharacterBody2D
 ##   ARC - start_arc() → 카운터 자세(State.ARC): arc_startup 뒤 arc_window 동안 P2 이하 공격을 받아냄(COUNTERED,
 ##         피해 없음) → 상대를 arc_stun 동안 묶고 arc_counter 시작. 못 받으면 arc_recovery 뒤 FREE.
 ##         FREE에서, 또는 공격 중 언제든 공격을 캔슬해서 쓸 수 있다 (ARC = 캔슬 겸 반격, 2026-12-05).
-##         상대 RIT 신호를 보고 캔슬 ARC하면 재카운터. 자원·쿨타임은 보류.
+##         RIT 대응 전용이 아닌 평범한 대치용 반격기다 — 상대 RIT 신호를 보고 쓰면 재카운터가 될 뿐.
+##         원거리(투사체) 공격을 받아내면 적 앞까지 순간이동한 뒤 같은 반격. 자원·쿨타임은 보류.
 ##   재카운터가 RIT의 첫 동작(피격된 척 / 불길)만 받아치는 것은 타이밍으로 성립한다 [임시]: RIT는 첫 동작 동안
 ##   무적이고, 첫 동작이 끝난 뒤 ARC를 누르면 arc_startup 때문에 RIT 타격 전에 자세가 서지 않는다.
 ##
@@ -161,7 +162,7 @@ func _physics_process(delta: float) -> void:
 		State.ATTACK:
 			if attack.tick():
 				if attack.frame == attack.teleport_frame:
-					_teleport_behind()
+					_teleport_to(true)
 				if is_on_floor():
 					velocity.x = facing * attack.advance_speed if attack.is_advancing() else 0.0
 			else:
@@ -481,6 +482,9 @@ func _counter_success(hitbox: HitboxComponent) -> void:
 		if foe.global_position.x != global_position.x:
 			set_facing(1 if foe.global_position.x > global_position.x else -1)
 	state = State.FREE
+	# 원거리(투사체 — Hitbox.source가 쏜 Actor) 공격을 받아내면 적 앞까지 순간이동한 뒤 같은 반격 (2026-12-05)
+	if foe and hitbox.source:
+		_teleport_to(false)
 	start_attack(arc_counter)
 	log_event("ARC 성공 ← %s %s: 받아냄 → 반격" % [hitbox.get_attacker().name, hitbox.get_parent().name])
 
@@ -500,19 +504,22 @@ func on_countered(stun: int) -> void:
 	log_event("ARC에 받아내짐 — %df 묶임" % stun)
 
 
-## 상대 뒤(상대 너머 teleport_distance)로 순간이동하고 상대를 본다. 벽에 막히면 벽 앞까지.
-func _teleport_behind() -> void:
+## 상대 뒤(behind, 상대 너머) 또는 앞(내 쪽)으로 teleport_distance만큼 떨어진 곳에 순간이동하고 상대를 본다.
+## 벽에 막히면 벽 앞까지.
+func _teleport_to(behind: bool) -> void:
 	var foe := _opponent()
 	if foe == null:
 		return
 	var side := signf(foe.global_position.x - global_position.x)
 	if side == 0.0:
 		side = facing
+	var offset := side * teleport_distance if behind else -side * teleport_distance
 	# 몸(BodyCollision)은 서로 통과하므로 상대를 지나 벽에서만 멈춘다.
-	move_and_collide(Vector2(foe.global_position.x + side * teleport_distance - global_position.x, 0.0))
-	set_facing(-int(side))
-	attack.orient(facing)
-	log_event("순간이동 → %s 뒤" % foe.name)
+	move_and_collide(Vector2(foe.global_position.x + offset - global_position.x, 0.0))
+	set_facing(-int(side) if behind else int(side))
+	if attack:
+		attack.orient(facing)
+	log_event("순간이동 → %s %s" % [foe.name, "뒤" if behind else "앞"])
 
 
 func _on_hit_landed(target: HurtboxComponent, result: HurtboxComponent.Result, hitbox: HitboxComponent) -> void:

@@ -331,3 +331,12 @@
 - 커밋: feat/combat-foundation
 - 판정:
 - 디렉터 메모:
+
+### #30 — 2026-12-05 — ARC: 대치용 반격기 명시 + 원거리 공격엔 적 앞 순간이동
+- 디렉터 지시: ARC는 RIT 대응기로만 설계된 게 아니라 평범한 대치 상황에서도 쓸 만한 반격기. 원거리 공격을 받아내면 적 앞까지 순간이동해서 기존 ARC 행동을 실행.
+- 무엇을 바꿨나: Fighter — ARC가 투사체(Hitbox.source가 있는 타격)를 받아내면 쏜 적 앞(teleport_distance)으로 순간이동 후 같은 반격. 순간이동 함수를 뒤/앞 공용으로(`_teleport_to`). combat_rules.md 3.2·glossary에 두 원칙.
+- 검증: counter_test OK ×2 (코드로 만든 임시 투사체 판정: 보스 앞으로 이동·보스 쪽을 봄·보스 묶임·반격 적중), arbitration_test·arena_test OK.
+- 주의: 아직 투사체가 게임에 없다 — 실제로 보려면 BZ 같은 원거리 기술이 생겨야 함. 투사체 자체를 없애는 처리는 투사체를 만들 때 함께.
+- 커밋: feat/combat-foundation
+- 판정:
+- 디렉터 메모:

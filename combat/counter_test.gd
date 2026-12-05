@@ -119,6 +119,30 @@ func _run() -> void:
 	await _frames(_boss.arc_startup + _boss.arc_window + _boss.arc_recovery + 2)
 	_check("ARC 헛침 → 빈틈 뒤 FREE", _boss.state == Fighter.State.FREE)
 
+	# 8-1. 원거리(투사체) 공격을 받아내면 적 앞까지 순간이동해 반격
+	await _setup()
+	_boss.position.x = 1000.0
+	_player.start_arc()
+	await _frames(_player.arc_startup + 1)
+	var shot := HitboxComponent.new()
+	var shot_shape := CollisionShape2D.new()
+	shot_shape.shape = RectangleShape2D.new()
+	shot.add_child(shot_shape)
+	shot.collision_layer = 0
+	shot.collision_mask = 2  # player_hurtbox
+	shot.source = _boss
+	shot.facing = -1
+	shot.position = _player.position + Vector2(0, -75)
+	_level.add_child(shot)
+	shot.active = true
+	boss_hp = _boss.health.hp
+	await _until(func() -> bool: return _player.attack == _player.arc_counter)
+	shot.active = false
+	_check("투사체 ARC → 보스 앞으로 순간이동 (%.0f, 보스 %.0f)" % [_player.position.x, _boss.position.x], absf(_boss.position.x - _player.teleport_distance - _player.position.x) < 5.0 and _player.facing == 1)
+	_check("투사체 ARC → 보스 묶임", _boss.state == Fighter.State.HITSTUN)
+	await _until(func() -> bool: return _boss.health.hp < boss_hp)
+	_check("투사체 ARC → 반격 적중", _boss.health.hp < boss_hp)
+
 	# 9. 보스 RIT: 플라인 공격 끊기 → 지면 강타 → 순간이동 → 어퍼컷. 뒤를 눌러도 가드 불가
 	await _setup()
 	_set_chance(_boss, 1.0)
