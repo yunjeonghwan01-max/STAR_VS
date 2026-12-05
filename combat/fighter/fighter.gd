@@ -473,7 +473,7 @@ func interrupt_by_rit() -> void:
 func start_arc() -> bool:
 	if arc_counter == null:
 		return false
-	if state == State.ATTACK:
+	if state == State.ATTACK and attack.cancelable:
 		var foe := _opponent()
 		log_event("%s 캔슬 → ARC%s" % [attack.name, " (재카운터: 상대 RIT 신호)" if foe and foe.rit_signal > 0 else ""])
 		attack.stop()

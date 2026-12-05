@@ -366,3 +366,13 @@
 - 커밋: feat/combat-foundation
 - 판정:
 - 디렉터 메모:
+
+### #33 — 2026-12-05 — ARC 반격 뒤 시전자도 행동 불가 (콤보 연결 차단)
+- 디렉터 제보: ARC 이후 시전자가 콤보로 이어갈 수 있게 됐다 (#31의 "맞힌 공격은 캔슬" 규칙 때문). ARC 이후엔 시전자도 다른 행동을 못 하게.
+- 무엇을 바꿨나: `Attack.cancelable` — false면 맞혀도 다른 기술로도, ARC로도 끊을 수 없다. 두 캐릭터의 ARC·ARCFinish를 tuning 파일에서 `cancelable=false`. 마무리 후딜을 상대 경직보다 길게(플라인 24 → 40f, 보스 30 → 45f) — 반격이 끝난 뒤 달려가 추격하는 것도 막음.
+- 해볼 것: 보스 O를 ARC(C)로 받아낸 뒤 반격 중에 Z·S·C를 눌러도 아무것도 안 나감. 보스가 일어날 때까지 플라인도 못 움직임.
+- 검증: counter_test OK (반격 연타·마무리 모두 스킬·ARC 캔슬 거절, 시전자가 상대보다 먼저 FREE가 되지 않음), combo·arbitration·arena·reciprocal 테스트 OK.
+- 주의: 씬 파일은 건드리지 않음(값은 tuning 파일). ARC를 헛쳤을 때(받아낸 게 없을 때)의 빈틈은 그대로.
+- 커밋: feat/combat-foundation
+- 판정:
+- 디렉터 메모:

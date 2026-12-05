@@ -51,6 +51,8 @@ enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 ## 선딜 중 이 프레임부터, 판정 범위에 맞을 수 있는 적이 들어오면 남은 선딜을 건너뛰고 바로 판정을 낸다
 ## (LX: 도약 끝에서 베되, 도약 중 적을 만나면 미리 벰). 0이면 안 함.
 @export var strike_on_contact_from: int = 0
+## false면 맞혀도 다른 기술(ARC 캔슬 포함)로 끊을 수 없다 — 끝까지 나간다 (ARC 반격: 반격 뒤 추격 콤보 금지).
+@export var cancelable: bool = true
 
 var phase: Phase = Phase.NONE
 ## start() 후 지난 프레임 (첫 tick이 1).
@@ -147,7 +149,7 @@ func current_armor() -> int:
 
 ## 맞힌 뒤라서 다음 기술로 캔슬할 수 있는가 (판정이 나온 뒤부터).
 func can_cancel() -> bool:
-	return landed and phase != Phase.STARTUP and phase != Phase.NONE
+	return cancelable and landed and phase != Phase.STARTUP and phase != Phase.NONE
 
 
 func is_invincible() -> bool:

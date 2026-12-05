@@ -143,6 +143,22 @@ func _run() -> void:
 	await _until(func() -> bool: return _boss.health.hp < boss_hp)
 	_check("투사체 ARC → 반격 적중", _boss.health.hp < boss_hp)
 
+	# 8-2. ARC 반격 중엔 시전자도 다른 행동 불가 (캔슬·ARC 캔슬 금지), 끝나도 상대보다 먼저 못 움직임
+	await _setup()
+	_player.start_arc()
+	await _frames(_player.arc_startup + 1)
+	_boss.start_attack(_o)
+	await _until(func() -> bool: return _player.attack and _player.attack.landed)
+	await _until(func() -> bool: return _player.hitstop == 0)
+	var lx: Attack = _player.skill_up_b
+	_check("ARC 반격을 맞힌 뒤에도 스킬로 캔슬 불가", not _player.start_attack(lx) and _player.attack != lx)
+	_check("ARC 반격 중 ARC 캔슬 불가", not _player.start_arc() and _player.state == Fighter.State.ATTACK)
+	var finish: Attack = _player.arc_counter.follow_up
+	await _until(func() -> bool: return _player.attack == finish and finish.landed, 120)
+	_check("ARC 마무리도 캔슬 불가", not _player.start_attack(lx))
+	await _until(func() -> bool: return _player.state == Fighter.State.FREE or _boss.state == Fighter.State.FREE, 180)
+	_check("ARC 뒤 시전자가 상대보다 먼저 못 움직임 (플라인 %s / 보스 %s)" % [Fighter.State.keys()[_player.state], Fighter.State.keys()[_boss.state]], _player.state != Fighter.State.FREE or _boss.state == Fighter.State.FREE)
+
 	# 9. 보스 RIT: 플라인 공격 끊기 → 지면 강타 → 순간이동 → 어퍼컷. 뒤를 눌러도 가드 불가
 	await _setup()
 	_set_chance(_boss, 1.0)
