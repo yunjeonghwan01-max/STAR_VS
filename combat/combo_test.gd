@@ -85,6 +85,30 @@ func _run() -> void:
 	await _until(func() -> bool: return _player.state == Fighter.State.FREE)
 	_check("쿨타임 중 SN·SK 재사용 거절", not _player.start_attack(sn) and not _player.start_attack(sk) and sn.cooldown_left > 0)
 
+	# 3-1. LX: 앞에 적이 없으면 도약 끝에서야 벰 / 도약 중 적을 만나면 그 순간 미리 벰
+	await _setup(1500.0)
+	lx = _player.skill_up_b
+	var first_active := -1
+	var start := _player.position.x
+	_player.start_attack(lx)
+	while _player.attack == lx:
+		if lx.hitbox.active and first_active < 0:
+			first_active = lx.frame
+		await _frames(1)
+	_check("LX: 적 없음 → 도약 끝(%d프레임)에서 벰 (%d), 앞으로 %.0f 이동" % [lx.startup + 1, first_active, _player.position.x - start], first_active == lx.startup + 1 and _player.position.x - start > 200.0)
+	await _setup(600.0)
+	lx = _player.skill_up_b
+	hp = _boss.health.hp
+	first_active = -1
+	_player.start_attack(lx)
+	for tick in range(1, lx.startup + 2):  # 건너뛰면 frame 번호는 판정 첫 프레임으로 바뀌므로 틱 수를 센다
+		await _frames(1)
+		if lx.hitbox.active:
+			first_active = tick
+			break
+	await _until(func() -> bool: return lx.landed, 20)
+	_check("LX: 도약 중 적을 만나면 미리 벰 (%d틱째 < %d) → 적중" % [first_active, lx.startup + 1], first_active > 0 and first_active <= lx.startup and _boss.health.hp < hp)
+
 	# 5. 헛친 스킬은 캔슬 불가, SK는 범위 밖이면 안 나감(쿨타임도 안 씀)
 	await _setup(1000.0)
 	sn = _player.skill_neutral_b

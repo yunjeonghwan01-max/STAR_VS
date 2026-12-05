@@ -48,6 +48,9 @@ enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 @export var launch_velocity: Vector2 = Vector2.ZERO
 ## teleport_frame이 있을 때: 이 거리(px, 중심 사이) 안에 적이 없으면 시작하지 않는다. 0이면 거리 무관.
 @export var teleport_range: float = 0.0
+## 선딜 중 이 프레임부터, 판정 범위에 맞을 수 있는 적이 들어오면 남은 선딜을 건너뛰고 바로 판정을 낸다
+## (LX: 도약 끝에서 베되, 도약 중 적을 만나면 미리 벰). 0이면 안 함.
+@export var strike_on_contact_from: int = 0
 
 var phase: Phase = Phase.NONE
 ## start() 후 지난 프레임 (첫 tick이 1).
@@ -92,6 +95,8 @@ func orient(facing: int) -> void:
 
 ## 한 프레임 진행. 끝났으면 false.
 func tick() -> bool:
+	if strike_on_contact_from > 0 and frame >= strike_on_contact_from - 1 and frame < startup and _enemy_in_reach():
+		frame = startup  # 이번 틱이 판정 첫 프레임
 	frame += 1
 	if frame <= startup:
 		phase = Phase.STARTUP
@@ -108,6 +113,15 @@ func tick() -> bool:
 	if visual:
 		visual.visible = phase == Phase.ACTIVE
 	return true
+
+
+## 꺼져 있어도 판정 범위에 맞을 수 있는 상대 Hurtbox가 겹쳐 있는가.
+func _enemy_in_reach() -> bool:
+	for area in hitbox.get_overlapping_areas():
+		var hurtbox := area as HurtboxComponent
+		if hurtbox and hurtbox.can_be_hit():
+			return true
+	return false
 
 
 ## 중단 (피격 등). 판정은 그 즉시 꺼진다.
