@@ -31,6 +31,8 @@ const INACTIVE_COLOR := Color(1.0, 0.4, 0.3, 0.12)
 @export var guard_posture_damage: float = 0.0
 ## 가드했을 때 못 움직이는 시간 (프레임, 가드 경직).
 @export var guardstun: int = 0
+## true면 맞은 쪽은 경직 동안 그 자리에 고정된다 — 공중이어도 떨어지지 않고 넉백도 없다 (BZ 구속, FL 고정).
+@export var pin: bool = false
 
 ## 켜져 있는 동안만 판정한다. monitoring과 달리 피격 콜백 안에서 꺼도 그 즉시 꺼진다.
 var active := false:

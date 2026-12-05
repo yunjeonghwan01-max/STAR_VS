@@ -14,6 +14,9 @@ extends Node2D
 ## 스킬 (STEP 3): cooldown(시작할 때부터 셈), chain_next(평타 연타의 다음 타), launch_velocity(시작 순간 내 몸의 속도),
 ## teleport_range(이 거리 안에 적이 없으면 시작 안 함). landed = 이번 공격이 적중·가드됐는가 — 맞힌 공격만
 ## 다음 기술로 캔슬된다 (Fighter.start_attack, 2026-12-05 디렉터).
+##
+## 투사체·광선 기술 (STEP 3 A 스타일): 하위 스크립트가 _on_strike()(판정 첫 프레임)에서 Projectile을 쏜다.
+## 선딜 동안만 보이는 StartupVisual(있으면)로 모으기·법진 같은 준비 동작을 보여준다.
 
 enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 
@@ -63,12 +66,15 @@ var landed: bool = false
 
 @onready var hitbox: HitboxComponent = $Hitbox
 @onready var visual: Node2D = get_node_or_null(^"Visual")
+@onready var startup_visual: Node2D = get_node_or_null(^"StartupVisual")
 @onready var _hitbox_x: float = hitbox.position.x
 
 
 func _ready() -> void:
 	if visual:
 		visual.visible = false
+	if startup_visual:
+		startup_visual.visible = false
 	hitbox.hit_landed.connect(_on_hit_landed)
 
 
@@ -93,6 +99,8 @@ func orient(facing: int) -> void:
 	hitbox.position.x = _hitbox_x * facing
 	if visual:
 		visual.scale.x = facing
+	if startup_visual:
+		startup_visual.scale.x = facing
 
 
 ## 한 프레임 진행. 끝났으면 false.
@@ -114,7 +122,16 @@ func tick() -> bool:
 		hitbox.reset_hits()
 	if visual:
 		visual.visible = phase == Phase.ACTIVE
+	if startup_visual:
+		startup_visual.visible = phase == Phase.STARTUP
+	if phase == Phase.ACTIVE and frame == startup + 1:
+		_on_strike()
 	return true
+
+
+## 판정 첫 프레임에 한 번. 투사체를 쏘는 기술(하위 스크립트)이 덮어쓴다.
+func _on_strike() -> void:
+	pass
 
 
 ## 꺼져 있어도 판정 범위에 맞을 수 있는 상대 Hurtbox가 겹쳐 있는가.
@@ -132,6 +149,8 @@ func stop() -> void:
 	hitbox.active = false
 	if visual:
 		visual.visible = false
+	if startup_visual:
+		startup_visual.visible = false
 
 
 func total_frames() -> int:

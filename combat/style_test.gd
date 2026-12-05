@@ -1,0 +1,188 @@
+extends SceneTree
+
+## STEP 3 스타일 전환 자가검사: BA(뒷걸음 + 밀치기) / AB(무적 전진 돌진), 전환으로 자원·제한이 초기화되지 않음,
+## STYLE + 공격 동시 입력(전환 먼저, 공격은 바뀐 스타일), 전환 전에 눌린 공격은 다른 기술로 바뀌어 나가지 않음,
+## 전환 중 피격, AO 거리 비례 피해, A에서 쏜 AO가 AB 후 B 기술 중에 맞아도 AO로 판정됨, HUD 스타일 표시.
+## RIT·보스 자동 반응은 끈다 (무작위 제거).
+## 실행: godot --path . --headless -s res://combat/style_test.gd
+
+var _player: Fighter
+var _boss: Fighter
+var _level: Node2D
+var _ok := true
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	# 1. BA: B → A. 스타일은 전환이 시작되는 순간 A, 뒤로 물러나며 앞의 보스를 밀어냄 (피해 없음)
+	await _setup(470.0, 1)
+	var hp: int = _boss.health.hp
+	var px := _player.position.x
+	var bx := _boss.position.x
+	await _tap("player_style")
+	_check("STYLE(B) → BA, 스타일 A", _player.attack == _player.style_ba and _player.style == 0)
+	await _until(func() -> bool: return _player.state == Fighter.State.FREE)
+	await _frames(10)
+	_check("BA: 뒤로 물러남 (%.0f → %.0f)" % [px, _player.position.x], _player.position.x < px - 60.0)
+	_check("BA: 보스를 밀어냄 (%.0f → %.0f), 피해 없음" % [bx, _boss.position.x], _boss.position.x > bx + 40.0 and _boss.health.hp == hp)
+	_check("HUD에 스타일 A", "스타일 A" in _player.debug_text())
+
+	# 2. AB: A → B. 돌진 중 무적 (맞아도 거부), 앞으로 돌진, 스타일 B
+	await _setup(900.0, 0)
+	px = _player.position.x
+	await _tap("player_style")
+	_check("STYLE(A) → AB, 스타일 B", _player.attack == _player.style_ab and _player.style == 1)
+	await _frames(1)
+	var result := _player.hurtbox.receive_hit(_boss.o.hitbox)
+	_check("AB 돌진 중 무적 (%s)" % HurtboxComponent.Result.keys()[result], result == HurtboxComponent.Result.REJECTED and _player.attack == _player.style_ab)
+	await _until(func() -> bool: return _player.state == Fighter.State.FREE)
+	_check("AB: 앞으로 돌진 (%.0f → %.0f)" % [px, _player.position.x], _player.position.x > px + 150.0)
+	_check("HUD에 스타일 B", "스타일 B" in _player.debug_text())
+
+	# 3. 전환으로 HP·자세·공중 대시·쿨타임·RIT 잠김이 초기화되지 않음 (공중에서 전환)
+	await _setup(1100.0, 0)
+	_player.health.hp = 70
+	_player.posture.add(40.0)
+	_player.position.y = 150.0
+	await _frames(2)
+	_player.air_dashes_left = 0
+	var sn: Attack = _player.skill_neutral_b
+	sn.cooldown_left = 100
+	_player._rit_lockout = 300
+	await _tap("player_style")
+	await _until(func() -> bool: return _player.state == Fighter.State.FREE)
+	_check("전환해도 HP 그대로 (%d)" % _player.health.hp, _player.health.hp == 70)
+	_check("전환해도 자세 게이지 그대로 (%.0f)" % _player.posture.posture, _player.posture.posture >= 39.0)
+	_check("공중 전환해도 공중 대시가 돌아오지 않음 (공중 %s, 남은 %d)" % [not _player.is_on_floor(), _player.air_dashes_left], not _player.is_on_floor() and _player.air_dashes_left == 0)
+	_check("전환해도 쿨타임은 이어서 줄기만 함 (%d)" % sn.cooldown_left, sn.cooldown_left > 0 and sn.cooldown_left < 100)
+	_check("전환해도 RIT 잠김 유지 (%d)" % _player._rit_lockout, _player._rit_lockout > 0)
+
+	# 4. STYLE + O 같은 틱(B): 전환이 먼저, O는 바뀐 스타일(A)의 AO로 — BO는 나가지 않음
+	await _setup(1100.0, 1)
+	var started := []
+	Input.action_press("player_style")
+	Input.action_press("player_attack")
+	await _frames(2)
+	Input.action_release("player_style")
+	Input.action_release("player_attack")
+	for i in 60:
+		if _player.attack and (started.is_empty() or started.back() != _player.attack.name):
+			started.append(String(_player.attack.name))
+		await _frames(1)
+	_check("STYLE + O 동시: BA → AO 순서 (%s)" % [started], started == ["BA", "AO"])
+
+	# 5. 전환 전에 눌러 둔 공격은 버림: 헛친 BO 끝 무렵 O(B) → STYLE → BO가 끝나면 BA만, BO·AO는 나가지 않음
+	await _setup(1100.0, 1)
+	var bo: Attack = _player.bo
+	_player.start_attack(bo)
+	await _until(func() -> bool: return bo.frame >= bo.total_frames() - 5)
+	await _tap("player_attack")
+	await _tap("player_style")
+	started = []
+	for i in 120:
+		if _player.attack and (started.is_empty() or started.back() != _player.attack.name):
+			started.append(String(_player.attack.name))
+		await _frames(1)
+	_check("전환 전에 눌린 O는 버려짐 (%s)" % [started], started == ["BO", "BA"] and _player.style == 0)
+
+	# 6. 전환 중 피격: BA가 끊겨도 스타일은 A 그대로 [임시], 밀치기 판정도 꺼짐
+	await _setup(1100.0, 1)
+	await _tap("player_style")
+	result = _player.hurtbox.receive_hit(_boss.o.hitbox)
+	_check("BA 중 피격 → 경직, 전환 동작 끊김, 스타일 A 유지", result == HurtboxComponent.Result.HIT and _player.state == Fighter.State.HITSTUN and _player.attack == null and _player.style == 0 and not _player.style_ba.hitbox.active)
+
+	# 7. AO: 멀리서 맞힐수록 셈 (가까이 200px / 멀리 700px)
+	var near := await _ao_damage(600.0)
+	var far := await _ao_damage(1100.0)
+	_check("AO 거리 비례: 가까이 -%d < 멀리 -%d" % [near, far], near > 0 and far > near)
+
+	# 8. A에서 쏜 AO가 AB 뒤 B 기술(SN) 중에 맞아도: 쏜 사람 = 플라인, 기술 = AO, AO의 피해 규칙
+	await _setup(1700.0, 0)
+	var hits := []
+	_boss.hurtbox.hit_received.connect(func(hitbox: HitboxComponent, _r: HurtboxComponent.Result) -> void:
+		var shot := hitbox.get_parent() as Projectile  # 탄은 맞히면 사라지므로 그 순간에 기록한다
+		hits.append([String(shot.skill_id) if shot else "?", String(_player.attack.name) if _player.attack else "-", _player.style, hitbox.damage, hitbox.get_attacker()]))
+	await _tap("player_attack")
+	await _until(func() -> bool: return _player.state == Fighter.State.FREE)
+	await _tap("player_style")
+	await _until(func() -> bool: return _player.state == Fighter.State.FREE)
+	sn = _player.skill_neutral_b
+	_player.start_attack(sn)
+	await _until(func() -> bool: return not hits.is_empty(), 60)
+	if hits.is_empty():
+		_check("AO가 보스에 닿음", false)
+	else:
+		var ao: Attack = _player.ao
+		_check("B 기술(%s, 스타일 %s) 중 맞은 것은 AO 탄: 기술 %s, 쏜 사람 %s, 피해 %d > 기본 %d" % [hits[0][1], "AB"[hits[0][2]], hits[0][0], hits[0][4].name, hits[0][3], ao.hitbox.damage],
+			hits[0][0] == "AO" and hits[0][4] == _player and hits[0][1] in ["SN", "SNFinish"] and hits[0][2] == 1 and hits[0][3] > ao.hitbox.damage)
+		_check("AO 적중이 SN을 '맞힌 공격'으로 만들지 않음 (캔슬 안 열림)", not sn.landed)
+
+	_level.queue_free()
+	print("[StyleTest] OK" if _ok else "[StyleTest] FAIL")
+	quit(0 if _ok else 1)
+
+
+## A 스타일에서 AO 한 발로 보스가 받은 피해.
+func _ao_damage(boss_x: float) -> int:
+	await _setup(boss_x, 0)
+	var hp: int = _boss.health.hp
+	await _tap("player_attack")
+	await _until(func() -> bool: return _boss.health.hp < hp, 90)
+	return hp - _boss.health.hp
+
+
+func _setup(boss_x: float, style: int) -> void:
+	if _level:
+		_level.queue_free()
+		await _frames(2)
+	_level = Node2D.new()
+	var floor_body := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(4000, 40)
+	shape.shape = rect
+	floor_body.position = Vector2(0, 660)
+	floor_body.add_child(shape)
+	_level.add_child(floor_body)
+	_player = load("res://actors/player/player.tscn").instantiate()
+	_boss = load("res://actors/enemies/boss/boss.tscn").instantiate()
+	_level.add_child(_player)
+	_level.add_child(_boss)
+	root.add_child(_level)
+	_player.rit_attack = null
+	_boss.rit_attack = null
+	_boss.test_behavior.recounter_chance = 0.0
+	_player.style = style
+	_player.position = Vector2(400, 638)
+	_boss.position = Vector2(boss_x, 638)
+	_player.set_facing(1)
+	_boss.set_facing(-1)
+	await _frames(4)
+
+
+func _tap(action: StringName) -> void:
+	Input.action_press(action)
+	await _frames(2)
+	Input.action_release(action)
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await physics_frame
+
+
+func _until(condition: Callable, limit := 180) -> void:
+	for i in limit:
+		if condition.call():
+			return
+		await physics_frame
+	_check("시간 초과 대기", false)
+
+
+func _check(label: String, condition: bool) -> void:
+	if not condition:
+		_ok = false
+		print("[StyleTest] 실패: %s" % label)

@@ -18,12 +18,18 @@ extends Fighter
 @export var stick_run_hysteresis: float = 0.05
 ## 공격 입력을 이 프레임 동안 기억했다가, 행동할 수 있게 되면 실행한다 (히트스톱 동안은 줄지 않는다).
 @export var input_buffer_frames: int = 6
-## 스타일. 0 = A(원거리 빛), 1 = B(근거리 검). STYLE 키 전환은 묶음 2 — 지금은 B로 시작 [임시].
+## 스타일. 0 = A(원거리 빛), 1 = B(근거리 검). STYLE 키: A → AB(무적 전진 돌진) / B → BA(후퇴 + 밀치기).
+## 스타일은 전환 동작이 시작되는 순간 바뀐다 [임시] — 전환이 끊겨도 되돌아가지 않는다.
 @export_range(0, 1) var style: int = 1
 ## 방향 커맨드 기술 (plyin.md "방향 커맨드"). 비어 있으면 그 커맨드는 아무것도 안 함.
 @export var skill_up_b: Attack
 @export var skill_neutral_b: Attack
 @export var skill_down_b: Attack
+@export var skill_up_a: Attack
+@export var skill_neutral_a: Attack
+@export var skill_down_a: Attack
+## A 궁극기 (SG). B 궁극기(NV)는 아직 없다.
+@export var ult_a: Attack
 
 const STICK_ACTIONS := [&"player_move_left", &"player_move_right", &"player_command_up", &"player_command_down"]
 
@@ -35,12 +41,18 @@ var _stick_x := 0.0
 var _stick_running := false
 var _run_by_stick := false
 var _attack_buffer := 0
-## 버퍼에 든 기술: &"O"(실행할 때 연타 다음 타를 고름) 또는 누른 순간 방향으로 정한 스킬 Attack.
+## 버퍼에 든 기술: &"O"(B: 실행할 때 연타 다음 타를 고름) 또는 누른 순간 스타일·방향으로 정한 Attack.
 var _buffered: Variant = null
+## 버퍼의 기술을 해석한 스타일. 실행할 때 스타일이 다르면 버린다.
+var _buffered_style := 1
+var _style_buffer := 0
 var _counter_buffer := 0
 var _counter_state: State = State.FREE
 
 @onready var bo: Attack = $Combat/BO
+@onready var ao: Attack = $Combat/AO
+@onready var style_ab: Attack = $Combat/AB
+@onready var style_ba: Attack = $Combat/BA
 
 
 func _enter_tree() -> void:
@@ -62,13 +74,25 @@ func _input(event: InputEvent) -> void:
 
 func _pre_tick() -> void:
 	# 버퍼는 공격·경직·히트스톱 중에도 받아둔다 (끝나는 순간 바로 나가도록).
+	# STYLE을 먼저 받는다: 같은 틱의 공격은 바뀔 스타일로 해석한다 (plyin.md "해석 규칙").
+	if Input.is_action_just_pressed(&"player_style"):
+		_style_buffer = input_buffer_frames
+	elif _style_buffer > 0 and hitstop == 0:
+		_style_buffer -= 1
+	var target := _target_style()
+	var pressed := true
 	if Input.is_action_just_pressed(&"player_skill"):
 		_buffered = _skill_for_direction()
-		_attack_buffer = input_buffer_frames if _buffered else 0
+	elif Input.is_action_just_pressed(&"player_ult"):
+		_buffered = ult_a if target == 0 else null
 	elif Input.is_action_just_pressed(&"player_attack"):
-		_buffered = &"O"
-		_attack_buffer = input_buffer_frames
-	elif _attack_buffer > 0 and hitstop == 0:
+		_buffered = ao if target == 0 else &"O"
+	else:
+		pressed = false
+	if pressed:
+		_buffered_style = target
+		_attack_buffer = input_buffer_frames if _buffered != null else 0
+	elif _attack_buffer > 0 and hitstop == 0 and not is_changing_style():
 		_attack_buffer -= 1
 	# 대시 중 공격, 맞힌 공격 → 다음 기술 캔슬 (FREE의 공격은 _control에서)
 	if (state == State.DASH or state == State.ATTACK) and hitstop == 0:
@@ -76,10 +100,22 @@ func _pre_tick() -> void:
 	_handle_counter()
 
 
-## 버퍼의 기술을 시작해 본다. O는 지금 맞힌 공격의 연타 다음 타, 공격 중이 아니면 BO 첫 타.
-## 공격 중의 O는 연타 다음 타로만 이어진다 (BO4 → BO1 무한 반복 방지). 시작했으면 버퍼를 비운다.
+## 버퍼의 행동을 시작해 본다. STYLE이 먼저다 — 같이 누른 공격은 전환이 끝난 뒤에 나간다 (전환 중엔 공격 버퍼가 줄지 않는다).
+## 다른 스타일일 때 해석된 공격은 버린다 (전환 때문에 다른 기술로 바뀌어 나가지 않게).
+## 스타일 전환도 다른 기술처럼 FREE·대시 중, 또는 맞힌 공격의 캔슬로만 시작된다 (새 캔슬 없음).
+## O(B)는 지금 맞힌 공격의 연타 다음 타, 공격 중이 아니면 BO 첫 타. 공격 중의 O는 연타 다음 타로만 이어진다
+## (BO4 → BO1 무한 반복 방지). 시작했으면 버퍼를 비운다.
 func _try_buffered() -> void:
+	if _style_buffer > 0:
+		if start_attack(style_ab if style == 0 else style_ba):
+			style = 1 - style
+			_style_buffer = 0
+			log_event("스타일 → %s" % style_name())
+		return
 	if _attack_buffer <= 0:
+		return
+	if _buffered_style != style:
+		_attack_buffer = 0
 		return
 	var next: Attack = _buffered if _buffered is Attack else null
 	if _buffered is StringName:
@@ -88,16 +124,28 @@ func _try_buffered() -> void:
 		_attack_buffer = 0
 
 
-## SKILL을 누른 순간의 방향 커맨드: 수직 입력이 우선(대각 위 = 위), ↑↓ 동시는 중립.
+## SKILL을 누른 순간의 방향 커맨드: 수직 입력이 우선(대각 위 = 위), ↑↓ 동시는 중립. 스타일은 바뀔 스타일 기준.
 func _skill_for_direction() -> Attack:
 	var vertical := int(Input.is_action_pressed(&"player_command_down")) - int(Input.is_action_pressed(&"player_command_up"))
-	if style != 1:
-		return null  # shortcut: A 스타일 스킬은 묶음 2에서 — 그때 같은 표로 채운다
+	var a := _target_style() == 0
 	if vertical < 0:
-		return skill_up_b
+		return skill_up_a if a else skill_up_b
 	if vertical > 0:
-		return skill_down_b
-	return skill_neutral_b
+		return skill_down_a if a else skill_down_b
+	return skill_neutral_a if a else skill_neutral_b
+
+
+## 지금 눌린 공격을 해석할 스타일: STYLE이 버퍼에 있으면 바뀔 스타일.
+func _target_style() -> int:
+	return 1 - style if _style_buffer > 0 else style
+
+
+func is_changing_style() -> bool:
+	return state == State.ATTACK and (attack == style_ab or attack == style_ba)
+
+
+func style_name() -> String:
+	return "A" if style == 0 else "B"
 
 
 ## COUNTER 키 하나: HITSTUN → RIT, FREE → ARC, 공격 중 → 공격을 캔슬하고 ARC, 그 외 불가.
@@ -174,6 +222,13 @@ func _update_running(direction: float, delta: float) -> void:
 
 func is_running() -> bool:
 	return _running
+
+
+func debug_text() -> String:
+	var text := super()
+	var extra := "  스타일 %s%s" % [style_name(), " (전환 대기)" if _style_buffer > 0 else ""]
+	var line_end := text.find("\n")
+	return text + extra if line_end < 0 else text.insert(line_end, extra)
 
 
 func _on_joy_connection_changed(_device: int, connected: bool) -> void:
