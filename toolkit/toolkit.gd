@@ -11,6 +11,7 @@ extends CanvasLayer
 ##   F7       보스에게 공격 1회 요청 (다음 물리 틱에 FREE일 때만 — 프레임 진행 모드면 F5로 진행)
 ##   F9       보스 O 슈퍼아머 순환 (없음 → P1 → P2 → P3)
 ##   8        두 Fighter의 궁극기 자원(ULT)을 가득 채움 (SG 시험용)
+##   7        템포 프리셋 순환 (파일값 → 묵직 → 아주 묵직) — 두 Fighter 모두, 재시작하면 파일값
 ##   0 / 패드 왼쪽 스틱 누르기   역할 바꾸기: 내가 보스를 조작하고 플라인은 AI (다시 누르면 원래대로, 재시작해도 유지)
 ##   5        재시작 / 패드 Minus 길게 누르기(restart_hold_time초)
 ##   Esc / 6 / 패드 Plus   일시정지
@@ -19,11 +20,16 @@ extends CanvasLayer
 @export var restart_hold_time: float = 1.0
 ## 슬로모션 배속.
 @export var slow_motion_scale: float = 0.25
+## 템포 프리셋: 이름과 (경직, 히트스톱, 기술 속도, 에어본 슬로모션) 배율 — Fighter.get_tempo() 순서. 0번 = 각 tuning 파일 값.
+@export var tempo_preset_names: Array[String] = ["묵직", "아주 묵직"]
+@export var tempo_presets: Array[Vector4] = [Vector4(1.3, 1.6, 1.15, 0.8), Vector4(1.5, 2.0, 1.3, 0.65)]
 
 var _frame_advance := false
 var _step_pending := false
 var _restart_hold_start := -1
 var _restart_fired := false
+var _tempo_index := 0
+var _tempo_saved := {}  # Fighter → 파일값 (처음 바꿀 때 저장)
 
 @onready var debug_hud: Control = $DebugHud
 
@@ -63,12 +69,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().call_group(&"test_behavior", &"cycle_armor")
 	elif event.is_action_pressed("tool_fill_ult"):
 		get_tree().call_group(&"fighters", &"fill_ult")
+	elif event.is_action_pressed("tool_tempo_preset"):
+		cycle_tempo()
 	elif event.is_action_pressed("tool_swap_control"):
 		PlayableFighter.toggle_swap(get_tree())
 	elif event.is_action_pressed("tool_restart"):
 		get_tree().reload_current_scene()
 	elif event.is_action_pressed("tool_pause") and not _frame_advance:
 		get_tree().paused = not get_tree().paused
+
+
+func cycle_tempo() -> void:
+	_tempo_index = (_tempo_index + 1) % (tempo_presets.size() + 1)
+	for fighter: Fighter in get_tree().get_nodes_in_group(&"fighters"):
+		if not _tempo_saved.has(fighter):
+			_tempo_saved[fighter] = fighter.get_tempo()
+		fighter.set_tempo(_tempo_saved[fighter] if _tempo_index == 0 else tempo_presets[_tempo_index - 1])
+
+
+## HUD용. 파일값이면 빈 문자열.
+func tempo_label() -> String:
+	return "" if _tempo_index == 0 else tempo_preset_names[_tempo_index - 1]
 
 
 func _process(_delta: float) -> void:

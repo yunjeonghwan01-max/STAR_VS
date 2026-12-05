@@ -66,6 +66,15 @@ const BURN_TINT := Color(2.0, 0.9, 0.4)
 const ARC_DEFENSE_PRIORITY := 2
 
 @export var gravity: float = 2000.0
+## 템포 배율 (2026-12-05, 1.0 = 각 기술 수치 그대로). 툴킷 7키로 프리셋 비교.
+##   hitstun_scale·hitstop_scale: 내가 맞힌 상대의 경직 / 히트스톱(양쪽 멈춤) 배율 — 때린 쪽 값. 가드 경직은 그대로.
+##   attack_tempo: 내 기술의 선딜·판정·후딜(캔슬 창 포함)을 한꺼번에 늘림 (1.2 = 20% 느리게, 1.0 이상). 이동·대시·ARC는 그대로.
+##   juggle_speed_scale: 내가 맞아 공중에 뜬 경직의 슬로모션 배율 — 궤적 모양·거리는 그대로, 0.7이면 70% 속도로 천천히 (뜨는 넉백 ×s, 경직 중 중력 ×s²). 맞는 쪽 값.
+@export var hitstun_scale: float = 1.0
+@export var hitstop_scale: float = 1.0
+@export var attack_tempo: float = 1.0
+@export var juggle_speed_scale: float = 1.0
+var _attack_clock := 0.0
 ## 피격 넉백이 땅에서 줄어드는 정도 (px/s²). 클수록 덜 밀려남.
 @export var knockback_friction: float = 1200.0
 ## 대시 속도 (px/s).
@@ -208,12 +217,17 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		air_dashes_left = air_dashes
 	elif state != State.DASH:
-		velocity.y += gravity * delta
+		velocity.y += gravity * delta * (juggle_speed_scale * juggle_speed_scale if state == State.HITSTUN else 1.0)
 	match state:
 		State.FREE:
 			_control(delta)
 		State.ATTACK:
-			if attack.tick():
+			# attack_tempo: 기술 한 프레임을 틱 tempo번에 한 번 진행. 쉬는 틱엔 기술 쪽 처리를 통째로 건너뜀 (속도는 이전 틱 그대로)
+			_attack_clock += 1.0 / attack_tempo
+			if _attack_clock < 1.0:
+				pass
+			elif attack.tick():
+				_attack_clock -= 1.0
 				if attack.frame == attack.teleport_frame:
 					_teleport_to(true)
 				if attack.self_damage > 0 and attack.frame == attack.startup + 1 and health.hp > 1:
@@ -360,6 +374,7 @@ func start_attack(next: Attack) -> bool:
 		return false
 	attack = next
 	state = State.ATTACK
+	_attack_clock = 0.0
 	attack.start(facing)
 	attack.cooldown_left = roundi(attack.cooldown * cooldown_scale)
 	ult -= attack.ult_cost
@@ -426,14 +441,14 @@ func can_guard_from(attacker_x: float) -> bool:
 
 func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) -> void:
 	var attacker: String = hitbox.get_attacker().name
+	var by := hitbox.get_attacker() as Fighter
 	var guarded := result == HurtboxComponent.Result.GUARDED
-	hitstop = maxi(hitstop, hitbox.hitstop)
+	hitstop = maxi(hitstop, roundi(hitbox.hitstop * (by.hitstop_scale if by else 1.0)))
 	last_guarded = guarded
 	_flash = GUARD_FLASH if guarded else HIT_FLASH
 	if result == HurtboxComponent.Result.COUNTERED:
 		_counter_success(hitbox)
 		return
-	var by := hitbox.get_attacker() as Fighter
 	if not guarded and by and by.hit_effect:
 		var at := _body_center()
 		if hitbox.has_node(^"CollisionShape2D"):  # 폴리곤 판정(SG)은 겹친 곳 대신 몸 중심
@@ -467,13 +482,13 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 		log_event("가드 ← %s: -%d HP, 자세 +%.0f, 가드 경직 %df" % [attacker, hitbox.guard_damage, hitbox.guard_posture_damage, hitbox.guardstun])
 	else:
 		state = State.HITSTUN
-		hitstun = hitbox.hitstun
+		hitstun = roundi(hitbox.hitstun * (by.hitstun_scale if by else 1.0))
 		_pinned = hitbox.pin
-		velocity = Vector2.ZERO if _pinned else hitbox.get_knockback_velocity()
+		velocity = Vector2.ZERO if _pinned else _juggle(hitbox.get_knockback_velocity())
 		if hitbox.burn_frames > 0:
 			burn_left = hitbox.burn_frames
 			burn_damage = hitbox.burn_damage
-		log_event("피격 ← %s %s: -%d HP, 자세 +%.0f, 경직 %df%s, 히트스톱 %df" % [attacker, hitbox.get_parent().name, hitbox.damage, hitbox.posture_damage, hitbox.hitstun, " 고정" if _pinned else "", hitbox.hitstop])
+		log_event("피격 ← %s %s: -%d HP, 자세 +%.0f, 경직 %df%s, 히트스톱 %df" % [attacker, hitbox.get_parent().name, hitbox.damage, hitbox.posture_damage, hitstun, " 고정" if _pinned else "", hitstop])
 		_roll_rit_signal(hitbox)
 
 
@@ -658,7 +673,7 @@ func _teleport_to(behind: bool) -> void:
 
 
 func _on_hit_landed(target: HurtboxComponent, result: HurtboxComponent.Result, hitbox: HitboxComponent) -> void:
-	hitstop = maxi(hitstop, hitbox.hitstop)
+	hitstop = maxi(hitstop, roundi(hitbox.hitstop * hitstop_scale))
 	_flash = Color.WHITE
 	var labels := {HurtboxComponent.Result.HIT: "적중", HurtboxComponent.Result.GUARDED: "가드당함", HurtboxComponent.Result.ARMORED: "슈퍼아머에 막힘", HurtboxComponent.Result.COUNTERED: "ARC에 받아내짐"}
 	log_event("%s → %s" % [labels.get(result, "?"), target.owner.name])
@@ -679,6 +694,23 @@ func _push_apart(before_x: float) -> void:
 		if side == 0.0:
 			side = 1.0 if pushbox.get_instance_id() > area.get_instance_id() else -1.0
 		move_and_collide(Vector2(side * overlap * 0.5, 0.0))
+
+
+## 피격 넉백: 띄우는 넉백이거나 이미 공중이면 juggle_speed_scale만큼 느리게 (중력도 ×s²라 궤적은 같음). 땅 위 수평 넉백은 그대로.
+func _juggle(knockback: Vector2) -> Vector2:
+	return knockback * juggle_speed_scale if knockback.y < 0.0 or not is_on_floor() else knockback
+
+
+## 템포 배율 묶음 (경직, 히트스톱, 기술 속도, 에어본 속도) — 툴킷 프리셋용.
+func get_tempo() -> Vector4:
+	return Vector4(hitstun_scale, hitstop_scale, attack_tempo, juggle_speed_scale)
+
+
+func set_tempo(value: Vector4) -> void:
+	hitstun_scale = value.x
+	hitstop_scale = value.y
+	attack_tempo = value.z
+	juggle_speed_scale = value.w
 
 
 ## 한 번 재생하는 이펙트를 내 몸 중심에 (비어 있으면 없음).
