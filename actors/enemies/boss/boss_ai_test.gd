@@ -5,6 +5,7 @@ extends SceneTree
 ## arc 단계(맞힌 O 캔슬 → ARC → 전환 O), 역할 바꾸기 → 예약 비움, DETONATION 열 해석, ADF에 SBS 조건 없음, 보스는 가드 안 함.
 ## 묶음 B: 폭주 = 일부러 끊지 않음, 시간 끝 → 콤보 마무리 뒤 GLOAT(공격·접근 없음, 시간 끝/맞으면 STALK), 폭주 중 맞으면 STALK + 재진입 간격,
 ## 페이즈 전환 직후 폭주, F8 기분 순환.
+## 묶음 C: RIT 반응(지연 뒤, 신호 꺼지면 취소), GLOAT 보장 구간에 맞은 첫 타엔 RIT 없음, 재카운터 ARC, 읽기 ARC, 연달아 맞은 기술 학습.
 ## 끝에 페이즈별 루트가 실제로 어디까지 이어지는지 [Route] 측정 출력 (검사 아님 — 루트 조정용).
 ## 실행: godot --path . --headless -s res://actors/enemies/boss/boss_ai_test.gd
 
@@ -34,6 +35,9 @@ func _run() -> void:
 	_ai.pause_chance = Vector3.ZERO
 	_ai.rampage_chance = Vector3.ZERO  # 기분 무작위 끔 — 묶음 B 검사에서 직접 켬
 	_ai.gloat_after_combo = Vector3.ZERO
+	_ai.recounter_chance = Vector3.ZERO  # 반응 무작위도 끔 — 묶음 C 검사에서 직접 켬
+	_ai.read_arc_chance = Vector3.ZERO
+	_ai.rit_reaction_chance = Vector3.ZERO
 	var tuned_route: PackedStringArray = _ai.route_normal
 
 	# 1. 멀면 걸어서 접근 → 사거리에서 공격, 걷기 의도는 walk_hold 최소만큼 유지
@@ -166,6 +170,84 @@ func _run() -> void:
 		moods.append(_ai.Mood.keys()[_ai._mood])
 	_check("F8 기분 순환 (%s)" % " → ".join(moods), moods == PackedStringArray(["RAMPAGE", "GLOAT", "STALK"]))
 	_check("F8 순환 뒤 GLOAT 색 꺼짐", _boss.modulate == Color.WHITE)
+
+	# 16. RIT 반응: 내 신호가 뜨면 지연 뒤 RIT (사람과 같은 COUNTER 입력)
+	_boss.rit_chance_full_hp = 1.0
+	_boss.rit_chance_low_hp = 1.0
+	_ai.rit_reaction_chance = Vector3.ONE
+	await _round(60.0)
+	_ai._intend(_ai.Intent.WAIT, 999, "테스트")
+	_player.start_attack(bo)
+	await _until(func() -> bool: return _boss.rit_signal > 0, 120)
+	var signal_tick := Engine.get_physics_frames()
+	await _until(func() -> bool: return _boss.attack == _boss.rit_attack, 40)
+	var waited := Engine.get_physics_frames() - signal_tick
+	_check("RIT 반응: 지연 %d틱 뒤 RIT (지연 %d)" % [waited, int(_ai.rit_reaction_delay.x)], _boss.attack == _boss.rit_attack and waited >= int(_ai.rit_reaction_delay.x))
+	# 17. 지연이 신호 창보다 길면 실행 직전 재확인에서 취소
+	_ai.rit_reaction_delay = Vector3(99, 99, 99)
+	await _round(60.0)
+	_ai._intend(_ai.Intent.WAIT, 999, "테스트")
+	_player.start_attack(bo)
+	await _until(func() -> bool: return _boss.rit_signal > 0, 120)
+	await _until(func() -> bool: return _boss.rit_signal == 0, 60)
+	await _frames(3)
+	_check("신호가 꺼지면 예약 취소 (RIT 안 함)", _ai._rit_in == -1 and _boss.attack != _boss.rit_attack)
+	_ai.rit_reaction_delay = Vector3(9, 7, 5)
+	# 18. GLOAT 보장 구간에 맞은 첫 타: 신호가 떠도 RIT 안 함
+	await _round(60.0)
+	_ai._set_mood(_ai.Mood.GLOAT, "테스트")
+	await _until(func() -> bool: return _ai._gloat_started, 60)
+	_player.start_attack(bo)
+	await _until(func() -> bool: return _boss.rit_signal > 0, 120)
+	var rit_seen := false
+	for i in 40:
+		rit_seen = rit_seen or _boss.attack == _boss.rit_attack
+		await _frames(1)
+	_check("GLOAT 보장 구간 공략엔 RIT 반응 없음", not rit_seen)
+	_ai.rit_reaction_chance = Vector3.ZERO
+	_boss.rit_chance_full_hp = 0.0
+	_boss.rit_chance_low_hp = 0.0
+
+	# 19. 재카운터: 보스 콤보 중 플라인 RIT 신호 → ARC
+	_player.rit_chance_full_hp = 1.0
+	_player.rit_chance_low_hp = 1.0
+	_ai.recounter_chance = Vector3.ONE
+	_ai.route_normal = PackedStringArray(["o", "o", "o"])
+	await _round(_ai.o_range)
+	await _until(func() -> bool: return _player.rit_signal > 0, 200)
+	await _until(func() -> bool: return _boss.state == Fighter.State.ARC or _boss.attack == _boss.arc_counter, 30)
+	_check("재카운터: 플라인 RIT 신호 → 보스 ARC (%s)" % Fighter.State.keys()[_boss.state], _boss.state == Fighter.State.ARC or _boss.attack == _boss.arc_counter)
+	_ai.recounter_chance = Vector3.ZERO
+	_player.rit_chance_full_hp = 0.0
+	_player.rit_chance_low_hp = 0.0
+
+	# 20. 읽기 ARC: 보스가 FREE일 때 플라인이 가까이서 공격 시작 → ARC로 받아냄
+	_ai.read_arc_chance = Vector3.ONE
+	await _round(120.0)
+	_ai._intend(_ai.Intent.WAIT, 999, "테스트")
+	_player.start_attack(bo)
+	await _until(func() -> bool: return _boss.state == Fighter.State.ARC or _boss.attack == _boss.arc_counter or _boss.state == Fighter.State.HITSTUN, 40)
+	_check("읽기 ARC (%s)" % Fighter.State.keys()[_boss.state], _boss.state == Fighter.State.ARC or _boss.attack == _boss.arc_counter)
+	# 21. 학습: 기본 확률 0이어도 같은 기술에 연달아 맞았으면 그 기술엔 읽기 ARC, 다른 기술엔 안 함
+	_ai.read_arc_chance = Vector3.ZERO
+	_ai.read_arc_learn = 0.5
+	_ai.read_arc_learn_cap = 1.0
+	await _round(120.0)
+	_ai._intend(_ai.Intent.WAIT, 999, "테스트")
+	_ai._last_hit_by = "BO"
+	_ai._repeat = 2
+	_player.start_attack(bo)
+	await _until(func() -> bool: return _boss.state == Fighter.State.ARC or _boss.attack == _boss.arc_counter or _boss.state == Fighter.State.HITSTUN, 40)
+	_check("학습: BO에 연달아 맞음 → BO 읽기 ARC", _boss.state == Fighter.State.ARC or _boss.attack == _boss.arc_counter)
+	await _round(120.0)
+	_ai._intend(_ai.Intent.WAIT, 999, "테스트")
+	_ai._last_hit_by = "BO2"
+	_ai._repeat = 2
+	_player.start_attack(bo)
+	await _until(func() -> bool: return _boss.state != Fighter.State.FREE, 40)
+	_check("학습은 그 기술에만 (BO2 학습 → BO엔 ARC 안 함)", _boss.state != Fighter.State.ARC and _boss.attack != _boss.arc_counter)
+	_ai.read_arc_learn = 0.1
+	_ai.read_arc_learn_cap = 0.4
 
 	# 측정: 페이즈별 기본 루트가 지금 수치로 어디까지 이어지나 (NORMAL → DETONATION → BEYOND)
 	_ai.route_normal = tuned_route

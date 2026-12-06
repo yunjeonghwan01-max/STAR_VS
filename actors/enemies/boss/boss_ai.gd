@@ -6,7 +6,9 @@ extends Node
 ## 기분 세 가지 — STALK(압박): 상황을 보고 의도를 정해 일정 시간 유지하고, 기술이 실제로 맞으면 콤보 루트를 이어 간다.
 ## RAMPAGE(폭주): 멈칫·걷기 유지·일부러 끊기 없이 행동 가능해지는 즉시 다음 행동 (규칙은 그대로). 시간이 다 되면 하던 콤보를 끝내고 GLOAT.
 ## GLOAT(여유 = 큰 허점): 후속타까지 다 끝나고 행동 가능해진 순간부터 gloat_frames 동안 공격·접근 안 함. 맞으면(첫 공략) 끝 → STALK.
-## (RIT·ARC 반응 = 묶음 C — GLOAT 보장 구간 gloat_guard는 그때 반응을 막는 데 쓴다.)
+## 반응 (묶음 C): RIT(내 신호) · 재카운터 ARC(플라인 신호) · 읽기 ARC(플라인이 가까이서 공격 시작) — 사건마다 확률 1회 →
+## 지연(프레임) → 실행 직전 다시 확인, 아니면 취소. GLOAT 보장 구간엔 반응 없음(그때 맞은 첫 타의 RIT도 없음), 그 뒤엔 확률 낮춤.
+## 같은 기술에 연달아 맞으면 그 기술의 읽기 ARC 확률이 오른다 (상한).
 ## 수치·루트 = boss_tuning.cfg [BossAI]. 페이즈별 값은 Vector3(NORMAL, DETONATION, BEYOND). 무작위는 보스 rng (테스트에서 seed 고정).
 
 enum Intent { NONE, WALK, WAIT, DASH, ATTACK, BACK }
@@ -60,6 +62,22 @@ enum Mood { STALK, RAMPAGE, GLOAT }
 @export var gloat_after_combo := Vector3(0.5, 0.35, 0.2)
 ## GLOAT 임시 표시 (몸 전체 색 배율).
 @export var gloat_tint := Color(1.5, 1.4, 1.0)
+## ── 반응 (사건마다 1회 판정 → 지연 → 재확인) ──
+## RIT: 내 RIT 신호가 뜬 순간 반응할 확률 / 반응 지연 (프레임, 신호 창 rit_window보다 짧아야 함).
+@export var rit_reaction_chance := Vector3(0.35, 0.5, 0.65)
+@export var rit_reaction_delay := Vector3(9.0, 7.0, 5.0)
+## 재카운터: 플라인 RIT 신호가 뜬 순간 ARC로 받아칠 확률 / 지연.
+@export var recounter_chance := Vector3(0.15, 0.25, 0.4)
+@export var recounter_delay := Vector3(8.0, 6.0, 4.0)
+## 읽기 ARC: STALK 중 보스가 FREE일 때 플라인이 이 거리(픽셀) 안에서 공격을 시작한 순간의 확률 / 지연.
+@export var read_arc_range := 180.0
+@export var read_arc_chance := Vector3(0.05, 0.1, 0.15)
+@export var read_arc_delay := Vector3(6.0, 5.0, 4.0)
+## 같은 기술에 연달아 맞을 때마다 그 기술의 읽기 ARC 확률 +이만큼, 더한 값의 상한.
+@export var read_arc_learn := 0.1
+@export var read_arc_learn_cap := 0.4
+## GLOAT 보장 구간이 지난 뒤 반응 확률 배율 (허점이 진짜 허점이게).
+@export var gloat_reaction_scale := 0.3
 @export var route_normal := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "o", "up", "ult"])
 @export var route_detonation := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "up"])
 @export var route_beyond := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "ult|up"])
@@ -94,10 +112,25 @@ var _rampage_cd := 0
 var _zoning := 0
 var _seen_phase := -1
 var _phase_rampage := false
+## 반응 예약: 남은 지연 (-1 = 없음). ARC는 이유("재카운터"/"읽기")와 읽은 상대 공격.
+var _rit_in := -1
+var _arc_in := -1
+var _arc_why := ""
+var _arc_read: Attack = null
+## 신호·공격 시작 감지용 (지난 틱 값).
+var _saw_rit := false
+var _saw_target_rit := false
+var _saw_target_attack: Attack = null
+## 이번 피격(마지막으로 맞은 한 대)에서의 반응 배율 — GLOAT 보장 구간에 맞은 첫 타 = 0.
+var _hit_scale := 1.0
+## 연달아 맞은 상대 기술 / 횟수 (읽기 ARC 학습).
+var _last_hit_by := ""
+var _repeat := 0
 
 
 func _ready() -> void:
 	add_to_group(&"boss_ai")
+	(get_parent().get_node(^"Combat/Hurtbox") as HurtboxComponent).hit_received.connect(_on_hit_received)
 
 
 func control(boss: PlayableFighter) -> void:
@@ -110,6 +143,7 @@ func control(boss: PlayableFighter) -> void:
 			boss.velocity.x = 0.0
 		return
 	_tick_mood(boss)
+	_react(boss)
 	if not _route.is_empty():
 		_follow_route(boss)
 		if _route.is_empty():
@@ -133,6 +167,15 @@ func reset() -> void:
 	_zoning = 0
 	_seen_phase = -1
 	_phase_rampage = false
+	_rit_in = -1
+	_arc_in = -1
+	_arc_read = null
+	_saw_rit = false
+	_saw_target_rit = false
+	_saw_target_attack = null
+	_hit_scale = 1.0
+	_repeat = 0
+	_last_hit_by = ""
 
 
 func _clear_route() -> void:
@@ -493,7 +536,91 @@ func _set_mood(mood: Mood, why: String) -> void:
 		_hold = 0
 
 
-## GLOAT 보장 구간인가 (묶음 C: 이때는 RIT·ARC 반응 안 함).
+# ── 반응 ──
+
+## 보스가 맞은 순간 (Hurtbox 신호, 히트스톱 전): 이번 피격의 반응 배율과 읽기 ARC 학습.
+func _on_hit_received(hitbox: HitboxComponent, _result: HurtboxComponent.Result) -> void:
+	_hit_scale = 0.0 if in_gloat_guard() else gloat_reaction_scale if _mood == Mood.GLOAT else 1.0
+	var by := hitbox.get_parent().name
+	_repeat = _repeat + 1 if by == _last_hit_by else 0
+	_last_hit_by = by
+
+
+## 매 틱 (히트스톱 제외): 사건 감지 → 1회 판정 → 지연 → 재확인 → press_counter (사람과 같은 버퍼·규칙).
+func _react(boss: PlayableFighter) -> void:
+	var phase := boss._column()
+	var scale := _reaction_scale()
+	# RIT: 내 신호가 뜬 순간
+	var own := boss.rit_signal > 0
+	if own and not _saw_rit:
+		_rit_in = _roll(boss, rit_reaction_chance[phase] * _hit_scale, rit_reaction_delay[phase], "RIT")
+	_saw_rit = own
+	if _rit_in >= 0:
+		if not own or boss.state != Fighter.State.HITSTUN:
+			_rit_in = -1
+		elif _rit_in == 0:
+			_rit_in = -1
+			_clear_route()
+			boss.press_counter()
+			print("[BossAI] 반응 RIT")
+		else:
+			_rit_in -= 1
+	# 재카운터: 플라인 신호가 뜬 순간
+	var theirs := _target.rit_signal > 0
+	if theirs and not _saw_target_rit and _arc_in < 0:
+		_arc_in = _roll(boss, recounter_chance[phase] * scale, recounter_delay[phase], "재카운터 ARC")
+		_arc_why = "재카운터"
+		_arc_read = null
+	_saw_target_rit = theirs
+	# 읽기 ARC: STALK 중 내가 FREE일 때 플라인이 가까이서 공격을 시작한 순간
+	var started := _target.attack if _target.state == Fighter.State.ATTACK else null
+	if started and started != _saw_target_attack and _arc_in < 0 and _mood == Mood.STALK and boss.state == Fighter.State.FREE 			and absf(_target.global_position.x - boss.global_position.x) <= read_arc_range:
+		var learned := minf(read_arc_learn * _repeat, read_arc_learn_cap) if started.name == _last_hit_by else 0.0
+		_arc_in = _roll(boss, (read_arc_chance[phase] + learned) * scale, read_arc_delay[phase], "읽기 ARC ← %s" % started.name)
+		_arc_why = "읽기"
+		_arc_read = started
+	_saw_target_attack = started
+	if _arc_in >= 0:
+		if not _arc_still_valid(boss):
+			_arc_in = -1
+		elif _arc_in == 0:
+			_arc_in = -1
+			_clear_route()
+			boss.press_counter()
+			print("[BossAI] 반응 ARC (%s)" % _arc_why)
+		else:
+			_arc_in -= 1
+
+
+## 확률 1회: 반응하면 지연(프레임), 아니면 -1.
+func _roll(boss: PlayableFighter, chance: float, delay: float, what: String) -> int:
+	if chance <= 0.0:
+		return -1
+	var yes := boss.rng.randf() < chance
+	print("[BossAI] %s %s (%.0f%%)" % [what, "반응 예정" if yes else "안 함", chance * 100.0])
+	return int(delay) if yes else -1
+
+
+## GLOAT: 보장 구간 0, 그 뒤 gloat_reaction_scale, 아니면 1.
+func _reaction_scale() -> float:
+	if _mood != Mood.GLOAT:
+		return 1.0
+	return 0.0 if in_gloat_guard() else gloat_reaction_scale
+
+
+## ARC 실행 직전: 이유가 아직 유효하고 내가 ARC를 낼 수 있는 상태인가 (공격 중이면 캔슬 가능한 공격만 — 판정은 Fighter).
+func _arc_still_valid(boss: PlayableFighter) -> bool:
+	if _reaction_scale() == 0.0:
+		return false
+	var can := boss.state == Fighter.State.FREE or (boss.state == Fighter.State.ATTACK and boss.attack.cancelable)
+	if not can:
+		return false
+	if _arc_why == "재카운터":
+		return _target.rit_signal > 0 or _target.state == Fighter.State.ATTACK
+	return _target.state == Fighter.State.ATTACK and _target.attack == _arc_read and _arc_read.phase != Attack.Phase.RECOVERY
+
+
+## GLOAT 보장 구간인가 (이때는 RIT·ARC 반응 안 함).
 func in_gloat_guard() -> bool:
 	return _mood == Mood.GLOAT and (not _gloat_started or _guard_left > 0)
 
