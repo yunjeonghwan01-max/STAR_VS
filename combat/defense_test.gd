@@ -37,6 +37,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_boss.test_behavior.mode = 0  # 테스트 행동 명시 (보스 기본은 AI — tuning이 트리에 들어갈 때 덮어쓰므로 여기서)
 	_o = _boss.get_node("Combat/O")
 	_bo = _player.get_node("Combat/BO")
 	_behavior = _boss.get_node("TestBehavior")

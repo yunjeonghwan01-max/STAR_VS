@@ -13,6 +13,7 @@
 [ext_resource type="Script" uid="uid://1257w2c76rbl" path="res://combat/components/posture/posture.gd" id="c_posture"]
 [ext_resource type="Script" uid="uid://wivr5ahyg54l" path="res://actors/enemies/boss/abilities/rule/rule_ability.gd" id="c_rule"]
 [ext_resource type="Script" uid="uid://b286fhjkc7yy6" path="res://combat/fighter/test_behavior.gd" id="c_test"]
+[ext_resource type="Script" path="res://actors/enemies/boss/boss_ai.gd" id="c_ai"]
 [ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/arc_entry.tscn" id="fx_arc"]
 [ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/beyond_awaken.tscn" id="fx_bey"]
 [ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/beyond_coat_fire.tscn" id="fx_bey_fire"]
@@ -918,6 +919,9 @@ polygon = PackedVector2Array(0, -260, 26.7, -117, 112.8, -234.3, 74.8, -93.8, 20
 [node name="TestBehavior" type="Node" parent="." unique_id=202477605]
 script = ExtResource("c_test")
 rush_slot = &"neutral"
+
+[node name="BossAI" type="Node" parent="." unique_id=1730048211]
+script = ExtResource("c_ai")
 
 [node name="SBSStars" parent="." unique_id=949692760 instance=ExtResource("fx_sbs")]
 visible = false

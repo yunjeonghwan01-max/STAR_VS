@@ -1,0 +1,185 @@
+extends SceneTree
+
+## 보스 AI 묶음 A 자가검사 (실제 아레나, 최신 디렉터 튜닝·묵직 템포 그대로, seed 고정). 플라인은 사람 조작(입력 없음 = 서 있음).
+## 멀면 접근해서 공격, 걷기 의도 유지, 맞힌 O → 연타 → 다음 기술로 루트 진행, 가드당하면 O 연타만, 못 쓰는 기술 → 루트 끝·재평가,
+## arc 단계(맞힌 O 캔슬 → ARC → 전환 O), 역할 바꾸기 → 예약 비움, DETONATION 열 해석, ADF에 SBS 조건 없음, 보스는 가드 안 함.
+## 끝에 페이즈별 루트가 실제로 어디까지 이어지는지 [Route] 측정 출력 (검사 아님 — 루트 조정용).
+## 실행: godot --path . --headless -s res://actors/enemies/boss/boss_ai_test.gd
+
+var _ok := true
+var _level: Node
+var _player: PlayableFighter
+var _boss: PlayableFighter
+var _ai: Node
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_level = load("res://levels/arena/arena.tscn").instantiate()
+	root.add_child(_level)
+	_player = _level.get_node(^"Actors/Player")
+	_boss = _level.get_node(^"Actors/Boss")
+	_ai = _boss.get_node(^"BossAI")
+	_check("보스 기본 모드 = AI", _boss.test_behavior.mode == _boss.test_behavior.Mode.AI)
+	_player.rit_chance_full_hp = 0.0
+	_player.rit_chance_low_hp = 0.0
+	_boss.rit_chance_full_hp = 0.0
+	_boss.rit_chance_low_hp = 0.0
+	_player.style = 1  # B (근거리) — A면 AI가 대시로 거리를 지움
+	_ai.pause_chance = Vector3.ZERO
+	var tuned_route: PackedStringArray = _ai.route_normal
+
+	# 1. 멀면 걸어서 접근 → 사거리에서 공격, 걷기 의도는 walk_hold 최소만큼 유지
+	await _round(500.0)
+	var bx := _boss.position.x
+	await _until(func() -> bool: return _ai._intent != _ai.Intent.NONE, 10)
+	var walk_frames := 0
+	while _ai._intent == _ai.Intent.WALK and walk_frames < 200:
+		walk_frames += 1
+		await _frames(1)
+	_check("걷기 의도 유지 %df (최소 %d)" % [walk_frames, _ai.walk_hold.x], walk_frames >= _ai.walk_hold.x)
+	var hp := _player.health.hp
+	await _until(func() -> bool: return _player.health.hp < hp, 300)
+	_check("다가와(%.0f → %.0f) 맞힘" % [bx, _boss.position.x], _boss.position.x < bx - 100.0 and _player.health.hp < hp)
+
+	# 2. 맞힌 O → O2 → O3 → IF (루트 진행, 이어갈 확률 1)
+	_ai.route_continue = Vector3.ONE
+	await _round(_ai.o_range)
+	var seen := await _watch_route()
+	_check("O 연타 → 다음 기술로 진행 (%s)" % ", ".join(seen), seen.slice(0, 4) == PackedStringArray(["O", "O2", "O3", "IF"]))
+
+	# 3. 가드당함: O 연타는 이어지지만 그 뒤 기술로는 안 감
+	await _round(60.0, 60.0)  # 왼쪽 벽 가까이: 뒤로 눌러도 멀리 못 감 (O 사거리 안)
+	Input.action_press(&"player_move_left")  # 보스 반대쪽 = 뒤로 가드
+	seen = await _watch_route()
+	Input.action_release(&"player_move_left")
+	_check("가드: O 연타만 (%s)" % ", ".join(seen), seen.has("O2") and not seen.has("IF"))
+
+	# 4. 다음 기술이 쿨타임 → 루트 끝, 다시 정함 (쿨타임 기술은 고르지 않음)
+	await _round(_ai.o_range)
+	var inferno := _boss.slot_attack(&"neutral", 0)
+	inferno.cooldown_left = 9999
+	seen = await _watch_route()
+	_check("쿨타임 IF → O3에서 끝 (%s)" % ", ".join(seen), seen.has("O3") and not seen.has("IF"))
+	_check("루트 끝 → 다시 정함 (%s)" % _ai.status(), _ai._intent != _ai.Intent.NONE)
+	inferno.cooldown_left = 0
+
+	# 5. arc 단계: 맞힌 O를 ARC로 캔슬 → 전환 구간에서 O
+	_ai.route_normal = PackedStringArray(["o", "arc", "o"])
+	await _round(_ai.o_range)
+	seen = await _watch_route()
+	_check("O → ARC → O (%s)" % ", ".join(seen), seen == PackedStringArray(["O", "ARC", "O"]))
+
+	# 6. 역할 바꾸기 → 의도·루트·버퍼 비움
+	_ai.route_normal = PackedStringArray(["o", "o", "o", "neutral"])
+	await _round(_ai.o_range)
+	await _until(func() -> bool: return _ai._linking or _ai._step >= 0, 60)
+	PlayableFighter.toggle_swap(self)
+	_check("역할 바꾸기 → 루트·예약·버퍼 비움", _ai._route.is_empty() and not _ai._linking and not _boss.has_pending_press())
+	PlayableFighter.toggle_swap(self)
+	_check("되돌림", _player.is_human() and not _boss.is_human())
+
+	# 7. 보스는 가드하지 않는다
+	await _round(60.0)  # O 사거리 (아머 없음) — 더 멀면 공격 중인 플라인에게 IF(아머)로 받아침
+	var bo: Attack = _player.get_node(^"Combat/BO")
+	_player.start_attack(bo)
+	await _until(func() -> bool: return _boss.state == Fighter.State.HITSTUN or _boss.state == Fighter.State.GUARDSTUN, 60)
+	_check("플라인 공격 → 보스 피격 (가드 아님, 누름 %d)" % _boss.hold_direction, _boss.state == Fighter.State.HITSTUN and _boss.hold_direction == 0)
+
+	# 8. ADF(궁극기)에 SBS 조건 없음: 자원만 있으면 단계로 쓸 수 있다
+	await _round(300.0)
+	_boss.fill_ult()
+	_ai._route = PackedStringArray(["ult"])
+	_check("RULE: 상대 SBS 아니어도 쓸 수 있음", _ai._choose(_boss, 0) == "ult" and _player.state != Fighter.State.SBS)
+	_ai.reset()
+
+	# 측정: 페이즈별 기본 루트가 지금 수치로 어디까지 이어지나 (NORMAL → DETONATION → BEYOND)
+	_ai.route_normal = tuned_route
+	print("[Route] ── 측정 (이어갈 확률 1, 쿨타임·ULT 채움, 플라인이 o_range 앞에 서 있음) ──")
+	await _measure()
+	await _next_phase()
+	# 9. DETONATION: 같은 루트 단계가 강화 기술로 해석됨
+	_check("DETONATION: neutral → IF+", _ai._resolve(_boss, "neutral") == _boss.skill_neutral_det)
+	await _measure()
+	await _next_phase()
+	await _measure()
+
+	_level.queue_free()
+	print("[BossAITest] OK" if _ok else "[BossAITest] FAIL")
+	quit(0 if _ok else 1)
+
+
+func _next_phase() -> void:
+	var next: int = _boss.phase + 1
+	_boss.test_behavior.mode = _boss.test_behavior.Mode.PASSIVE
+	await _until(func() -> bool: return _boss.state == Fighter.State.FREE, 300)
+	_boss.request_phase_step("테스트")
+	await _until(func() -> bool: return _boss.phase == next and _boss.state == Fighter.State.FREE, 200)
+
+
+## 측정: 지금 페이즈의 기본 루트를 처음부터.
+func _measure() -> void:
+	var phase: int = _boss.phase
+	var route: PackedStringArray = [_ai.route_normal, _ai.route_detonation, _ai.route_beyond][phase]
+	await _round(_ai.o_range)
+	_boss.fill_ult()
+	var seen := await _watch_route()
+	print("[Route] %s: %s\n[Route]   실제: %s (%d/%d 단계)" % [["NORMAL", "DETONATION", "BEYOND"][phase], " ".join(route), " → ".join(seen), seen.size(), route.size()])
+
+
+## 두 Fighter를 세우고 (보스 오른쪽 dist), 쿨타임·체력·자세를 처음으로, AI를 비우고 켠다.
+func _round(dist: float, player_x := 400.0) -> void:
+	_boss.test_behavior.mode = _boss.test_behavior.Mode.PASSIVE
+	await _until(func() -> bool: return _boss.state == Fighter.State.FREE and _player.state == Fighter.State.FREE and _boss.is_on_floor() and _player.is_on_floor(), 400)
+	for fighter: PlayableFighter in [_player, _boss]:
+		for a in fighter._attacks:
+			a.cooldown_left = 0
+		fighter.health.hp = fighter.health.max_hp
+		fighter.posture.reset()
+		fighter.velocity = Vector2.ZERO
+		fighter.burn_left = 0
+	_player.position = Vector2(player_x, 638)
+	_boss.position = Vector2(player_x + dist, 638)
+	_player.set_facing(1)
+	_boss.set_facing(-1)
+	await _frames(3)
+	_ai.reset()
+	_boss.rng.seed = 7
+	_boss.test_behavior.mode = _boss.test_behavior.Mode.AI
+
+
+## 첫 루트가 끝날 때까지 실제로 시작된 단계 이름 (기술 이름 / ARC / DASH).
+func _watch_route() -> PackedStringArray:
+	var seen := PackedStringArray()
+	await _until(func() -> bool: return not _ai._route.is_empty(), 120)
+	var step := -1
+	for i in 600:
+		if _ai._route.is_empty() or _ai._step < step:
+			break  # 끝 (같은 틱에 새 루트를 시작했으면 _step이 처음으로 돌아감)
+		if _ai._step > step:
+			step = _ai._step
+			seen.append(_boss.attack.name if _boss.state == Fighter.State.ATTACK else Fighter.State.keys()[_boss.state])
+		await _frames(1)
+	return seen
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await physics_frame
+
+
+func _until(condition: Callable, limit := 180) -> void:
+	for i in limit:
+		if condition.call():
+			return
+		await physics_frame
+	_check("시간 초과 대기", false)
+
+
+func _check(label: String, condition: bool) -> void:
+	if not condition:
+		_ok = false
+		print("[BossAITest] 실패: %s" % label)

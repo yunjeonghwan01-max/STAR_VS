@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## 양방향 전투(STEP 2A) 자가검사: 보스 → 플라인 적중, 공격·대시·공중 중 피격, 복귀, 자기 공격 무시,
-## 보스 테스트 행동(PASSIVE / REPEAT / APPROACH), 툴킷 F6·F7(프레임 진행 포함). 동시 타격은 관찰만 출력한다.
+## 보스 테스트 행동(PASSIVE / REPEAT / APPROACH), 툴킷 F6(… TRAINING → AI → PASSIVE)·F7(프레임 진행 포함). 동시 타격은 관찰만 출력한다.
 ## 실행: godot --path . --headless -s res://combat/reciprocal_test.gd
 
 var _player: Fighter
@@ -34,6 +34,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_boss.test_behavior.mode = 0  # 테스트 행동 명시 (보스 기본은 AI — tuning이 트리에 들어갈 때 덮어쓰므로 여기서)
 	var o: Attack = _boss.get_node("Combat/O")
 	var bo: Attack = _player.get_node("Combat/BO")
 	var behavior: Node = _boss.get_node("TestBehavior")
@@ -129,7 +130,7 @@ func _run() -> void:
 	_check("APPROACH: 다가옴 (%.0f → %.0f)" % [start_x, _boss.position.x], _boss.position.x < start_x - 300.0)
 	_check("APPROACH: 사거리 안에서 공격해 맞힘", _player.health.hp < hp)
 
-	# 8. F6: GUARD → ARC → TRAINING → PASSIVE (공격 안 함)
+	# 8. F6: GUARD → ARC → TRAINING → AI → PASSIVE (공격 안 함)
 	_key(KEY_F6)
 	await _frames(2)
 	_check("F6 → GUARD", behavior.mode_name() == "GUARD")
@@ -139,6 +140,9 @@ func _run() -> void:
 	_key(KEY_F6)
 	await _frames(2)
 	_check("F6 → TRAINING", behavior.mode_name().begins_with("TRAINING"))
+	_key(KEY_F6)
+	await _frames(2)
+	_check("F6 → AI", behavior.mode_name().begins_with("AI"))
 	_key(KEY_F6)
 	await _until_free_boss()
 	_player.health.hp = _player.health.max_hp

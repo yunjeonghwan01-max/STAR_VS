@@ -30,6 +30,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_boss.test_behavior.mode = 0  # 테스트 행동 명시 (보스 기본은 AI — tuning이 트리에 들어갈 때 덮어쓰므로 여기서)
 	var bo: Attack = _player.get_node("Combat/BO")
 	var hit: HitboxComponent = bo.hitbox
 	_place(300.0, 380.0)

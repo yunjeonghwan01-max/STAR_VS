@@ -96,6 +96,7 @@ func _setup(boss_x: float) -> void:
 		fighter.rit_chance_full_hp = 0.0
 		fighter.rit_chance_low_hp = 0.0
 		fighter.test_behavior.recounter_chance = 0.0
+	_boss.test_behavior.mode = 0  # 테스트 행동 명시 (보스 기본은 AI)
 	_player.position = Vector2(320, 638)
 	_boss.position = Vector2(boss_x, 638)
 	_player.set_facing(1)

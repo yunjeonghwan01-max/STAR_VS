@@ -24,6 +24,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_boss.test_behavior.mode = 0  # 테스트 행동 명시 (보스 기본은 AI — tuning이 트리에 들어갈 때 덮어쓰므로 여기서)
 	var speed: float = _player.dash_speed
 	var frames: int = _player.dash_frames
 	_park_boss()

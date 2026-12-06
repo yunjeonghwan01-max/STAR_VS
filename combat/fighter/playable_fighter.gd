@@ -113,6 +113,8 @@ func _reset_control() -> void:
 	_running = false
 	_run_by_stick = false
 	hold_direction = 0
+	if test_behavior:
+		test_behavior.reset_control()  # AI의 의도·루트·예약 정리
 	log_event("조작 → %s" % ("사람" if is_human() else "AI"))
 
 
@@ -122,52 +124,79 @@ func _input(event: InputEvent) -> void:
 		_stick_x = event.axis_value
 
 
+## 사람 입력과 AI(TestBehavior → BossAI)가 같은 선입력 버퍼(press_*)와 같은 실행 규칙을 쓴다.
+## 버퍼는 공격·경직·히트스톱 중에도 받아둔다 (끝나는 순간 바로 나가도록). 히트스톱 동안은 어떤 선입력도 줄지 않는다.
 func _pre_tick() -> void:
-	if not is_human():
-		if test_behavior and hitstop == 0:
-			test_behavior.control(self)
-		return
-	# 버퍼는 공격·경직·히트스톱 중에도 받아둔다 (끝나는 순간 바로 나가도록).
-	# STYLE을 먼저 받는다: 같은 틱의 공격은 바뀔 스타일로 해석한다 (plyin.md "해석 규칙").
-	var ticking := hitstop == 0  # 히트스톱 동안은 어떤 선입력도 줄지 않는다
-	if Input.is_action_just_pressed(&"player_style"):
-		_on_style_pressed()
-	elif _style_buffer > 0 and ticking:
-		_style_buffer -= 1
-	if Input.is_action_just_pressed(&"player_jump"):
-		_jump_buffer = input_buffer_frames
-		_jump_seq = _next_seq()
-	elif _jump_buffer > 0 and ticking:
-		_jump_buffer -= 1
-	if Input.is_action_just_pressed(&"player_dash"):
-		var direction := signf(Input.get_axis(&"player_move_left", &"player_move_right"))
-		_buffered_dash_dir = int(direction) if direction != 0.0 else facing
-		_dash_buffer = input_buffer_frames
-		_dash_seq = _next_seq()
-	elif _dash_buffer > 0 and ticking:
-		_dash_buffer -= 1
-	var target := _target_column()
-	var pressed := true
-	if Input.is_action_just_pressed(&"player_skill"):
-		_buffered = _skill_for_direction()
-	elif Input.is_action_just_pressed(&"player_ult"):
-		_buffered = slot_attack(&"ult", target)
-	elif Input.is_action_just_pressed(&"player_attack"):
-		# 연타가 있는 O는 실행할 때 다음 타를 고른다 (&"O"), 한 방짜리(AO)는 그 기술 그대로
-		var o := slot_attack(&"o", target)
-		_buffered = &"O" if o and o.chain_next else o
-	else:
-		pressed = false
-	if pressed:
-		_buffered_column = target
-		_attack_buffer = input_buffer_frames if _buffered != null else 0
-		_attack_seq = _next_seq()
-	elif _attack_buffer > 0 and ticking and not is_changing_style():
-		_attack_buffer -= 1
+	if hitstop == 0:
+		_age_buffers()
+	if is_human():
+		_read_input()
+	elif test_behavior and hitstop == 0:
+		test_behavior.control(self)
 	# 대시 중 공격, 맞힌 공격 → 다음 기술 캔슬, ARC 자세 → 다음 기술 전환 (FREE의 공격은 _control에서)
 	if (state == State.DASH or state == State.ATTACK or state == State.ARC) and hitstop == 0:
 		_try_buffered()
-	_handle_counter()
+	# COUNTER는 그 뒤에 읽는다: 누른 순간의 상태 = 이번 틱에 버퍼 공격이 시작된 뒤의 상태 (예전 순서 그대로)
+	if is_human() and Input.is_action_just_pressed(&"player_counter"):
+		press_counter()
+	_run_counter()
+
+
+func _age_buffers() -> void:
+	_style_buffer = maxi(_style_buffer - 1, 0)
+	_jump_buffer = maxi(_jump_buffer - 1, 0)
+	_dash_buffer = maxi(_dash_buffer - 1, 0)
+	_counter_buffer = maxi(_counter_buffer - 1, 0)
+	if not is_changing_style():
+		_attack_buffer = maxi(_attack_buffer - 1, 0)
+
+
+## 사람 입력 → 버퍼. STYLE을 먼저 받는다: 같은 틱의 공격은 바뀔 스타일로 해석한다 (plyin.md "해석 규칙").
+func _read_input() -> void:
+	if Input.is_action_just_pressed(&"player_style"):
+		_on_style_pressed()
+	if Input.is_action_just_pressed(&"player_jump"):
+		_jump_buffer = input_buffer_frames
+		_jump_seq = _next_seq()
+	if Input.is_action_just_pressed(&"player_dash"):
+		var direction := signf(Input.get_axis(&"player_move_left", &"player_move_right"))
+		press_dash(int(direction) if direction != 0.0 else facing)
+	if Input.is_action_just_pressed(&"player_skill"):
+		press_attack(_command_slot())
+	elif Input.is_action_just_pressed(&"player_ult"):
+		press_attack(&"ult")
+	elif Input.is_action_just_pressed(&"player_attack"):
+		press_attack(&"o")
+
+
+## 공격 입력 한 번 (사람·AI 공통): slot = o / up / neutral / down / ult. 누른 순간의 열(스타일·페이즈)로 기술을 정해 버퍼에 넣는다.
+## 연타가 있는 O는 실행할 때 다음 타를 고른다 (&"O"), 한 방짜리(AO)는 그 기술 그대로. 빈 슬롯은 버퍼를 비운다.
+func press_attack(slot: StringName) -> void:
+	var target := _target_column()
+	var next := slot_attack(slot, target)
+	_buffered = &"O" if slot == &"o" and next and next.chain_next else next
+	_buffered_column = target
+	_attack_buffer = input_buffer_frames if _buffered != null else 0
+	_attack_seq = _next_seq()
+
+
+## 대시 입력 한 번: 방향은 누른 순간 정한다 (+1 / -1).
+func press_dash(direction: int) -> void:
+	_buffered_dash_dir = direction
+	_dash_buffer = input_buffer_frames
+	_dash_seq = _next_seq()
+
+
+## COUNTER 입력 한 번: 누른 순간의 상태도 기억한다 (_run_counter).
+func press_counter() -> void:
+	_counter_buffer = input_buffer_frames
+	_counter_state = state
+	_counter_seq = _next_seq()
+
+
+## 아직 실행되지 않은 선입력이 있는가 (AI: 눌러 둔 행동이 버퍼에서 기다리는 중).
+func has_pending_press() -> bool:
+	return _attack_buffer > 0 or _dash_buffer > 0 or _counter_buffer > 0 or _jump_buffer > 0 or _style_buffer > 0
 
 
 ## 버퍼의 행동을 시작해 본다. STYLE이 먼저다 — 같이 누른 공격은 전환이 끝난 뒤에 나간다 (전환 중엔 공격 버퍼가 줄지 않는다).
@@ -215,11 +244,10 @@ func _drop_older(seq: int) -> void:
 		_counter_buffer = 0
 
 
-## SKILL을 누른 순간의 방향 커맨드: 수직 입력이 우선(대각 위 = 위), ↑↓ 동시는 중립. 스타일은 바뀔 스타일 기준.
-func _skill_for_direction() -> Attack:
+## SKILL을 누른 순간의 방향 커맨드 슬롯: 수직 입력이 우선(대각 위 = 위), ↑↓ 동시는 중립.
+func _command_slot() -> StringName:
 	var vertical := int(Input.is_action_pressed(&"player_command_down")) - int(Input.is_action_pressed(&"player_command_up"))
-	var slot := &"up" if vertical < 0 else &"down" if vertical > 0 else &"neutral"
-	return slot_attack(slot, _target_column())
+	return &"up" if vertical < 0 else &"down" if vertical > 0 else &"neutral"
 
 
 ## 슬롯 표: slot = o / up / neutral / down / ult, column = 지금 열(스타일 0 = A, 1 = B). 비어 있으면 null.
@@ -277,13 +305,7 @@ func o_attack() -> Attack:
 ## COUNTER 키 하나: HITSTUN → RIT, FREE → ARC, 공격 중 → 공격을 캔슬하고 ARC, 그 외 불가.
 ## 히트스톱 중 누른 입력만 잠깐 기억하는데, 누른 순간의 상태도 함께 기억해서 그 상태 그대로일 때만 쓴다
 ## (경직 중 누른 RIT가 경직이 끝난 뒤 ARC로 나가지 않게 — plyin.md "COUNTER").
-func _handle_counter() -> void:
-	if Input.is_action_just_pressed(&"player_counter"):
-		_counter_buffer = input_buffer_frames
-		_counter_state = state
-		_counter_seq = _next_seq()
-	elif _counter_buffer > 0 and hitstop == 0:
-		_counter_buffer -= 1
+func _run_counter() -> void:
 	if _counter_buffer == 0 or hitstop > 0:
 		return
 	_counter_buffer = 0
@@ -307,15 +329,15 @@ func get_hold_direction() -> int:
 
 
 func _control(delta: float) -> void:
-	if not is_human():
-		if test_behavior == null:
-			super(delta)
-		return  # TestBehavior가 _pre_tick에서 FREE의 행동(velocity 포함)을 이미 정했다
-	var direction := signf(Input.get_axis(&"player_move_left", &"player_move_right"))
-	_update_running(direction, delta)
-	velocity.x = direction * (run_speed if _running else move_speed)
-	if direction != 0.0:
-		set_facing(int(direction))
+	if is_human():
+		var direction := signf(Input.get_axis(&"player_move_left", &"player_move_right"))
+		_update_running(direction, delta)
+		velocity.x = direction * (run_speed if _running else move_speed)
+		if direction != 0.0:
+			set_facing(int(direction))
+	elif test_behavior == null:
+		super(delta)
+	# AI: TestBehavior가 _pre_tick에서 이동(velocity)을 이미 정했다. 눌러 둔 행동은 사람과 같이 아래에서 실행
 	if _jump_buffer > 0 and is_on_floor():
 		velocity.y = -jump_velocity
 		_jump_buffer = 0

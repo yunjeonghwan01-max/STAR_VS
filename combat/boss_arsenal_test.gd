@@ -430,6 +430,7 @@ func _setup(boss_x: float, phase := 0) -> void:
 	_player = _level.get_node(^"Actors/Player")
 	_boss = _level.get_node(^"Actors/Boss")
 	_player.test_behavior.mode = 0
+	_boss.test_behavior.mode = 0  # 테스트 행동 명시 (보스 기본은 AI)
 	for fighter: PlayableFighter in [_player, _boss]:
 		fighter.rit_chance_full_hp = 0.0
 		fighter.rit_chance_low_hp = 0.0

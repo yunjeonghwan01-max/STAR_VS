@@ -7,7 +7,7 @@ extends CanvasLayer
 ##   F4 / 4   프레임 진행 모드 (게임 정지)
 ##   F5       프레임 진행 모드에서 물리 틱 1회 진행
 ##   F6·F7·F9는 지금 AI 쪽(기본 보스, 역할을 바꾸면 플라인)에 듣는다.
-##   F6       AI 테스트 행동 순환 (PASSIVE → REPEAT → APPROACH → GUARD → ARC → TRAINING: 첫 타 후 가드)
+##   F6       AI 테스트 행동 순환 (PASSIVE → REPEAT → APPROACH → GUARD → ARC → TRAINING: 첫 타 후 가드 → AI: 진짜 보스 AI, 보스 기본)
 ##   F7       보스에게 공격 1회 요청 (다음 물리 틱에 FREE일 때만 — 프레임 진행 모드면 F5로 진행)
 ##   F9       보스 O 슈퍼아머 순환 (없음 → P1 → P2 → P3)
 ##   8        두 Fighter의 궁극기 자원(ULT)을 가득 채움 (SG 시험용)

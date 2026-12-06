@@ -14,13 +14,15 @@ extends Node
 ##   ARC      - 제자리에서 ARC 카운터 자세를 반복 (repeat_interval 간격). 플라인 공격을 받아내는 샌드백
 ##   TRAINING - 격투게임 연습장 "첫 타 후 가드": 처음엔 노가드, 맞은 뒤 경직이 한 번이라도 풀리면(FREE) 그때부터 가드.
 ##              training_reset 프레임 동안 아무것도 안 맞으면(경직·가드 경직·SBS 아님) 다시 노가드. 공격·카운터 안 함
+##   AI       - 진짜 AI: 형제 노드 BossAI(actors/enemies/boss/boss_ai.gd)에 통째로 맡긴다 (보스 기본 모드). BossAI가 없으면(플라인) 순환에서 건너뜀.
+##              F7(공격 요청)은 이 모드에선 무시된다.
 ## PASSIVE를 뺀 모드 공통 카운터 (STEP 2D, 임시 반응 — 진짜 AI 아님):
 ##   자기 RIT 신호가 뜨면 rit_response_chance 확률로 rit_reaction 프레임 뒤 RIT,
 ##   플라인의 RIT 신호가 뜨면 recounter_chance 확률로 recounter_reaction 프레임 뒤 ARC (공격 중이면 캔슬 = 재카운터).
 ## 툴킷: F6 모드 순환, F7 공격 1회 요청 (FREE일 때만 받아들인다), F9 O 슈퍼아머 순환.
 ## 로그 접두어 [BossTest]는 예전 이름 그대로 둔다 (테스트 출력 호환).
 
-enum Mode { PASSIVE, REPEAT, APPROACH, GUARD, ARC, TRAINING }
+enum Mode { PASSIVE, REPEAT, APPROACH, GUARD, ARC, TRAINING, AI }
 
 @export var mode: Mode = Mode.PASSIVE
 ## REPEAT·ARC: 공격(자세)이 끝난 뒤 다음까지 (프레임).
@@ -60,6 +62,7 @@ var _training_quiet := 0
 
 
 @onready var _fighter: PlayableFighter = get_parent()
+@onready var _ai: Node = get_node_or_null(^"../BossAI")
 
 
 func _ready() -> void:
@@ -70,7 +73,9 @@ func cycle_mode() -> void:
 	if _fighter.is_human():
 		return
 	mode = ((mode + 1) % Mode.size()) as Mode
-	_wait = 0
+	if mode == Mode.AI and _ai == null:
+		mode = Mode.PASSIVE
+	reset_control()
 	_training_hit = false
 	_training_guard = false
 	print("[BossTest] %s 모드: %s" % [_fighter.name, Mode.keys()[mode]])
@@ -91,7 +96,18 @@ func request_attack() -> void:
 		_attack_requested = true
 
 
+## 역할 바꾸기·모드 순환: 기다림과 AI의 의도·루트·예약을 비운다 (버퍼는 PlayableFighter가 비움).
+func reset_control() -> void:
+	_wait = 0
+	_rit_in = -1
+	_recounter_in = -1
+	if _ai:
+		_ai.reset()
+
+
 func mode_name() -> String:
+	if mode == Mode.AI and _ai:
+		return _ai.status()
 	if mode == Mode.TRAINING:
 		return "TRAINING (%s)" % ("가드" if _training_guard else "노가드")
 	return Mode.keys()[mode]
@@ -99,6 +115,9 @@ func mode_name() -> String:
 
 ## Fighter가 사람이 조작하지 않을 때 매 물리 틱(히트스톱 제외) 상태와 상관없이 부른다. 행동은 FREE일 때만 고른다.
 func control(boss: PlayableFighter) -> void:
+	if mode == Mode.AI and _ai:
+		_ai.control(boss)
+		return
 	var attack := boss.o_attack()
 	var target := _target(boss)
 	boss.hold_direction = 0

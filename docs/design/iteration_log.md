@@ -615,3 +615,17 @@
 - 검증: input_buffer_test(새) 10항목 OK. 전체 자가검사에서 arbitration·boss_arsenal·combat·counter·effect·reciprocal·swap·tempo 일부 실패 — 변경 전 PlayableFighter로 돌려도 **같은 항목이 같이 실패** → 선입력 때문이 아니라 #56 템포("묵직")·디렉터 수치(자세 227 등)로 인한 프레임 기대값 차이. 갱신 필요.
 - 판정:
 - 디렉터 메모:
+
+### #58 — 2026-12-06 — 보스 AI "야수" 묶음 A: STALK(압박) + 콤보 루트
+- 계기: STEP 6 보스 AI 명세 (디렉터 승인 + 보완 2회) — boss.md "AI — 야수". 이번은 묶음 A만 (B RAMPAGE·GLOAT, C 반응은 다음).
+- 무엇을 바꿨나:
+  - **보스 기본 = 진짜 AI** (`actors/enemies/boss/boss_ai.gd`, 보스 씬 자식 `BossAI`). TestBehavior에 모드 AI(6) 추가 → BossAI에 위임. F6 순환은 … TRAINING → AI → PASSIVE (플라인 쪽은 AI 건너뜀), F7은 AI 모드에서 무시, F9·역할 바꾸기 그대로.
+  - **STALK**: 결정 기회마다 의도 하나 — 수평·수직 거리, 플라인 공중 여부·상태(SBS·가드 경직·공격 중)·스타일(A면 IF 아머 돌진·대시로 거리 지움)·자세 게이지(60%↑면 BT)·기술 가용(쿨타임·ULT·END 거리). 걷기 의도는 20~40f 유지(사거리 도달·플라인 SBS면 다시 정함), 가끔 멈칫(노려봄 — 페이즈별 확률). 플라인 SBS + ULT → RULE / END(멀면 대시 → END). 보스는 가드 안 함.
+  - **콤보 루트** (`[BossAI] route_*`): 고른 기술의 단계부터. 실제 피격(가드 아님)일 때만 다음 단계, 후속 동작이 있으면 마지막 동작에서 판정, 가드면 O 연타만. O 연타는 끝까지, 기술 사이는 `route_continue` 확률(맞은 순간 1회) — 실패하면 일부러 끊음. 다음 단계는 **선입력 버퍼로 눌러 두고 실제로 시작된 걸 확인한 뒤** 진행 (캔슬 창·ARC 전환 구간·대시 끝 대기는 다시 눌러 기다림, 행동 가능한데 안 나가면 실패 → 재평가). `arc` 단계 = 맞힌 공격 캔슬 → ARC → 전환, 뒤 단계를 못 쓰면 ARC 안 씀. `"ult|up"` = 앞의 것을 못 쓰면 뒤의 것.
+  - **선입력 공유**: `PlayableFighter`의 입력 읽기를 `press_attack(slot)` / `press_dash(dir)` / `press_counter()`로 분리 — 사람과 AI가 같은 버퍼·같은 실행 규칙(히트스톱 정지, 묵은 입력 버림). 사람 입력 동작은 그대로(COUNTER는 예전처럼 버퍼 공격 실행 뒤에 읽음). `_skill_for_direction()` → `_command_slot()`.
+  - 역할 바꾸기·F6: AI의 의도·루트·예약을 비움 (`TestBehavior.reset_control()` → `BossAI.reset()`).
+- **측정 (묵직 템포·지금 디렉터 수치)**: AI 사거리 140에서 O를 치면 O 넉백(360)에 밀려 **O2가 헛침** → 모든 루트가 O2에서 끊김 → `o_range` 90으로 (붙어서 침). DETONATION·BEYOND는 AGD+ 마지막 타가 높이 띄워 ARC → O+ 헛침 → ARC 뒤 BT+ / END로 바꿈. BT+ → 대시 → END는 BT+가 멀리 날려 END 거리 밖 → 뺌. 결과: NORMAL O→O2→O3→IF→AGD→ARC→O→BT→RULE 9/9, DETONATION …→AGD+→ARC→BT+ 7/7, BEYOND …→AGD+→ARC→END(ULT 없으면 BT+) 7/7 — 모두 마지막 기술까지 맞음 (boss_ai_test 측정 출력).
+- 검증: boss_ai_test(새) OK — 접근·의도 유지·루트 진행·가드면 O 연타만·쿨타임 → 재평가·O → ARC → O·역할 바꾸기 예약 비움·가드 안 함·ADF에 SBS 조건 없음·DETONATION 열. 기존 자가검사 21개를 **변경 전 코드(stash)와 변경 후로 모두 돌려 항목별 비교 → 새 실패 없음**. 변경 전부터 실패: arbitration 9 · boss_arsenal 1(IF+Burst) · combat 3 · counter 2 · effect 1 · reciprocal 2 · tempo 3 — #56 템포·디렉터 수치 탓, 그대로. 보스 행동에 기대는 검사 12개는 TestBehavior 모드를 명시(PASSIVE)하도록 고침, reciprocal F6 순환에 AI 한 칸 추가. 메인 씬 900f 헤드리스: 오류·[Tuning] 경고 없음, AI가 멈칫·대시·접근·돌진·일부러 끊음까지 동작.
+- 남은 것 / 주의: GLOAT(허점)·RAMPAGE(폭주)·RIT/ARC 반응은 아직 없음 → 지금 보스는 **RIT·재카운터를 안 함**(테스트 행동 APPROACH보다 반응은 약함), 콤보를 끊어도 곧바로 다시 들어옴. 수치 전부 [임시].
+- 판정:
+- 디렉터 메모:

@@ -131,13 +131,13 @@ func _run() -> void:
 	lx = _player.skill_up_b
 	sn = _player.skill_neutral_b
 	sk = _player.skill_down_b
-	_check("중립 → SN", _player._skill_for_direction() == sn)
+	_check("중립 → SN", _player.slot_attack(_player._command_slot(), _player.style) == sn)
 	Input.action_press("player_command_up")
-	_check("위 → LX", _player._skill_for_direction() == lx)
+	_check("위 → LX", _player.slot_attack(_player._command_slot(), _player.style) == lx)
 	Input.action_press("player_command_down")
-	_check("↑↓ 동시 → SN", _player._skill_for_direction() == sn)
+	_check("↑↓ 동시 → SN", _player.slot_attack(_player._command_slot(), _player.style) == sn)
 	Input.action_release("player_command_up")
-	_check("아래 → SK", _player._skill_for_direction() == sk)
+	_check("아래 → SK", _player.slot_attack(_player._command_slot(), _player.style) == sk)
 	Input.action_release("player_command_down")
 
 	# 7. 보스 O → O2 → O3 (맞으면 이어 침)
@@ -189,6 +189,7 @@ func _setup(boss_x: float) -> void:
 	_player.rit_attack = null
 	_boss.rit_attack = null
 	_boss.test_behavior.recounter_chance = 0.0
+	_boss.test_behavior.mode = 0  # 테스트 행동 명시 (보스 기본은 AI)
 	_player.position = Vector2(400, 638)
 	_boss.position = Vector2(boss_x, 638)
 	_player.set_facing(1)

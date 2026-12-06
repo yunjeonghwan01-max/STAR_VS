@@ -12,7 +12,7 @@ extends PlayableFighter
 ## 시작하는 순간 페이즈가 바뀐다. HP·자세·ULT·카운터 잠김·공중 대시는 그대로, 같은 슬롯 기술의 남은 쿨타임은
 ## 새 기술로 이어진다 (IF → IF+). BEYOND: 이후 쓰는 기술의 쿨타임 × beyond_cooldown_scale, 이동·달리기 빨라짐, 대시가 길고 빠름.
 ## 역할 바꾸기는 페이즈·보류 요청을 건드리지 않는다.
-## 기본은 AI: 자식 TestBehavior(combat/fighter/test_behavior.gd, 진짜 AI 아님). 수치는 boss_tuning.cfg.
+## 기본은 AI: 자식 TestBehavior 모드 AI → 형제 BossAI(boss_ai.gd, boss.md "AI — 야수"). 테스트 행동은 F6. 수치는 boss_tuning.cfg.
 
 enum BossPhase { NORMAL, DETONATION, BEYOND }
 enum PhasePolicy { FOLLOW_CONTROL, MANUAL, AUTO }

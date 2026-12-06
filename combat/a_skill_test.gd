@@ -299,6 +299,7 @@ func _setup(boss_x: float) -> void:
 	_player.rit_attack = null
 	_boss.rit_attack = null
 	_boss.test_behavior.recounter_chance = 0.0
+	_boss.test_behavior.mode = 0  # 테스트 행동 명시 (보스 기본은 AI)
 	_player.style = 0
 	_player.position = Vector2(320, 638)
 	_boss.position = Vector2(boss_x, 638)

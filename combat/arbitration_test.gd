@@ -158,6 +158,7 @@ func _setup(boss_first: bool) -> void:
 		_level.add_child(_player)
 		_level.add_child(_boss)
 	root.add_child(_level)
+	_boss.test_behavior.mode = 0  # 테스트 행동 명시 (보스 기본은 AI)
 	# RIT 신호는 무작위 — 이 테스트는 RIT 이전 규칙만 본다 (RIT는 counter_test)
 	_player.rit_attack = null
 	_boss.rit_attack = null
