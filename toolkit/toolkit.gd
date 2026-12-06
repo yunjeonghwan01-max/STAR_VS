@@ -23,6 +23,7 @@ extends CanvasLayer
 ## 템포 프리셋: 이름과 (경직, 히트스톱, 기술 속도, 에어본 슬로모션) 배율 — Fighter.get_tempo() 순서. 0번 = 각 tuning 파일 값.
 @export var tempo_preset_names: Array[String] = ["묵직", "아주 묵직"]
 @export var tempo_presets: Array[Vector4] = [Vector4(1.3, 1.6, 1.15, 0.8), Vector4(1.5, 2.0, 1.3, 0.65)]
+@export var hud_color: Color = Color.WHITE
 
 var _frame_advance := false
 var _step_pending := false
@@ -45,6 +46,7 @@ func _ready() -> void:
 	# 재시작으로 툴킷이 새로 생기면 정지·슬로모션 상태도 처음으로.
 	get_tree().paused = false
 	Engine.time_scale = 1.0
+	debug_hud.modulate = hud_color
 
 
 func _unhandled_input(event: InputEvent) -> void:
