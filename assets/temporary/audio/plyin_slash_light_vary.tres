@@ -1,6 +1,6 @@
 [gd_resource type="AudioStreamRandomizer" format=3]
 
-[ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_slash.wav" id="1"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_slash_light.wav" id="1"]
 
 [resource]
 random_pitch = 1.08
