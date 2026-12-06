@@ -3,13 +3,12 @@
 [ext_resource type="Script" path="res://combat/effects/effect.gd" id="1_effect"]
 [ext_resource type="Texture2D" path="res://assets/temporary/effects/star-beyond-awaken.png" id="2_sheet"]
 
-[node name="BeyondAwaken" type="Sprite2D"]
+[node name="BeyondAwaken" type="Node2D"]
+script = ExtResource("1_effect")
 texture = ExtResource("2_sheet")
-centered = false
 offset = Vector2(-120, -120)
 hframes = 4
 vframes = 4
-script = ExtResource("1_effect")
 frame_count = 16
 fps = 20.0
 loop = false

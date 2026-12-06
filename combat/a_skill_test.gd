@@ -37,13 +37,12 @@ func _test_bz() -> void:
 	# 1. 판정 범위 = 그림 범위 (플라인 키 1.5배 × 맵 가로)
 	await _setup(1200.0)
 	var bz: Attack = _player.skill_neutral_a
+	bz.orient(1)
 	var shape := bz.hitbox.get_node(^"CollisionShape2D") as CollisionShape2D
 	var hit_rect := Rect2(bz.hitbox.position - shape.shape.size / 2.0, shape.shape.size)
-	var poly := (bz.visual as Polygon2D).polygon
-	var drawn := Rect2(poly[0], Vector2.ZERO)
-	for point in poly:
-		drawn = drawn.expand(point)
-	_check("BZ 판정 %s = 그림 %s" % [hit_rect, drawn], hit_rect.is_equal_approx(drawn))
+	var beam := bz.visual as ShapeVfx
+	var drawn := beam.reach() if beam else Rect2()
+	_check("BZ 광선 그림 = 판정 %s (그림 %s)" % [hit_rect, drawn], beam != null and beam.shape == ShapeVfx.Shape.BEAM and hit_rect.is_equal_approx(drawn))
 	_check("BZ 높이 = 플라인 키(150)의 1.5배, 길이 = 맵 가로(1280)", is_equal_approx(hit_rect.size.y, 225.0) and is_equal_approx(hit_rect.size.x, 1280.0))
 
 	# 2. 중립 SKILL(A) → BZ. 맵 오른쪽 끝 가까이(800px 밖)의 보스도 맞고, 공중에서 맞아도 그 자리에 고정

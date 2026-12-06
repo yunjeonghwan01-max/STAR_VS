@@ -42,6 +42,8 @@ enum PhasePolicy { FOLLOW_CONTROL, MANUAL, AUTO }
 ## 각성 이펙트 (STEP 5, 임시 그림): 페이즈가 바뀌는 순간 몸 중심의 대폭발, 그 페이즈 동안 켜 두는 코트 밑단 불 (자식 노드).
 @export var detonation_awaken: PackedScene
 @export var beyond_awaken: PackedScene
+## 페이즈 전환 순간 퍼지는 💥 충격파 (STEP 7A, ShapeVfx RING). 화면도 크게 흔들린다.
+@export var phase_wave: PackedScene
 @export var detonation_fire: CanvasItem
 @export var beyond_fire: CanvasItem
 
@@ -150,6 +152,7 @@ func _enter_phase(next: BossPhase) -> void:
 		if before and after and before != after:
 			after.cooldown_left = maxi(after.cooldown_left, before.cooldown_left)
 	phase = next
+	vfx_heat = phase
 	if phase == BossPhase.BEYOND:
 		cooldown_scale = beyond_cooldown_scale
 		move_speed *= beyond_speed_scale
@@ -158,6 +161,8 @@ func _enter_phase(next: BossPhase) -> void:
 		dash_frames = beyond_dash_frames
 	_sprite.self_modulate = phase_tints[phase]
 	_spawn_effect(detonation_awaken if phase == BossPhase.DETONATION else beyond_awaken)
+	_spawn_effect(phase_wave)
+	ShakeCamera.big(get_tree(), 1.5)
 	if detonation_fire:
 		detonation_fire.visible = phase == BossPhase.DETONATION
 	if beyond_fire:

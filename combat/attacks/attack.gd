@@ -81,6 +81,9 @@ enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 @export var ult_cost: float = 0.0
 ## 맞히지 못하고 끝나면 ult_cost의 이 비율(0~1)을 돌려준다.
 @export_range(0.0, 1.0) var ult_refund_on_miss: float = 0.0
+## 판정 첫 프레임에 한 번 뜨는 이펙트 (STEP 7A — 베기 잔상·주먹·폭발 등, Vfx). 시전자를 따라가고, 판정이 끝나도 잠깐 남아 사라진다.
+## 역할 구분: 선딜 = StartupVisual 노드(선딜 동안 켜짐) / 판정 = 이것 또는 Visual 노드(판정 동안 켜짐) / 맞힘 = Fighter.hit_effect·impact_effect.
+@export var active_vfx: PackedScene
 
 var phase: Phase = Phase.NONE
 ## start() 후 지난 프레임 (첫 tick이 1).
@@ -154,6 +157,8 @@ func tick() -> bool:
 	if startup_visual:
 		startup_visual.visible = phase == Phase.STARTUP
 	if phase == Phase.ACTIVE and frame == startup + 1:
+		if active_vfx:
+			Vfx.play(active_vfx, global_position, self, true).scale.x = hitbox.facing
 		_on_strike()
 	return true
 

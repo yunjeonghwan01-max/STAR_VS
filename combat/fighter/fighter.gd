@@ -128,6 +128,14 @@ var _wall_push := 0.0
 ## 콤보 중 ARC 캔슬 연출 (온 맵 어둠 + 시전자 주위 프리즘 빛, arc_cancel_freeze 동안). 비어 있으면 정지만.
 @export var arc_cancel_effect: PackedScene
 @export var sbs_effect: CanvasItem
+## STEP 7A 공통 VFX (combat/effects — Vfx). 비어 있으면 없음.
+##   impact_effect: 내가 맞힐 때 hit_effect와 함께 뜨는 내 문법의 터짐 (ShapeVfx BURST) — 히트스톱이 길수록 크다.
+##                  RIT·ARC 반격이 시작되는 순간에도 내 몸에 크게 뜬다.
+##   guard_effect: 내가 막을 때(가드) / 슈퍼아머로 버틸 때 내 몸 앞에 (ShapeVfx SHIELD, 몸을 따라감)
+##   afterimage_color: 대시 잔상·순간이동 잔상 색 (알파 0 = 잔상 없음)
+@export var impact_effect: PackedScene
+@export var guard_effect: PackedScene
+@export var afterimage_color: Color = Color(0, 0, 0, 0)
 ## ARC 자세에서 다른 기술로 빠져나갈 수 있는 구간 (arc_frame 기준, 양끝 포함) [임시, STEP 4.5].
 ## 기본: 자세가 선 뒤(받아냄 시작과 같음)부터 받아냄 구간 끝까지 — 헛침 후딜에선 못 빠져나감.
 @export var arc_exit_from: int = 6
@@ -175,6 +183,8 @@ var ult: float = 0.0
 ## '불' 남은 프레임 / 한 번에 받는 피해.
 var burn_left: int = 0
 var burn_damage: int = 0
+## 이펙트 열기 (보스 페이즈 0~2 — FLAME 이펙트가 커지고 하얗게 달아오름). Boss가 정한다.
+var vfx_heat: int = 0
 
 @onready var visual: Node2D = $Visual
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
@@ -279,6 +289,8 @@ func _physics_process(delta: float) -> void:
 				posture.reset()
 				log_event("SBS 종료 — 자세 게이지 0")
 		State.DASH:
+			if afterimage_color.a > 0.0 and dash_left % 2 == 0:
+				Afterimage.leave(self, afterimage_color)
 			# 시작 프레임 포함 dash_frames 프레임 동안 이동한다.
 			dash_left -= 1
 			if dash_left > 0:
@@ -473,13 +485,21 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 	if result == HurtboxComponent.Result.COUNTERED:
 		_counter_success(hitbox)
 		return
-	if not guarded and by and by.hit_effect:
-		var at := _body_center()
-		if hitbox.has_node(^"CollisionShape2D"):  # 폴리곤 판정(SG)은 겹친 곳 대신 몸 중심
-			var overlap := _area_rect(hitbox).intersection(_area_rect(hurtbox))
-			if overlap.has_area():
-				at = overlap.get_center()
-		Effect.spawn(by.hit_effect, at, self)
+	var at := body_center()
+	if hitbox.has_node(^"CollisionShape2D"):  # 폴리곤 판정(SG)은 겹친 곳 대신 몸 중심
+		var overlap := _area_rect(hitbox).intersection(_area_rect(hurtbox))
+		if overlap.has_area():
+			at = overlap.get_center()
+	if (guarded or result == HurtboxComponent.Result.ARMORED) and guard_effect:
+		# SHIELD는 앞(+x)이 막는 면 — 공격이 오는 쪽을 향하게
+		Vfx.play(guard_effect, at, self, true).scale.x = -1.0 if hitbox.global_position.x < global_position.x else 1.0
+	if not guarded and by:
+		if by.hit_effect:
+			Vfx.play(by.hit_effect, at, self)
+		var power := hitbox.hitstop * by.hitstop_scale
+		if by.impact_effect:
+			Vfx.play(by.impact_effect, at, by).scale = Vector2.ONE * clampf(0.5 + power / 16.0, 0.6, 1.8)
+		ShakeCamera.hit(get_tree(), power)
 	var dealt := hitbox.guard_damage if guarded else hitbox.damage
 	add_ult(dealt * ult_gain_taken)
 	if by and hitbox.attack_priority < 3:
@@ -575,6 +595,7 @@ func _enter_sbs() -> void:
 		attack = null
 	state = State.SBS
 	sbs_left = sbs_frames
+	ShakeCamera.big(get_tree())
 	log_event("자세 격파 → SBS %df" % sbs_frames)
 
 
@@ -597,9 +618,7 @@ func _tick_rit_signal() -> void:
 		rit_signal = rit_window
 		if rit_signal_effect:
 			# 넉백으로 밀려도 신호가 몸에 붙어 있게 Effects 컨테이너 대신 내 자식으로
-			var fx := rit_signal_effect.instantiate() as Node2D
-			add_child(fx)
-			fx.global_position = _body_center()
+			Vfx.play(rit_signal_effect, body_center(), self, true)
 		log_event("RIT 신호! (%df)" % rit_window)
 	if _rit_delay >= 0:
 		_rit_delay -= 1
@@ -622,9 +641,17 @@ func start_rit() -> bool:
 	rit_signal = 0
 	velocity = Vector2.ZERO
 	start_attack(rit_attack)
+	_reversal_flash()
 	log_event("RIT!")
 	_on_reversal()
 	return true
+
+
+## RIT·ARC 반격 순간: 내 문법의 큰 터짐 + 큰 흔들림 (공격권이 넘어갔다는 표시).
+func _reversal_flash() -> void:
+	if impact_effect:
+		Vfx.play(impact_effect, body_center(), self).scale = Vector2.ONE * 2.2
+	ShakeCamera.big(get_tree(), 0.8)
 
 
 ## RIT·ARC 반격이 시작된 순간. 하위 클래스가 덮어쓴다 (PlayableFighter: 스타일 B로).
@@ -667,10 +694,7 @@ func start_arc() -> bool:
 			fighter.hitstop = maxi(fighter.hitstop, arc_cancel_freeze)
 		_flash = ARC_TINT
 		if arc_cancel_effect:
-			var fx := arc_cancel_effect.instantiate() as Node2D
-			fx.set(&"duration", arc_cancel_freeze / float(Engine.physics_ticks_per_second))
-			add_child(fx)
-			fx.global_position = _body_center()
+			Vfx.play(arc_cancel_effect, body_center(), self, true).duration = arc_cancel_freeze / float(Engine.physics_ticks_per_second)
 	if is_on_floor():
 		velocity.x = 0.0
 	return true
@@ -699,6 +723,7 @@ func _counter_success(hitbox: HitboxComponent) -> void:
 	if foe and hitbox.source:
 		_teleport_to(false)
 	start_attack(arc_counter)
+	_reversal_flash()
 	log_event("ARC 성공 ← %s %s: 받아냄 → 반격" % [hitbox.get_attacker().name, hitbox.get_parent().name])
 	_on_reversal()
 
@@ -730,6 +755,8 @@ func _teleport_to(behind: bool) -> void:
 	if side == 0.0:
 		side = facing
 	var offset := side * teleport_distance if behind else -side * teleport_distance
+	if afterimage_color.a > 0.0:
+		Afterimage.leave(self, afterimage_color, 0.3)  # 떠난 자리
 	# 몸(BodyCollision)은 서로 통과하므로 상대를 지나 벽에서만 멈춘다.
 	move_and_collide(Vector2(foe.global_position.x + offset - global_position.x, 0.0))
 	set_facing(-int(side) if behind else int(side))
@@ -782,10 +809,10 @@ func set_tempo(value: Vector4) -> void:
 ## 한 번 재생하는 이펙트를 내 몸 중심에 (비어 있으면 없음).
 func _spawn_effect(scene: PackedScene) -> void:
 	if scene:
-		Effect.spawn(scene, _body_center(), self)
+		Vfx.play(scene, body_center(), self)
 
 
-func _body_center() -> Vector2:
+func body_center() -> Vector2:
 	return _area_rect(hurtbox).get_center()
 
 

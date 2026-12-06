@@ -1,5 +1,15 @@
 [gd_scene format=3 uid="uid://b3mbwagsbgpxb"]
 
+[ext_resource type="PackedScene" path="res://actors/player/effects/slash.tscn" id="v_slash"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/slash_rise.tscn" id="v_slash_rise"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/thrust_rush.tscn" id="v_rush"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/thrust.tscn" id="v_thrust"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/impact.tscn" id="v_impact"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/muzzle.tscn" id="v_muzzle"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/guard_spark.tscn" id="v_guard"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/beam.tscn" id="v_beam"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/beam_gather.tscn" id="v_gather"]
+[ext_resource type="Script" path="res://combat/effects/state_aura.gd" id="v_aura"]
 [ext_resource type="PackedScene" path="res://combat/effects/arc_cancel_flash.tscn" id="fx_arc_cancel"]
 [ext_resource type="Script" uid="uid://cn7bpaakb8lvc" path="res://actors/player/player.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://bvomt1j44i2up" path="res://assets/temporary/STAR_PLAYER_jump.png" id="2_15y17"]
@@ -323,6 +333,9 @@ arc_entry_effect = ExtResource("fx_arc")
 arc_counter_effect = ExtResource("fx_counter")
 arc_cancel_effect = ExtResource("fx_arc_cancel")
 sbs_effect = NodePath("SBSStars")
+impact_effect = ExtResource("v_impact")
+guard_effect = ExtResource("v_guard")
+afterimage_color = Color(0.4, 0.85, 1.6, 0.7)
 
 [node name="Visual" type="Node2D" parent="." unique_id=2065112278]
 
@@ -371,6 +384,7 @@ shape = SubResource("hurtbox_shape")
 
 [node name="BO" type="Node2D" parent="Combat" unique_id=744510892 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
+active_vfx = ExtResource("v_slash")
 chain_next = NodePath("../BO2")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO" unique_id=1966861245]
@@ -381,10 +395,6 @@ script = ExtResource("c_hitbox")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/BO/Hitbox" unique_id=174740299]
 shape = SubResource("bo_hitbox_shape")
-
-[node name="Visual" type="Polygon2D" parent="Combat/BO" unique_id=757579938]
-color = Color(0.55, 0.85, 1, 0.8)
-polygon = PackedVector2Array(20, -135, 70, -125, 100, -90, 75, -55, 25, -50, 60, -90)
 
 [node name="RIT" type="Node2D" parent="Combat" unique_id=1413154816]
 script = ExtResource("c_attack")
@@ -452,6 +462,7 @@ polygon = PackedVector2Array(90, -120, 97, -87, 130, -80, 97, -73, 90, -40, 83, 
 
 [node name="BO2" type="Node2D" parent="Combat" unique_id=164970522 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
+active_vfx = ExtResource("v_slash_rise")
 chain_next = NodePath("../BO3")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO2" unique_id=1076600666]
@@ -463,12 +474,9 @@ script = ExtResource("c_hitbox")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/BO2/Hitbox" unique_id=1136587943]
 shape = SubResource("bo_hitbox_shape")
 
-[node name="Visual" type="Polygon2D" parent="Combat/BO2" unique_id=1091418306]
-color = Color(0.45, 0.75, 1, 0.8)
-polygon = PackedVector2Array(20, -60, 70, -70, 100, -95, 80, -125, 30, -135, 65, -95)
-
 [node name="BO3" type="Node2D" parent="Combat" unique_id=171712952 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
+active_vfx = ExtResource("v_slash")
 chain_next = NodePath("../BO4")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO3" unique_id=2032902612]
@@ -480,12 +488,9 @@ script = ExtResource("c_hitbox")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/BO3/Hitbox" unique_id=1875506463]
 shape = SubResource("bo_hitbox_shape")
 
-[node name="Visual" type="Polygon2D" parent="Combat/BO3" unique_id=189736928]
-color = Color(0.45, 0.75, 1, 0.8)
-polygon = PackedVector2Array(15, -140, 60, -140, 105, -100, 95, -60, 55, -40, 80, -95)
-
 [node name="BO4" type="Node2D" parent="Combat" unique_id=1267484499]
 script = ExtResource("c_attack")
+active_vfx = ExtResource("v_slash_rise")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO4" unique_id=222625117]
 position = Vector2(65, -90)
@@ -495,10 +500,6 @@ script = ExtResource("c_hitbox")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/BO4/Hitbox" unique_id=781098649]
 shape = SubResource("lx_hitbox_shape")
-
-[node name="Visual" type="Polygon2D" parent="Combat/BO4" unique_id=1329956856]
-color = Color(0.3, 0.55, 1, 0.85)
-polygon = PackedVector2Array(10, -150, 75, -145, 120, -95, 95, -40, 30, -30, 85, -95)
 
 [node name="LX" type="Node2D" parent="Combat" unique_id=1175005716]
 script = ExtResource("c_attack")
@@ -518,6 +519,7 @@ polygon = PackedVector2Array(0, -160, 70, -150, 110, -80, 90, -20, 40, -10, 80, 
 
 [node name="SN" type="Node2D" parent="Combat" unique_id=685459184 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
+active_vfx = ExtResource("v_rush")
 follow_up = NodePath("../SNFinish")
 
 [node name="Hitbox" type="Area2D" parent="Combat/SN" unique_id=227177557]
@@ -529,12 +531,9 @@ script = ExtResource("c_hitbox")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/SN/Hitbox" unique_id=1916738417]
 shape = SubResource("sn_hitbox_shape")
 
-[node name="Visual" type="Polygon2D" parent="Combat/SN" unique_id=469436802]
-color = Color(0.45, 0.75, 1, 0.8)
-polygon = PackedVector2Array(15, -120, 110, -110, 30, -95, 115, -80, 25, -65, 110, -50, 15, -40, 60, -80)
-
 [node name="SNFinish" type="Node2D" parent="Combat" unique_id=38980890]
 script = ExtResource("c_attack")
+active_vfx = ExtResource("v_thrust")
 
 [node name="Hitbox" type="Area2D" parent="Combat/SNFinish" unique_id=39587010]
 position = Vector2(60, -80)
@@ -545,12 +544,9 @@ script = ExtResource("c_hitbox")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/SNFinish/Hitbox" unique_id=1230124320]
 shape = SubResource("sn_hitbox_shape")
 
-[node name="Visual" type="Polygon2D" parent="Combat/SNFinish" unique_id=141788682]
-color = Color(0.3, 0.55, 1, 0.85)
-polygon = PackedVector2Array(10, -90, 120, -100, 140, -80, 120, -60, 10, -70)
-
 [node name="SK" type="Node2D" parent="Combat" unique_id=370201705 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
+active_vfx = ExtResource("v_slash_rise")
 chain_next = NodePath("../BO")
 
 [node name="Hitbox" type="Area2D" parent="Combat/SK" unique_id=2125010630]
@@ -562,12 +558,9 @@ script = ExtResource("c_hitbox")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/SK/Hitbox" unique_id=2088963907]
 shape = SubResource("sk_hitbox_shape")
 
-[node name="Visual" type="Polygon2D" parent="Combat/SK" unique_id=1231725810]
-color = Color(0.8, 0.95, 1, 0.9)
-polygon = PackedVector2Array(40, -170, 52, -95, 80, -80, 52, -65, 40, 10, 28, -65, 0, -80, 28, -95)
-
 [node name="AO" type="Node2D" parent="Combat" unique_id=2143264801]
 script = ExtResource("a_ao")
+active_vfx = ExtResource("v_muzzle")
 projectile = ExtResource("a_ao_shot")
 
 [node name="Hitbox" type="Area2D" parent="Combat/AO" unique_id=1310074539]
@@ -620,13 +613,9 @@ script = ExtResource("c_hitbox")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/BZ/Hitbox" unique_id=1416933812]
 shape = SubResource("bz_hitbox_shape")
 
-[node name="Visual" type="Polygon2D" parent="Combat/BZ" unique_id=142861541]
-color = Color(0.85, 0.97, 1, 0.7)
-polygon = PackedVector2Array(30, -187.5, 1310, -187.5, 1310, 37.5, 30, 37.5)
+[node name="Visual" parent="Combat/BZ" unique_id=795425564 instance=ExtResource("v_beam")]
 
-[node name="StartupVisual" type="Polygon2D" parent="Combat/BZ" unique_id=1767293145]
-color = Color(0.9, 0.98, 1, 0.95)
-polygon = PackedVector2Array(40, -125, 48, -88, 80, -75, 48, -62, 40, -25, 32, -62, 0, -75, 32, -88)
+[node name="StartupVisual" parent="Combat/BZ" unique_id=423946139 instance=ExtResource("v_gather")]
 
 [node name="FL" type="Node2D" parent="Combat" unique_id=562863735]
 script = ExtResource("a_fl")
@@ -723,3 +712,13 @@ rush_slot = &"up"
 [node name="SBSStars" parent="." unique_id=371881900 instance=ExtResource("fx_sbs")]
 visible = false
 position = Vector2(0, -172)
+
+[node name="ArcAura" type="Node2D" parent="." unique_id=947876999]
+script = ExtResource("v_aura")
+kind = 0
+look = 0
+
+[node name="SbsAura" type="Node2D" parent="." unique_id=1497871144]
+script = ExtResource("v_aura")
+kind = 1
+look = 0

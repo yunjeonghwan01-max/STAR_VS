@@ -1,4 +1,4 @@
-extends Node2D
+extends Vfx
 
 ## 콤보 중 ARC 캔슬 연출: 온 맵이 어두워지고 시전자 주위만 프리즘 빛이 번쩍. 시전자 자식으로 붙어 duration 뒤 사라진다.
 ## 어둠은 z_index DARK_Z(전역)로 그려지고, 그동안 시전자만 그 위(CASTER_Z)로 올라온다 — 상대·월드·투사체는 어둠 아래.
@@ -8,20 +8,19 @@ const DARK_Z := 100
 const CASTER_Z := 101
 const LIGHT_Z := 102
 
-## 지속 (초). Fighter가 arc_cancel_freeze에 맞춰 넣는다.
-@export var duration: float = 0.17
+## 지속 = Vfx.duration (초). Fighter가 arc_cancel_freeze에 맞춰 넣는다.
 ## 어둠 진하기 (0~1).
 @export var darkness: float = 0.75
 ## 프리즘 빛 반경 (px).
 @export var radius: float = 90.0
 
-var _time := 0.0
 var _caster: Node2D
 var _caster_z := 0
 var _dark: ColorRect
 
 
 func _ready() -> void:
+	super()
 	_caster = get_parent() as Node2D
 	_caster_z = _caster.z_index
 	_caster.z_index = CASTER_Z
@@ -45,21 +44,16 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	_time += delta
-	if _time >= duration:
-		queue_free()
-		return
-	var t := _time / duration
 	# 어둠: 순간 확 → 끝 30%에서 걷힘
-	_dark.color.a = darkness * clampf((1.0 - t) / 0.3, 0.0, 1.0)
-	queue_redraw()
+	_dark.color.a = darkness * clampf((1.0 - progress()) / 0.3, 0.0, 1.0)
+	super(delta)
 
 
 func _draw() -> void:
-	var t := _time / duration
+	var t := progress()
 	var flash := 1.0 - t  # 처음 가장 밝고 점점 사그라듦
 	var r := radius * (0.6 + 0.6 * t)  # 바깥으로 퍼짐
-	var spin := _time * 6.0
+	var spin := age * 6.0
 	# 무지개 고리
 	var segments := 36
 	for i in segments:

@@ -686,3 +686,22 @@
 - 남은 것 / 주의: 보스 반응엔 예고·표시 없음(ARC 자세 색·RIT 신호 sparkle은 기존 그대로). 확률은 전부 [임시] — 플레이로 맞출 것.
 - 판정:
 - 디렉터 메모:
+
+### #64 — 2026-12-06 — STEP 7A: 전투 VFX 기반 (공통 시스템 + 1차 적용)
+- 계기: 디렉터 STEP 7A 명세 — 기술·판정은 많은데 화면이 정적이라 타격감·가독성이 약함. 예쁜 연출보다 "무슨 일이 일어나는지"가 먼저 읽히게. 새 기술·규칙 없음.
+- 무엇을 바꿨나:
+  - **공통 시스템** `combat/effects/vfx.gd` (`Vfx`): 한 번 재생(duration)/루프(0), `Vfx.play(scene, 위치, from, follow)` — 고정(Effects 컨테이너) / 대상 추적(from의 자식), 자동 삭제, scale·rotation·좌우(scale.x), 앞/뒤 레이어(`back` → z 10 / -1, 배경 World는 z -10), `freeze_in_hitstop`(붙은 파이터 히트스톱 동안 시간 정지), 루프는 다시 보이면 처음부터. 그리는 도구(4갈래 스파클, 💥 버스트, 초승달 띠, 가늘어지는 줄 — 마디별 사각형이라 다각형이 깨지지 않음)와 두 캐릭터 색표(`palette`: PRISM 남색 테두리·하늘·흰 심·보라 / FLAME 검붉은 테두리·주홍·노란 심, 보스 페이즈가 오를수록 하얗게).
+  - 기존 이펙트를 모두 이 바탕으로: `Effect`(시트) Sprite2D → Vfx(직접 그림, 시트 씬 11개 루트 Node2D로), `rit_signal`, `arc_cancel_flash`. `Effect.spawn` 없어짐.
+  - **도형 이펙트** `shape_vfx.gd` (`ShapeVfx`, 임시 도형): SLASH·THRUST·RUSH·BEAM·GATHER·BURST·RING·SHIELD·STREAK × PRISM/FLAME. 기술에 붙으면 **그 기술 Hitbox 모양을 매 프레임 읽어** 크기·자리를 정한다(판정과 어긋나지 않게, 추적하는 후속 단계도 따라감). `hold_at`: 판정이 켜진 동안 가장 밝은 순간 유지(연격·돌진).
+  - **역할 구분** (Attack): 선딜 = `StartupVisual` 노드 / 판정 = 새 `Attack.active_vfx`(판정 첫 프레임에 한 번, 시전자를 따라가고 판정 뒤 잠깐 남음) 또는 `Visual` 노드 / 맞힘 = `Fighter.hit_effect`(시트) + 새 `impact_effect`(히트스톱 길수록 큼).
+  - **공통 VFX 1차**: hit spark(시트 + 문법별 터짐), slash trail(베기 잔상 — 히트스톱에 걸려 멈춤), dash afterimage(`Afterimage` — 2프레임마다 몸 복사, 몸 뒤, 순간이동한 자리에도), guard spark(`guard_effect` SHIELD — 가드·슈퍼아머 버팀, 공격 오는 쪽을 향함), RIT 신호(기존) + RIT·ARC 반격 순간 큰 터짐, ARC 받아냄 가능 구간 고리(`state_aura.gd` ARC — 자세 잡는 중엔 조여 오는 가는 고리), ARC 캔슬 어둠(기존), SBS 보강(격파 순간 파편 + 남은 시간만큼 줄어드는 고리), 보스 슈퍼아머 중 주황 테두리(ARMOR).
+  - **화면 흔들림** `camera/shake_camera.tscn` (아레나에, 화면은 그대로 offset만): 히트스톱 9f 이상 타격(≈ 막타·폭발), SBS 격파·ARC 받아냄·RIT·페이즈 전환(1.5배). 수치 `shake_camera_tuning.cfg`.
+  - **1차 적용** (기존 판정 그림 Polygon2D는 이 기술들에서 지움):
+    - Plyin(PRISM): BO 1·3 내려베기 / 2·4 올려베기, SN 프리즘 찌르기 연타(RUSH) → SNFinish 찌르기, SK 올려베기(+순간이동 잔상), AO 총구 스파클 + 탄 꼬리, BZ 선딜 빛 모으기(GATHER) + 광선(BEAM = 판정 범위 그대로, 프리즘 가장자리·흐르는 스파클).
+    - 보스(FLAME): O 1~3(+ O+) 선딜 주먹 불씨 모으기 + 불주먹(THRUST 끝 💥), IF(+) 돌진 불꼬리(STREAK) + 아머 테두리, BT(+) 선딜 큰 열기 모으기 + 💥 대폭발, BTChain(+) 연쇄 소폭발(타다닥), AGD(+) 불 올려치기 → AGDDive 낙하 꼬리 → AGDBlast 💥, IF+Burst·AGD+Blast·AGD+Drop·BT+Finish 💥.
+    - 상태: DETONATION·BEYOND 진입 💥 충격파(RING) + 큰 흔들림(기존 각성 폭발·코트 불 유지), 페이즈가 오를수록 보스 FLAME 이펙트 전부 커지고 하얗게 달아오름(`Fighter.vfx_heat`). SBS·RIT·ARC는 위.
+  - 이펙트 모양 수치는 각 이펙트 씬(`actors/*/effects/*.tscn`)에 — 그림 값이라 tuning 파일이 아니라 씬. 흔들림만 tuning.
+- 검증: 새 `combat/vfx_test.gd` OK — BO 판정 첫 프레임에 베기 잔상(그림 범위 = 판정 범위), 맞힘 터짐·시트, 히트스톱 중 베기 잔상 정지·터짐은 흐름, 한 번 재생 후 사라짐, 가드 스파크(따라감·앞·방향), 보스 O 불주먹, 대시 잔상(뒤·제자리), ARC/SBS/아머 표시 켜짐·꺼짐, BT 모으기 다시 켜지면 처음부터, 흔들림 후 멈춤. `a_skill_test` BZ 검사를 "광선 그림 = 판정"으로 갱신. 메인 씬 3600f 헤드리스: 오류·다각형 오류·[Tuning] 경고 없음. 전체 자가검사 21개 + vfx_test: 기존 실패(템포·자세 값 탓 — arbitration 9·combat 3·effect 1 등)와 항목·개수 같음, 새 실패 없음. 작은 스파클·빈 원호의 다각형 오류는 고친 뒤 재실행에서 없음.
+- 남은 것 / 주의: 화면으로 본 적 없음 — 크기·색·지속은 전부 [임시]. **배경이 거의 흰색**이라 밝은 빛 이펙트에 남색 테두리를 둘렀다(무대 미정 — open_questions). 1차 목록 밖 기술(LX, FL, SR, SG, RULE, END, RIT·ARC 동작 자체, 스타일 전환)은 기존 그림 그대로. 사운드 없음. 캐릭터 애니메이션은 그대로(공격 중 idle).
+- 판정:
+- 디렉터 메모:

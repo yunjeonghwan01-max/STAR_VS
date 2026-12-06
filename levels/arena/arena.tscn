@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://b3mbwagsbgpxb" path="res://actors/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" uid="uid://desbeebw3ramr" path="res://actors/enemies/boss/boss.tscn" id="2_boss"]
+[ext_resource type="PackedScene" path="res://camera/shake_camera.tscn" id="3_camera"]
 
 [sub_resource type="RectangleShape2D" id="floor_shape"]
 size = Vector2(1280, 40)
@@ -12,6 +13,7 @@ size = Vector2(40, 720)
 [node name="Arena" type="Node2D" unique_id=152232818]
 
 [node name="World" type="Node2D" parent="." unique_id=1940176051]
+z_index = -10
 
 [node name="Background" type="ColorRect" parent="World" unique_id=1592862596]
 offset_right = 1280.0
@@ -53,3 +55,5 @@ position = Vector2(960, 640)
 [node name="Projectiles" type="Node2D" parent="." groups=["projectile_container"]]
 
 [node name="Effects" type="Node2D" parent="." groups=["effect_container"]]
+
+[node name="ShakeCamera" parent="." unique_id=1876543210 instance=ExtResource("3_camera")]
