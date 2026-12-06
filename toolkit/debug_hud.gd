@@ -19,8 +19,7 @@ func _process(_delta: float) -> void:
 	)
 	if Engine.time_scale != 1.0:
 		text += "   SLOW x%.2f" % Engine.time_scale
-	if owner.tempo_label():
-		text += "   템포: %s" % owner.tempo_label()
+	text += "   템포: %s" % owner.tempo_label()
 	if owner.is_frame_advance():
 		text += "   FRAME ADVANCE (F5)"
 	elif tree.paused:

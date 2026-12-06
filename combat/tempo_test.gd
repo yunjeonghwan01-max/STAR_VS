@@ -56,7 +56,7 @@ func _run() -> void:
 	toolkit.cycle_tempo()
 	_check("프리셋 2 (%s)" % toolkit.tempo_label(), _boss.get_tempo() == toolkit.tempo_presets[1])
 	toolkit.cycle_tempo()
-	_check("파일값으로 돌아옴", _player.get_tempo() == file_tempo and toolkit.tempo_label() == "")
+	_check("파일값으로 돌아옴", _player.get_tempo() == file_tempo and toolkit.tempo_label() == "파일값")
 
 	toolkit.queue_free()
 	level.queue_free()

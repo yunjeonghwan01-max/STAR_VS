@@ -85,11 +85,13 @@ func cycle_tempo() -> void:
 		if not _tempo_saved.has(fighter):
 			_tempo_saved[fighter] = fighter.get_tempo()
 		fighter.set_tempo(_tempo_saved[fighter] if _tempo_index == 0 else tempo_presets[_tempo_index - 1])
+		var t := fighter.get_tempo()
+		print("[Toolkit] 템포: %s — %s 경직 ×%.2f, 히트스톱 ×%.2f, 기술 속도 ×%.2f, 에어본 ×%.2f" % [tempo_label(), fighter.name, t.x, t.y, t.z, t.w])
 
 
-## HUD용. 파일값이면 빈 문자열.
+## HUD·출력용 이름.
 func tempo_label() -> String:
-	return "" if _tempo_index == 0 else tempo_preset_names[_tempo_index - 1]
+	return "파일값" if _tempo_index == 0 else tempo_preset_names[_tempo_index - 1]
 
 
 func _process(_delta: float) -> void:
