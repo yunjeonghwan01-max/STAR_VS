@@ -122,6 +122,8 @@ var _attack_clock := 0.0
 @export var rit_signal_effect: PackedScene
 @export var arc_entry_effect: PackedScene
 @export var arc_counter_effect: PackedScene
+## 콤보 중 ARC 캔슬 연출 (온 맵 어둠 + 시전자 주위 프리즘 빛, arc_cancel_freeze 동안). 비어 있으면 정지만.
+@export var arc_cancel_effect: PackedScene
 @export var sbs_effect: CanvasItem
 ## ARC 자세에서 다른 기술로 빠져나갈 수 있는 구간 (arc_frame 기준, 양끝 포함) [임시, STEP 4.5].
 ## 기본: 자세가 선 뒤(받아냄 시작과 같음)부터 받아냄 구간 끝까지 — 헛침 후딜에선 못 빠져나감.
@@ -636,6 +638,11 @@ func start_arc() -> bool:
 				fighter._flash = fighter.visual.modulate  # 멈춘 동안 피격 번쩍이 다시 뜨지 않게 지금 색 유지
 			fighter.hitstop = maxi(fighter.hitstop, arc_cancel_freeze)
 		_flash = ARC_TINT
+		if arc_cancel_effect:
+			var fx := arc_cancel_effect.instantiate() as Node2D
+			fx.set(&"duration", arc_cancel_freeze / float(Engine.physics_ticks_per_second))
+			add_child(fx)
+			fx.global_position = _body_center()
 	if is_on_floor():
 		velocity.x = 0.0
 	return true

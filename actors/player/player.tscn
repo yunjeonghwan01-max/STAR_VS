@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://b3mbwagsbgpxb"]
 
+[ext_resource type="PackedScene" path="res://combat/effects/arc_cancel_flash.tscn" id="fx_arc_cancel"]
 [ext_resource type="Script" uid="uid://cn7bpaakb8lvc" path="res://actors/player/player.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://bvomt1j44i2up" path="res://assets/temporary/STAR_PLAYER_jump.png" id="2_15y17"]
 [ext_resource type="Texture2D" uid="uid://b64jhxr2upbk2" path="res://assets/characters/player/STAR_PLAYER_idle.png" id="2_idle"]
@@ -320,6 +321,7 @@ hit_effect = ExtResource("fx_hit")
 rit_signal_effect = ExtResource("fx_rit")
 arc_entry_effect = ExtResource("fx_arc")
 arc_counter_effect = ExtResource("fx_counter")
+arc_cancel_effect = ExtResource("fx_arc_cancel")
 sbs_effect = NodePath("SBSStars")
 
 [node name="Visual" type="Node2D" parent="." unique_id=2065112278]
