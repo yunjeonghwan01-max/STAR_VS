@@ -345,6 +345,20 @@ func _update_animation() -> void:
 	pass
 
 
+## HITSTUN이면 경직 애니메이션(땅 = hit, 공중·뜨는 중 = launch)을 틀고 true. 새로 맞을 때마다 처음부터.
+## 하위 클래스의 _update_animation이 맨 앞에서 부른다. 그 애니메이션이 없는 씬이면 false.
+func _play_hitstun_animation(restart: bool = false) -> bool:
+	if state != State.HITSTUN:
+		return false
+	var animation := &"hit" if is_on_floor() and velocity.y >= 0.0 else &"launch"
+	if not animation_player.has_animation(animation):
+		return false
+	if restart or animation_player.assigned_animation != animation:
+		animation_player.play(animation)
+		animation_player.seek(0.0, true)  # 히트스톱(재생 정지) 중에도 충격 장이 바로 보이게
+	return true
+
+
 func set_facing(direction: int) -> void:
 	facing = direction
 	visual.scale.x = direction
@@ -489,6 +503,7 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 			burn_left = hitbox.burn_frames
 			burn_damage = hitbox.burn_damage
 		log_event("피격 ← %s %s: -%d HP, 자세 +%.0f, 경직 %df%s, 히트스톱 %df" % [attacker, hitbox.get_parent().name, hitbox.damage, hitbox.posture_damage, hitstun, " 고정" if _pinned else "", hitstop])
+		_play_hitstun_animation(true)
 		_roll_rit_signal(hitbox)
 
 
@@ -652,6 +667,7 @@ func on_countered(stun: int) -> void:
 	hurtbox.invincible = false  # RIT 첫 동작이 끊겼다 — 히트스톱 동안 무적이 남지 않게
 	_flash = COUNTER_FLASH
 	log_event("ARC에 받아내짐 — %df 묶임" % stun)
+	_play_hitstun_animation(true)
 
 
 ## 상대 뒤(behind, 상대 너머) 또는 앞(내 쪽)으로 teleport_distance만큼 떨어진 곳에 순간이동하고 상대를 본다.

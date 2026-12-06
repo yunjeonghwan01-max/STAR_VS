@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## STEP 5 상태 이펙트 자가검사 (실제 아레나): 맞히면 맞힌 쪽 별이 Effects 컨테이너에 떴다가 사라짐, 가드엔 없음,
-## SBS 동안만 머리 위 별, ARC 진입·RIT 신호 이펙트, 보스 페이즈 각성 폭발 + 코트 불(페이즈마다 하나만).
+## 경직 애니(땅 hit / 뜨는 중 launch), SBS 동안만 머리 위 별, ARC 진입·RIT 신호 이펙트, 보스 페이즈 각성 폭발 + 코트 불(페이즈마다 하나만).
 ## 실행: godot --path . --headless -s res://combat/effect_test.gd
 
 var _ok := true
@@ -30,6 +30,10 @@ func _run() -> void:
 	await _until(func() -> bool: return effects.get_child_count() > 0, 40)
 	var spark := effects.get_child(0) as Effect
 	_check("맞히면 맞힌 쪽 별이 Effects에 (%s)" % [spark.scene_file_path.get_file() if spark else "-"], spark != null and spark.scene_file_path == boss.hit_effect.resource_path)
+	_check("땅에서 경직 → hit 애니 (%s)" % player.animation_player.assigned_animation, player.state == Fighter.State.HITSTUN and player.animation_player.assigned_animation == &"hit")
+	player.velocity.y = -300.0  # 뜨는 중이면 launch
+	player._play_hitstun_animation()
+	_check("뜨는 중 경직 → launch 애니", player.animation_player.assigned_animation == &"launch")
 	await _until(func() -> bool: return effects.get_child_count() == 0, 120)
 	_check("한 번 재생하고 사라짐", effects.get_child_count() == 0)
 

@@ -268,7 +268,7 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 │   │   ├── Player (PlayableFighter)          actors/player/player.tscn (+ player.gd, player_tuning.cfg) — 기본 사람 조작
 │   │   │   ├── Visual/Sprite2D               3×3 시트, frame은 AnimationPlayer가 바꾼다
 │   │   │   ├── BodyCollision
-│   │   │   ├── AnimationPlayer               idle / walk / run / jump / land
+│   │   │   ├── AnimationPlayer               idle / walk / run / jump / land / hit·launch (경직, Fighter._play_hitstun_animation)
 │   │   │   ├── Pushbox
 │   │   │   ├── Combat
 │   │   │   │   ├── Health / Posture / Hurtbox
@@ -283,7 +283,7 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 │   │   └── Boss (PlayableFighter)            actors/enemies/boss/boss.tscn (+ boss.gd, boss_tuning.cfg) — 기본 AI, 페이즈 NORMAL → DETONATION → BEYOND (boss.md "STEP 4")
 │   │       ├── Visual/Sprite2D
 │   │       ├── BodyCollision
-│   │       ├── AnimationPlayer               idle
+│   │       ├── AnimationPlayer               idle / hit·launch (경직)
 │   │       ├── Pushbox
 │   │       ├── Combat
 │   │       │   ├── Health / Posture / Hurtbox
