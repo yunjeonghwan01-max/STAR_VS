@@ -1,5 +1,9 @@
 [gd_scene format=3 uid="uid://desbeebw3ramr"]
 
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/boss_blast.wav" id="s_blast"]
+[ext_resource type="AudioStreamRandomizer" path="res://assets/temporary/audio/boss_hit_vary.tres" id="s_hit"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/dash.wav" id="s_dash"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/arc_cancel.wav" id="s_arc"]
 [ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/punch.tscn" id="v_punch"]
 [ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/fist_charge.tscn" id="v_fist"]
 [ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/heat_charge.tscn" id="v_heat"]
@@ -302,6 +306,9 @@ sbs_effect = NodePath("SBSStars")
 impact_effect = ExtResource("v_impact")
 guard_effect = ExtResource("v_guard")
 afterimage_color = Color(1.6, 0.5, 0.15, 0.7)
+impact_sfx = ExtResource("s_hit")
+dash_sfx = ExtResource("s_dash")
+arc_cancel_sfx = ExtResource("s_arc")
 phase_wave = ExtResource("v_wave")
 
 [node name="Visual" type="Node2D" parent="." unique_id=667105332]
@@ -481,6 +488,7 @@ shape = SubResource("if_hitbox_shape")
 [node name="BT" type="Node2D" parent="Combat" unique_id=1394939850 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
 active_vfx = ExtResource("v_blast")
+active_sfx = ExtResource("s_blast")
 follow_up = NodePath("../BTChain")
 follow_up_needs_hit = true
 
@@ -498,6 +506,7 @@ shape = SubResource("bt_hitbox_shape")
 [node name="BTChain" type="Node2D" parent="Combat" unique_id=1286057157 node_paths=PackedStringArray("first")]
 script = ExtResource("c_follow")
 active_vfx = ExtResource("v_chain")
+active_sfx = ExtResource("s_blast")
 first = NodePath("../BT")
 track = true
 
@@ -543,6 +552,7 @@ shape = SubResource("agddive_hitbox_shape")
 [node name="AGDBlast" type="Node2D" parent="Combat" unique_id=477103736]
 script = ExtResource("c_attack")
 active_vfx = ExtResource("v_blast")
+active_sfx = ExtResource("s_blast")
 
 [node name="Hitbox" type="Area2D" parent="Combat/AGDBlast" unique_id=1452283305]
 position = Vector2(50, -50)
@@ -695,6 +705,7 @@ shape = SubResource("if_hitbox_shape")
 [node name="IF+Burst" type="Node2D" parent="Combat" unique_id=1461284396]
 script = ExtResource("c_attack")
 active_vfx = ExtResource("v_blast")
+active_sfx = ExtResource("s_blast")
 
 [node name="Hitbox" type="Area2D" parent="Combat/IF+Burst" unique_id=1802970809]
 position = Vector2(60, -80)
@@ -712,6 +723,7 @@ polygon = PackedVector2Array(0, -170, 17.5, -120.3, 69.3, -130, 35, -90, 69.3, -
 [node name="BT+" type="Node2D" parent="Combat" unique_id=271836787 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
 active_vfx = ExtResource("v_chain")
+active_sfx = ExtResource("s_blast")
 follow_up = NodePath("../BT+Finish")
 follow_up_needs_hit = true
 
@@ -729,6 +741,7 @@ shape = SubResource("btp_hitbox_shape")
 [node name="BT+Finish" type="Node2D" parent="Combat" unique_id=1275741816 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
 active_vfx = ExtResource("v_blast")
+active_sfx = ExtResource("s_blast")
 follow_up = NodePath("../BT+Chain")
 follow_up_needs_hit = true
 
@@ -744,6 +757,7 @@ shape = SubResource("btpfinish_hitbox_shape")
 [node name="BT+Chain" type="Node2D" parent="Combat" unique_id=343211020 node_paths=PackedStringArray("first")]
 script = ExtResource("c_follow")
 active_vfx = ExtResource("v_chain")
+active_sfx = ExtResource("s_blast")
 first = NodePath("../BT+Finish")
 track = true
 
@@ -774,6 +788,7 @@ shape = SubResource("agdp_hitbox_shape")
 [node name="AGD+Blast" type="Node2D" parent="Combat" unique_id=1076084566 node_paths=PackedStringArray("first", "follow_up")]
 script = ExtResource("c_follow")
 active_vfx = ExtResource("v_blast")
+active_sfx = ExtResource("s_blast")
 first = NodePath("../AGD+")
 follow_up = NodePath("../AGD+Drop")
 follow_up_needs_hit = true
@@ -790,6 +805,7 @@ shape = SubResource("agdpblast_hitbox_shape")
 [node name="AGD+Drop" type="Node2D" parent="Combat" unique_id=1316586396]
 script = ExtResource("c_attack")
 active_vfx = ExtResource("v_blast")
+active_sfx = ExtResource("s_blast")
 
 [node name="Hitbox" type="Area2D" parent="Combat/AGD+Drop" unique_id=695467669]
 position = Vector2(60, -40)

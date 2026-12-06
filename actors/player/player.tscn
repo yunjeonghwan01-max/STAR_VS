@@ -1,5 +1,9 @@
 [gd_scene format=3 uid="uid://b3mbwagsbgpxb"]
 
+[ext_resource type="AudioStreamRandomizer" path="res://assets/temporary/audio/plyin_slash_vary.tres" id="s_slash"]
+[ext_resource type="AudioStreamRandomizer" path="res://assets/temporary/audio/plyin_hit_vary.tres" id="s_hit"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/dash.wav" id="s_dash"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/arc_cancel.wav" id="s_arc"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/slash.tscn" id="v_slash"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/slash_rise.tscn" id="v_slash_rise"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/thrust_rush.tscn" id="v_rush"]
@@ -336,6 +340,9 @@ sbs_effect = NodePath("SBSStars")
 impact_effect = ExtResource("v_impact")
 guard_effect = ExtResource("v_guard")
 afterimage_color = Color(0.4, 0.85, 1.6, 0.7)
+impact_sfx = ExtResource("s_hit")
+dash_sfx = ExtResource("s_dash")
+arc_cancel_sfx = ExtResource("s_arc")
 
 [node name="Visual" type="Node2D" parent="." unique_id=2065112278]
 
@@ -385,6 +392,7 @@ shape = SubResource("hurtbox_shape")
 [node name="BO" type="Node2D" parent="Combat" unique_id=744510892 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
 active_vfx = ExtResource("v_slash")
+active_sfx = ExtResource("s_slash")
 chain_next = NodePath("../BO2")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO" unique_id=1966861245]
@@ -463,6 +471,7 @@ polygon = PackedVector2Array(90, -120, 97, -87, 130, -80, 97, -73, 90, -40, 83, 
 [node name="BO2" type="Node2D" parent="Combat" unique_id=164970522 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
 active_vfx = ExtResource("v_slash_rise")
+active_sfx = ExtResource("s_slash")
 chain_next = NodePath("../BO3")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO2" unique_id=1076600666]
@@ -477,6 +486,7 @@ shape = SubResource("bo_hitbox_shape")
 [node name="BO3" type="Node2D" parent="Combat" unique_id=171712952 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
 active_vfx = ExtResource("v_slash")
+active_sfx = ExtResource("s_slash")
 chain_next = NodePath("../BO4")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO3" unique_id=2032902612]
@@ -491,6 +501,7 @@ shape = SubResource("bo_hitbox_shape")
 [node name="BO4" type="Node2D" parent="Combat" unique_id=1267484499]
 script = ExtResource("c_attack")
 active_vfx = ExtResource("v_slash_rise")
+active_sfx = ExtResource("s_slash")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO4" unique_id=222625117]
 position = Vector2(65, -90)

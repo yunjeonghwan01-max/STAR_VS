@@ -136,6 +136,14 @@ var _wall_push := 0.0
 @export var impact_effect: PackedScene
 @export var guard_effect: PackedScene
 @export var afterimage_color: Color = Color(0, 0, 0, 0)
+## STEP 7B 효과음 (combat/effects/sfx.gd — Sfx, 임시 소리 assets/temporary/audio). 비어 있으면 무음.
+##   impact_sfx: 내가 맞힐 때 — 공격 시작이 아니라 판정 결과로 (가드당하면 안 울림). 히트스톱이 길수록(강한 타격) 크고 낮게.
+##   dash_sfx: 대시·순간이동 / arc_cancel_sfx: 콤보 중 ARC 캔슬로 멈추는 순간
+@export var impact_sfx: AudioStream
+@export var dash_sfx: AudioStream
+@export var arc_cancel_sfx: AudioStream
+## 두 캐릭터가 같이 쓰는 소리(대시·ARC 캔슬)의 높낮이 배율 — 보스는 낮고 무겁게.
+@export var shared_sfx_pitch: float = 1.0
 ## ARC 자세에서 다른 기술로 빠져나갈 수 있는 구간 (arc_frame 기준, 양끝 포함) [임시, STEP 4.5].
 ## 기본: 자세가 선 뒤(받아냄 시작과 같음)부터 받아냄 구간 끝까지 — 헛침 후딜에선 못 빠져나감.
 @export var arc_exit_from: int = 6
@@ -434,6 +442,7 @@ func start_dash(direction: int) -> bool:
 	_dash_dir = direction
 	dash_left = dash_frames
 	velocity.x = direction * dash_speed
+	Sfx.play(dash_sfx, self, 0.0, shared_sfx_pitch)
 	return true
 
 
@@ -499,6 +508,7 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 		var power := hitbox.hitstop * by.hitstop_scale
 		if by.impact_effect:
 			Vfx.play(by.impact_effect, at, by).scale = Vector2.ONE * clampf(0.5 + power / 16.0, 0.6, 1.8)
+		Sfx.play(by.impact_sfx, by, minf(power / 2.0 - 8.0, 0.0), 1.1 - minf(power, 16.0) / 80.0)
 		ShakeCamera.hit(get_tree(), power)
 	var dealt := hitbox.guard_damage if guarded else hitbox.damage
 	add_ult(dealt * ult_gain_taken)
@@ -695,6 +705,7 @@ func start_arc() -> bool:
 		_flash = ARC_TINT
 		if arc_cancel_effect:
 			Vfx.play(arc_cancel_effect, body_center(), self, true).duration = arc_cancel_freeze / float(Engine.physics_ticks_per_second)
+		Sfx.play(arc_cancel_sfx, self, 0.0, shared_sfx_pitch)
 	if is_on_floor():
 		velocity.x = 0.0
 	return true
@@ -757,6 +768,7 @@ func _teleport_to(behind: bool) -> void:
 	var offset := side * teleport_distance if behind else -side * teleport_distance
 	if afterimage_color.a > 0.0:
 		Afterimage.leave(self, afterimage_color, 0.3)  # 떠난 자리
+	Sfx.play(dash_sfx, self, 0.0, shared_sfx_pitch)
 	# 몸(BodyCollision)은 서로 통과하므로 상대를 지나 벽에서만 멈춘다.
 	move_and_collide(Vector2(foe.global_position.x + offset - global_position.x, 0.0))
 	set_facing(-int(side) if behind else int(side))
