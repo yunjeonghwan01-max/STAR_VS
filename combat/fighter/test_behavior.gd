@@ -12,13 +12,15 @@ extends Node
 ## O가 맞으면(가드 포함) 모든 모드에서 연타 다음 타(chain_next)로 이어 친다 (STEP 3).
 ##   GUARD    - 제자리에서 플라인 반대쪽을 누르고 있다 (뒤로 가드 검증·자세 압박 실험용. 기획상 보스는 원래 가드하지 않는다)
 ##   ARC      - 제자리에서 ARC 카운터 자세를 반복 (repeat_interval 간격). 플라인 공격을 받아내는 샌드백
+##   TRAINING - 격투게임 연습장 "첫 타 후 가드": 처음엔 노가드, 맞은 뒤 경직이 한 번이라도 풀리면(FREE) 그때부터 가드.
+##              training_reset 프레임 동안 아무것도 안 맞으면(경직·가드 경직·SBS 아님) 다시 노가드. 공격·카운터 안 함
 ## PASSIVE를 뺀 모드 공통 카운터 (STEP 2D, 임시 반응 — 진짜 AI 아님):
 ##   자기 RIT 신호가 뜨면 rit_response_chance 확률로 rit_reaction 프레임 뒤 RIT,
 ##   플라인의 RIT 신호가 뜨면 recounter_chance 확률로 recounter_reaction 프레임 뒤 ARC (공격 중이면 캔슬 = 재카운터).
 ## 툴킷: F6 모드 순환, F7 공격 1회 요청 (FREE일 때만 받아들인다), F9 O 슈퍼아머 순환.
 ## 로그 접두어 [BossTest]는 예전 이름 그대로 둔다 (테스트 출력 호환).
 
-enum Mode { PASSIVE, REPEAT, APPROACH, GUARD, ARC }
+enum Mode { PASSIVE, REPEAT, APPROACH, GUARD, ARC, TRAINING }
 
 @export var mode: Mode = Mode.PASSIVE
 ## REPEAT·ARC: 공격(자세)이 끝난 뒤 다음까지 (프레임).
@@ -41,6 +43,8 @@ enum Mode { PASSIVE, REPEAT, APPROACH, GUARD, ARC }
 ## 플라인의 RIT 신호를 보고 ARC로 받아칠 확률 (0~1) / 반응까지 (프레임).
 @export var recounter_chance: float = 0.3
 @export var recounter_reaction: int = 6
+## TRAINING: 마지막으로 맞거나 막은 뒤 이 프레임 동안 조용하면 다시 노가드 [임시].
+@export var training_reset: int = 90
 
 var _wait := 0
 var _attack_requested := false
@@ -49,6 +53,10 @@ var _rit_in := -1
 var _recounter_in := -1
 var _saw_own_signal := false
 var _saw_target_signal := false
+## TRAINING: 이번 연습에서 맞았나 / 가드 중인가 / 조용히 지난 프레임.
+var _training_hit := false
+var _training_guard := false
+var _training_quiet := 0
 
 
 @onready var _fighter: PlayableFighter = get_parent()
@@ -63,6 +71,8 @@ func cycle_mode() -> void:
 		return
 	mode = ((mode + 1) % Mode.size()) as Mode
 	_wait = 0
+	_training_hit = false
+	_training_guard = false
 	print("[BossTest] %s 모드: %s" % [_fighter.name, Mode.keys()[mode]])
 
 
@@ -82,6 +92,8 @@ func request_attack() -> void:
 
 
 func mode_name() -> String:
+	if mode == Mode.TRAINING:
+		return "TRAINING (%s)" % ("가드" if _training_guard else "노가드")
 	return Mode.keys()[mode]
 
 
@@ -90,9 +102,11 @@ func control(boss: PlayableFighter) -> void:
 	var attack := boss.o_attack()
 	var target := _target(boss)
 	boss.hold_direction = 0
-	if mode == Mode.GUARD and target:
+	if mode == Mode.TRAINING:
+		_training(boss)
+	if (mode == Mode.GUARD or (mode == Mode.TRAINING and _training_guard)) and target:
 		boss.hold_direction = -1 if target.global_position.x > boss.global_position.x else 1
-	if mode != Mode.PASSIVE:
+	if mode != Mode.PASSIVE and mode != Mode.TRAINING:
 		_counters(boss, target)
 	if boss.state == Fighter.State.ATTACK and boss.attack.chain_next and boss.attack.can_cancel():
 		boss.start_attack(boss.attack.chain_next)
@@ -134,6 +148,22 @@ func control(boss: PlayableFighter) -> void:
 				pass
 			else:
 				boss.velocity.x = boss.facing * approach_speed
+
+
+func _training(boss: Fighter) -> void:
+	var busy := boss.state == Fighter.State.HITSTUN or boss.state == Fighter.State.GUARDSTUN or boss.state == Fighter.State.SBS
+	if busy:
+		_training_quiet = 0
+		_training_hit = _training_hit or boss.state != Fighter.State.GUARDSTUN
+		return
+	if _training_hit and not _training_guard:
+		_training_guard = true  # 콤보가 끊겼다: 이제부터 가드
+		boss.log_event("연습: 경직 풀림 → 가드")
+	_training_quiet += 1
+	if _training_quiet >= training_reset and (_training_hit or _training_guard):
+		_training_hit = false
+		_training_guard = false
+		boss.log_event("연습: %df 조용 → 노가드로 초기화" % training_reset)
 
 
 ## 신호마다 한 번만 반응 여부를 정하고, 정했으면 반응 시간 뒤에 실행한다 (그 전에 신호가 꺼지면 취소).

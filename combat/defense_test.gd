@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## 방어·자세(STEP 2B) 자가검사: 뒤로 가드 방향·조건, 피격 / 가드의 HP·자세 결과, 자세 회복,
-## SBS 진입·유지·종료, SBS 중 행동 제한과 추가 피격, 플라인·보스 공통 규칙, 프레임 진행·슬로모.
+## SBS 진입·유지·종료, SBS 중 행동 제한과 추가 피격, 플라인·보스 공통 규칙, 프레임 진행·슬로모, 보스 TRAINING(첫 타 후 가드).
 ## 실행: godot --path . --headless -s res://combat/defense_test.gd
 
 var _player: Fighter
@@ -153,6 +153,31 @@ func _run() -> void:
 	_check("SBS 중 공격·대시 입력 무시", _player.state == Fighter.State.SBS and _player.attack == null)
 	await _until(func() -> bool: return _player.state == Fighter.State.FREE, 300)
 	_check("플라인 SBS 끝 → 조작 복귀, 자세 0", _player.state == Fighter.State.FREE and _player.posture.posture == 0.0)
+
+	# 12. 보스 TRAINING(첫 타 후 가드): 첫 타 피격 → 경직 풀림 → 다음 타 가드 → 조용히 training_reset 지나면 다시 피격
+	_behavior.mode = _behavior.Mode.TRAINING
+	_boss.posture.reset()
+	await _until(func() -> bool: return _player.state == Fighter.State.FREE and _boss.state == Fighter.State.FREE, 300)
+	_place(400.0, 480.0)
+	await _frames(3)
+	await _tap("player_attack")
+	await _until(func() -> bool: return _boss.state == Fighter.State.HITSTUN, 60)
+	_check("TRAINING 첫 타는 노가드 (%s)" % _behavior.mode_name(), _boss.state == Fighter.State.HITSTUN and not _boss.last_guarded)
+	await _until(func() -> bool: return _boss.state == Fighter.State.FREE and _player.state == Fighter.State.FREE, 300)
+	await _frames(2)
+	_check("경직 풀림 → 가드 (%s)" % _behavior.mode_name(), "가드" in _behavior.mode_name() and not "노가드" in _behavior.mode_name())
+	_place(400.0, 480.0)
+	await _tap("player_attack")
+	await _until(func() -> bool: return _boss.state == Fighter.State.GUARDSTUN or _boss.state == Fighter.State.HITSTUN, 60)
+	_check("다음 타는 가드", _boss.state == Fighter.State.GUARDSTUN)
+	await _until(func() -> bool: return _boss.state == Fighter.State.FREE and _player.state == Fighter.State.FREE, 300)
+	await _frames(_behavior.training_reset + 2)
+	_check("조용히 %df → 노가드 (%s)" % [_behavior.training_reset, _behavior.mode_name()], "노가드" in _behavior.mode_name())
+	_place(400.0, 480.0)
+	await _tap("player_attack")
+	await _until(func() -> bool: return _boss.state == Fighter.State.GUARDSTUN or _boss.state == Fighter.State.HITSTUN, 60)
+	_check("초기화 뒤 첫 타는 다시 피격", _boss.state == Fighter.State.HITSTUN)
+	_behavior.mode = _behavior.Mode.PASSIVE
 
 	extra.queue_free()
 	print("[DefenseTest] OK" if _ok else "[DefenseTest] FAIL")
