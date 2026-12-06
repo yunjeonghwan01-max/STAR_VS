@@ -52,3 +52,19 @@
 - **공통**: 가드·상쇄·슈퍼아머, SBS 발생, RIT 신호·발동, ARC 진입·반격 성공.
 - **플라인**: A/B 스타일 전환, A 스타일 소리(BO 외 SN·SK·AO·BZ·LX·FL·SR·SG), 궁극기.
 - **보스**: O·IF·AGD 휘두름, 페이즈 전환·각성, 궁극기(RULE·END), GLOAT.
+
+## 도구 조사 — ElevenLabs SFX (2026-12-06)
+
+- **연결된 MCP**: `elevenlabs-mcp` 0.12.2(PyPI 최신), SDK `elevenlabs` 2.81. `text_to_sound_effects`가 넘기는 값은 text·duration(MCP가 0.5~5초로 제한)·loop·output_format뿐이다. **`model_id`·`prompt_influence`는 넘기지 않는다.**
+  - 그래서 STEP 7B의 6개는 서버 기본 모델 **`eleven_text_to_sound_v2`**(공식 문서: deprecated, 2027-03-01 제거)로 만들어졌고, prompt_influence는 기본값 0.3이었다.
+- **API** `POST /v1/sound-generation`: `model_id`(v2 / **v3**), `prompt_influence` 0~1(기본 0.3, 높을수록 프롬프트에 충실하고 변동이 적음), `duration_seconds` 0.5~30(생략하면 자동), `loop`, `output_format`(wav_48000 등 포함 — 44.1kHz PCM/WAV는 Pro 이상).
+  - seed·변주·레퍼런스 오디오 입력은 없다.
+  - v3는 공식 설명상 여러 지시를 더 잘 따르고, 더 자연스럽고, 차임처럼 높은 음에서 덜 찢어진다.
+- **MCP 밖에서 v3 쓰기**: 같은 API 키로 공식 API를 직접 부른다(`claude_comu/sfx/lab/run.py`). MCP를 고치거나 바꿀 필요는 없다.
+- **Flows 템플릿 API**: Pro 이상(현재 Creator — 402). Studio·Sound Effects 웹 화면에도 v3가 있다고 하지만, 타임라인 레이어링·SFX 편집·라이브러리는 문서에 명시가 없다(웹앱 수동 작업).
+- **비용**:
+  - 문서 기준은 길이를 지정하면 초당 40크레딧이다.
+  - STEP 7B 6개(요청 합 5.1초)는 실측 58크레딧이 줄었다(7708 → 7766). 문서 기준보다 적은데, 이유는 모른다.
+  - 잔여는 약 11.7만 크레딧이다.
+- **후처리**: Python + numpy·scipy·soundfile(mp3 디코딩)이 있다. 자르기·페이드·음량·필터·피치·레이어 합성이 가능하다. FFmpeg는 없다(필요하면 설치).
+  - 게임 안에서는 Sfx.play 두 번으로 레이어할 수 있다(추가 코드 없음).
