@@ -112,9 +112,11 @@ var _attack_clock := 0.0
 @export var arc_recovery: int = 20
 ## ARC 성공 시 상대가 묶이는 시간 (프레임). 반격이 닿을 때까지.
 @export var arc_stun: int = 40
+## 콤보 중 맞힌 공격을 캔슬해 ARC로 들어가는 순간 양쪽 모두 이만큼 멈춘다 (프레임, 연출 — 서로의 남은 시간 관계는 그대로) [임시].
+@export var arc_cancel_freeze: int = 10
 ## 상태 이펙트 (STEP 5, 임시 그림 assets/temporary/effects — 비어 있으면 없음, 몸 색 틴트는 그대로 보조).
 ##   hit_effect: 내가 맞힐 때 상대 몸(판정이 겹친 곳)에 뜨는 내 문법의 별 (플라인 스파클 / 보스 💥) — 투사체 포함
-##   rit_signal_effect: 내 RIT 신호가 켜지는 순간 번쩍 / arc_entry_effect: ARC 자세 진입 / arc_counter_effect: ARC로 받아낸 순간
+##   rit_signal_effect: 내 RIT 신호가 켜지는 순간 번쩍 (몸을 따라감) / arc_entry_effect: ARC 자세 진입 / arc_counter_effect: ARC로 받아낸 순간
 ##   sbs_effect: SBS 동안 켜 두는 루프 (자식 노드, 머리 위)
 @export var hit_effect: PackedScene
 @export var rit_signal_effect: PackedScene
@@ -299,7 +301,7 @@ func _physics_process(delta: float) -> void:
 		# 깜빡여서 일반 경직과 구별
 		visual.modulate = SBS_TINT if (sbs_left / 6) % 2 == 0 else Color.WHITE
 	elif rit_signal > 0:
-		visual.modulate = rit_color if (rit_signal / 3) % 2 == 0 else Color.WHITE
+		visual.modulate = rit_color  # 깜빡이지 않고 창 내내 켜 둠 — 켜진 동안 = 누를 수 있는 동안
 	elif state == State.ARC:
 		# 받아냄 가능 = 진한 파랑, 자세 잡는 중 = 옅은 파랑, 헛침 후딜 = 회색
 		visual.modulate = ARC_TINT if is_arc_active() else ARC_MISS_TINT if arc_frame > arc_startup + arc_window else ARC_TINT.lerp(Color.WHITE, 0.6)
@@ -569,7 +571,11 @@ func _tick_rit_signal() -> void:
 		rit_signal -= 1
 	if _rit_delay == 0:
 		rit_signal = rit_window
-		_spawn_effect(rit_signal_effect)
+		if rit_signal_effect:
+			# 넉백으로 밀려도 신호가 몸에 붙어 있게 Effects 컨테이너 대신 내 자식으로
+			var fx := rit_signal_effect.instantiate() as Node2D
+			add_child(fx)
+			fx.global_position = _body_center()
 		log_event("RIT 신호! (%df)" % rit_window)
 	if _rit_delay >= 0:
 		_rit_delay -= 1
@@ -611,7 +617,9 @@ func interrupt_by_rit() -> void:
 func start_arc() -> bool:
 	if arc_counter == null:
 		return false
+	var combo_cancel := false
 	if state == State.ATTACK and attack.cancelable:
+		combo_cancel = attack.landed  # 맞힌 공격을 캔슬 = 콤보 중 연결 ARC (헛친·선딜 캔슬은 멈춤 없음)
 		var foe := _opponent()
 		log_event("%s 캔슬 → ARC%s" % [attack.name, " (재카운터: 상대 RIT 신호)" if foe and foe.rit_signal > 0 else ""])
 		attack.stop()
@@ -622,6 +630,12 @@ func start_arc() -> bool:
 	state = State.ARC
 	arc_frame = 0
 	_spawn_effect(arc_entry_effect)
+	if combo_cancel and arc_cancel_freeze > 0:
+		for fighter: Fighter in get_tree().get_nodes_in_group(&"fighters"):
+			if fighter.hitstop <= 0:
+				fighter._flash = fighter.visual.modulate  # 멈춘 동안 피격 번쩍이 다시 뜨지 않게 지금 색 유지
+			fighter.hitstop = maxi(fighter.hitstop, arc_cancel_freeze)
+		_flash = ARC_TINT
 	if is_on_floor():
 		velocity.x = 0.0
 	return true

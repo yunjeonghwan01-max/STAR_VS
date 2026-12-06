@@ -83,7 +83,8 @@ func _test_bz() -> void:
 		else:
 			_player.hurtbox.receive_hit(_boss.o.hitbox)
 		_check("BZ %s → 광선 꺼짐" % interrupt, _player.attack != bz and not bz.hitbox.active and not bz.visual.visible)
-		await _until(func() -> bool: return _boss.state == Fighter.State.FREE, bz.hitbox.hitstun + 10)
+		# ARC 캔슬은 맞힌 공격이라 양쪽이 arc_cancel_freeze 동안 멈춘다 (보스 경직도 그만큼 늦게 풀림)
+		await _until(func() -> bool: return _boss.state == Fighter.State.FREE, bz.hitbox.hitstun + _player.arc_cancel_freeze + 10)
 		_check("BZ %s → 보스 풀림 (%s)" % [interrupt, Fighter.State.keys()[_boss.state]], _boss.state == Fighter.State.FREE)
 
 

@@ -1,7 +1,5 @@
 [gd_scene format=3 uid="uid://b3mbwagsbgpxb"]
 
-[ext_resource type="Texture2D" uid="uid://bk15jkmsiga63" path="res://assets/temporary/STAR_PLAYER_hit.png" id="hs_hit"]
-[ext_resource type="Texture2D" uid="uid://daptoga53ibxy" path="res://assets/temporary/STAR_PLAYER_launch.png" id="hs_launch"]
 [ext_resource type="Script" uid="uid://cn7bpaakb8lvc" path="res://actors/player/player.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://bvomt1j44i2up" path="res://assets/temporary/STAR_PLAYER_jump.png" id="2_15y17"]
 [ext_resource type="Texture2D" uid="uid://b64jhxr2upbk2" path="res://assets/characters/player/STAR_PLAYER_idle.png" id="2_idle"]
@@ -21,11 +19,13 @@
 [ext_resource type="Script" uid="uid://bx17y8ogjsb4r" path="res://combat/components/hurtbox/hurtbox.gd" id="c_hurtbox"]
 [ext_resource type="Script" uid="uid://1257w2c76rbl" path="res://combat/components/posture/posture.gd" id="c_posture"]
 [ext_resource type="Script" uid="uid://b286fhjkc7yy6" path="res://combat/fighter/test_behavior.gd" id="c_test"]
-[ext_resource type="PackedScene" path="res://actors/player/effects/hit_spark.tscn" id="fx_hit"]
-[ext_resource type="PackedScene" path="res://actors/player/effects/sbs_stars.tscn" id="fx_sbs"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/arc_entry.tscn" id="fx_arc"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/arc_counter.tscn" id="fx_counter"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/hit_spark.tscn" id="fx_hit"]
 [ext_resource type="PackedScene" path="res://combat/effects/rit_signal.tscn" id="fx_rit"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/sbs_stars.tscn" id="fx_sbs"]
+[ext_resource type="Texture2D" uid="uid://bk15jkmsiga63" path="res://assets/temporary/STAR_PLAYER_hit.png" id="hs_hit"]
+[ext_resource type="Texture2D" uid="uid://daptoga53ibxy" path="res://assets/temporary/STAR_PLAYER_launch.png" id="hs_launch"]
 
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(48, 150)
@@ -43,6 +43,35 @@ tracks/0/keys = {
 "transitions": PackedFloat32Array(1),
 "update": 1,
 "values": [0]
+}
+
+[sub_resource type="Animation" id="anim_hit"]
+resource_name = "hit"
+length = 0.12
+step = 0.01
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visual/Sprite2D:texture")
+tracks/0/interp = 0
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("hs_hit")]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visual/Sprite2D:frame")
+tracks/1/interp = 0
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.05, 0.12),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [0, 1, 2]
 }
 
 [sub_resource type="Animation" id="anim_idle"]
@@ -133,6 +162,35 @@ tracks/1/keys = {
 "values": [7, 8]
 }
 
+[sub_resource type="Animation" id="anim_launch"]
+resource_name = "launch"
+length = 0.14
+step = 0.01
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visual/Sprite2D:texture")
+tracks/0/interp = 0
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("hs_launch")]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visual/Sprite2D:frame")
+tracks/1/interp = 0
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.06, 0.14),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [0, 1, 2]
+}
+
 [sub_resource type="Animation" id="anim_run_loop"]
 resource_name = "run"
 length = 0.63
@@ -193,72 +251,14 @@ tracks/1/keys = {
 "values": [0, 1, 2, 3, 4, 5, 6, 7]
 }
 
-[sub_resource type="Animation" id="anim_hit"]
-resource_name = "hit"
-length = 0.12
-step = 0.01
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Visual/Sprite2D:texture")
-tracks/0/interp = 0
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 1,
-"values": [ExtResource("hs_hit")]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Visual/Sprite2D:frame")
-tracks/1/interp = 0
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.12),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 1,
-"values": [0, 1, 2]
-}
-
-[sub_resource type="Animation" id="anim_launch"]
-resource_name = "launch"
-length = 0.14
-step = 0.01
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Visual/Sprite2D:texture")
-tracks/0/interp = 0
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 1,
-"values": [ExtResource("hs_launch")]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Visual/Sprite2D:frame")
-tracks/1/interp = 0
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.14),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 1,
-"values": [0, 1, 2]
-}
-
 [sub_resource type="AnimationLibrary" id="anim_library"]
 _data = {
-&"hit": SubResource("anim_hit"),
-&"launch": SubResource("anim_launch"),
 &"RESET": SubResource("Animation_bop6h"),
+&"hit": SubResource("anim_hit"),
 &"idle": SubResource("anim_idle"),
 &"jump": SubResource("Animation_15y17"),
 &"land": SubResource("anim_land"),
+&"launch": SubResource("anim_launch"),
 &"run": SubResource("anim_run_loop"),
 &"walk": SubResource("anim_run")
 }
@@ -302,11 +302,6 @@ radius = 120.0
 [node name="Player" type="CharacterBody2D" unique_id=80013499 node_paths=PackedStringArray("o_a", "o_b", "skill_up_b", "skill_neutral_b", "skill_down_b", "skill_up_a", "skill_neutral_a", "skill_down_a", "ult_a", "style_ab", "style_ba", "rit_attack", "arc_counter", "sbs_effect")]
 collision_layer = 0
 script = ExtResource("1_script")
-hit_effect = ExtResource("fx_hit")
-rit_signal_effect = ExtResource("fx_rit")
-arc_entry_effect = ExtResource("fx_arc")
-arc_counter_effect = ExtResource("fx_counter")
-sbs_effect = NodePath("SBSStars")
 human_by_default = true
 o_a = NodePath("Combat/AO")
 o_b = NodePath("Combat/BO")
@@ -321,6 +316,11 @@ style_ab = NodePath("Combat/AB")
 style_ba = NodePath("Combat/BA")
 rit_attack = NodePath("Combat/RIT")
 arc_counter = NodePath("Combat/ARC")
+hit_effect = ExtResource("fx_hit")
+rit_signal_effect = ExtResource("fx_rit")
+arc_entry_effect = ExtResource("fx_arc")
+arc_counter_effect = ExtResource("fx_counter")
+sbs_effect = NodePath("SBSStars")
 
 [node name="Visual" type="Node2D" parent="." unique_id=2065112278]
 
@@ -718,6 +718,6 @@ polygon = PackedVector2Array(0, -150, 40.2, -97, 106.1, -106.1, 97, -40.2, 150, 
 script = ExtResource("c_test")
 rush_slot = &"up"
 
-[node name="SBSStars" parent="." instance=ExtResource("fx_sbs")]
+[node name="SBSStars" parent="." unique_id=371881900 instance=ExtResource("fx_sbs")]
 visible = false
 position = Vector2(0, -172)

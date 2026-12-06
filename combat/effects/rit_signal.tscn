@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/temporary/effects/star-rit-signal.png" id="2_sheet"]
 
 [node name="RitSignal" type="Sprite2D"]
+scale = Vector2(2, 2)
 texture = ExtResource("2_sheet")
 centered = false
 offset = Vector2(-60, -60)

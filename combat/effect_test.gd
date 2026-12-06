@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## STEP 5 상태 이펙트 자가검사 (실제 아레나): 맞히면 맞힌 쪽 별이 Effects 컨테이너에 떴다가 사라짐, 가드엔 없음,
-## 경직 애니(땅 hit / 뜨는 중 launch), SBS 동안만 머리 위 별, ARC 진입·RIT 신호 이펙트, 보스 페이즈 각성 폭발 + 코트 불(페이즈마다 하나만).
+## 경직 애니(땅 hit / 뜨는 중 launch), SBS 동안만 머리 위 별, ARC 진입·RIT 신호 이펙트(몸에 붙음), 콤보 중 ARC 캔슬 정지, 보스 페이즈 각성 폭발 + 코트 불(페이즈마다 하나만).
 ## 실행: godot --path . --headless -s res://combat/effect_test.gd
 
 var _ok := true
@@ -68,7 +68,27 @@ func _run() -> void:
 	await _until(func() -> bool: return boss.start_attack(boss.o), 60)
 	await _until(func() -> bool: return player.rit_signal > 0, 60)
 	await _frames(1)
-	_check("RIT 신호 번쩍", _has(effects, player.rit_signal_effect))
+	_check("RIT 신호 번쩍 (몸을 따라감)", _has(player, player.rit_signal_effect))
+	_check("RIT 신호 동안 몸 색 고정", player.visual.modulate == player.rit_color)
+
+	# 맞힌 공격을 캔슬해 ARC → 양쪽이 arc_cancel_freeze 동안 멈춤. 헛친 공격 캔슬은 안 멈춤
+	player.rit_chance_full_hp = 0.0
+	player.rit_chance_low_hp = 0.0
+	await _until(func() -> bool: return player.state == Fighter.State.FREE and boss.state == Fighter.State.FREE, 180)
+	player.position = Vector2(400, 638)
+	boss.position = Vector2(480, 638)
+	player.set_facing(1)
+	var bo: Attack = player.get_node(^"Combat/BO")
+	player.start_attack(bo)
+	await _until(func() -> bool: return bo.landed and player.hitstop == 0, 60)
+	player.start_arc()
+	_check("맞힌 공격 캔슬 ARC → 양쪽 멈춤 (%d / %d)" % [player.hitstop, boss.hitstop], player.state == Fighter.State.ARC and player.hitstop >= player.arc_cancel_freeze and boss.hitstop >= player.arc_cancel_freeze)
+	await _until(func() -> bool: return player.state == Fighter.State.FREE and boss.state == Fighter.State.FREE, 180)
+	player.position = Vector2(100, 638)
+	player.start_attack(bo)
+	await _frames(1)
+	player.start_arc()
+	_check("헛친 공격 캔슬 ARC → 안 멈춤", player.state == Fighter.State.ARC and player.hitstop == 0 and boss.hitstop == 0)
 
 	# 보스 각성: DETONATION → 폭발 + 주황 불, BEYOND → 검붉은 폭발 + 검붉은 불만
 	await _until(func() -> bool: return boss.state == Fighter.State.FREE, 120)
