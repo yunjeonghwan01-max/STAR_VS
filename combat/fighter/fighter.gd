@@ -77,6 +77,9 @@ const ARC_DEFENSE_PRIORITY := 2
 var _attack_clock := 0.0
 ## 피격 넉백이 땅에서 줄어드는 정도 (px/s²). 클수록 덜 밀려남.
 @export var knockback_friction: float = 1200.0
+## 벽 반동: 상대가 벽에 막혀 못 밀려난 넉백 거리를 이 비율만큼 때린 쪽(근접 공격)이 대신 뒤로 밀려난다. 0 = 끔.
+@export var wall_push_scale: float = 1.0
+var _wall_push := 0.0
 ## 대시 속도 (px/s).
 @export var dash_speed: float = 1000.0
 ## 대시 지속 (프레임).
@@ -291,6 +294,9 @@ func _physics_process(delta: float) -> void:
 		_rit_delay = -1
 	hurtbox.invincible = attack != null and attack.is_invincible()
 
+	if _wall_push != 0.0:
+		move_and_collide(Vector2(_wall_push * delta, 0.0))
+		_wall_push = move_toward(_wall_push, 0.0, knockback_friction * delta)
 	var before_x := global_position.x
 	move_and_slide()
 	if state == State.DASH and is_on_wall():
@@ -497,18 +503,34 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 		state = State.GUARDSTUN
 		guardstun = hitbox.guardstun
 		velocity = Vector2(hitbox.get_knockback_velocity().x, 0.0)
+		_wall_bounce(by, hitbox)
 		log_event("가드 ← %s: -%d HP, 자세 +%.0f, 가드 경직 %df" % [attacker, hitbox.guard_damage, hitbox.guard_posture_damage, hitbox.guardstun])
 	else:
 		state = State.HITSTUN
 		hitstun = roundi(hitbox.hitstun * (by.hitstun_scale if by else 1.0))
 		_pinned = hitbox.pin
 		velocity = Vector2.ZERO if _pinned else _juggle(hitbox.get_knockback_velocity())
+		_wall_bounce(by, hitbox)
 		if hitbox.burn_frames > 0:
 			burn_left = hitbox.burn_frames
 			burn_damage = hitbox.burn_damage
 		log_event("피격 ← %s %s: -%d HP, 자세 +%.0f, 경직 %df%s, 히트스톱 %df" % [attacker, hitbox.get_parent().name, hitbox.damage, hitbox.posture_damage, hitstun, " 고정" if _pinned else "", hitstop])
 		_play_hitstun_animation(true)
 		_roll_rit_signal(hitbox)
+
+
+## 벽 반동: 땅에서 받은 수평 넉백이 벽에 막히면, 막힌 거리만큼 때린 쪽(근접 공격만, 투사체 아님)이 대신 밀려난다.
+## 구석에서도 한 대 맞을 때마다 간격이 벌어진다 (양쪽 다 적용).
+func _wall_bounce(by: Fighter, hitbox: HitboxComponent) -> void:
+	if by == null or not hitbox.get_parent() is Attack or velocity.y != 0.0 or velocity.x == 0.0 or not is_on_floor():
+		return
+	var travel := velocity.x * absf(velocity.x) / (2.0 * knockback_friction)  # 마찰로 멈출 때까지 갈 거리
+	var wall := move_and_collide(Vector2(travel, 0.0), true)
+	if wall == null or absf(wall.get_normal().x) < 0.7:
+		return
+	var blocked := absf(wall.get_remainder().x) * by.wall_push_scale
+	by._wall_push = -signf(travel) * sqrt(2.0 * by.knockback_friction * blocked)
+	log_event("벽 반동: %.0fpx 막힘 → %s 밀려남" % [blocked, by.name])
 
 
 func _tick_burn() -> void:

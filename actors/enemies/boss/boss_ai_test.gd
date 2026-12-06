@@ -96,6 +96,19 @@ func _run() -> void:
 	_check("RULE: 상대 SBS 아니어도 쓸 수 있음", _ai._choose(_boss, 0) == "ult" and _player.state != Fighter.State.SBS)
 	_ai.reset()
 
+	# 10. 구석: 벽 반동으로 보스가 밀려나며 O 연타가 이어지고, 루트가 끝나면 물러난다
+	_ai.route_normal = PackedStringArray(["o", "o", "o"])
+	await _round(_ai.o_range, 40.0)
+	var start_x := _boss.position.x
+	seen = await _watch_route()
+	_check("구석 O 연타 끝까지 (%s)" % ", ".join(seen), seen.has("O3"))
+	_check("벽 반동: 보스가 밀려남 (%.0f → %.0f)" % [start_x, _boss.position.x], _boss.position.x > start_x + 30.0)
+	await _until(func() -> bool: return _ai._intent == _ai.Intent.BACK, 60)
+	var gap := _boss.position.x - _player.position.x
+	await _until(func() -> bool: return _ai._intent != _ai.Intent.BACK, 120)
+	_check("구석 풀어줌: 물러남 (간격 %.0f → %.0f)" % [gap, _boss.position.x - _player.position.x], _boss.position.x - _player.position.x > gap + 40.0)
+	_ai.reset()
+
 	# 측정: 페이즈별 기본 루트가 지금 수치로 어디까지 이어지나 (NORMAL → DETONATION → BEYOND)
 	_ai.route_normal = tuned_route
 	print("[Route] ── 측정 (이어갈 확률 1, 쿨타임·ULT 채움, 플라인이 o_range 앞에 서 있음) ──")

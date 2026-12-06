@@ -7,7 +7,7 @@ extends Node
 ## (RAMPAGE·GLOAT = 묶음 B, RIT·ARC 반응 = 묶음 C.)
 ## 수치·루트 = boss_tuning.cfg [BossAI]. 페이즈별 값은 Vector3(NORMAL, DETONATION, BEYOND). 무작위는 보스 rng (테스트에서 seed 고정).
 
-enum Intent { NONE, WALK, WAIT, DASH, ATTACK }
+enum Intent { NONE, WALK, WAIT, DASH, ATTACK, BACK }
 
 ## 걷기 속도 (픽셀/초).
 @export var walk_speed := Vector3(150.0, 200.0, 240.0)
@@ -34,6 +34,9 @@ enum Intent { NONE, WALK, WAIT, DASH, ATTACK }
 ## 콤보 루트. 단계 = o / up / neutral / down / ult (페이즈 열은 slot_attack이 해석) / arc (맞힌 공격 캔슬 → ARC → 전환) / dash.
 ## "ult|up" = 앞의 것을 쓸 수 없으면 뒤의 것. 고른 기술의 단계부터 들어간다 (없으면 그 기술 하나).
 ## 기본값은 2026-12-06 묵직 템포·디렉터 수치로 측정해 끝까지 맞는 루트 (boss_ai_test 측정 출력).
+## 구석 풀어주기: 콤보(루트)가 끝났을 때 상대 뒤 벽까지 corner_margin(픽셀) 안이면, release_frames 동안 공격 없이 뒤로 물러난다.
+@export var corner_margin := 140.0
+@export var release_frames := Vector3(60.0, 45.0, 30.0)
 @export var route_normal := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "o", "up", "ult"])
 @export var route_detonation := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "up"])
 @export var route_beyond := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "ult|up"])
@@ -70,6 +73,8 @@ func control(boss: PlayableFighter) -> void:
 		return
 	if not _route.is_empty():
 		_follow_route(boss)
+		if _route.is_empty() and boss.state == Fighter.State.FREE and _cornered(boss):
+			_intend(Intent.BACK, int(release_frames[boss._column()]), "구석 풀어줌 — 물러남")
 	if boss.state != Fighter.State.FREE:
 		_hold = 0  # 맞았거나 대시 중이었다 — 풀리면 새로 정함
 		return
@@ -123,6 +128,9 @@ func _stalk(boss: PlayableFighter) -> void:
 		_face(boss)
 	if _intent == Intent.WALK:
 		boss.velocity.x = boss.facing * walk_speed[boss._column()]
+	elif _intent == Intent.BACK:
+		_face(boss)
+		boss.velocity.x = -boss.facing * walk_speed[boss._column()]
 
 
 ## 결정 기회: 거리(수평·수직)·상대 상태·스타일·공격 여부·자세 게이지·기술 가용으로 의도를 하나 정한다.
@@ -171,6 +179,13 @@ func _intend(intent: Intent, hold: int, why: String) -> void:
 func _can_use(boss: PlayableFighter, slot: StringName, dist: float) -> bool:
 	var a := boss.slot_attack(slot, boss._column())
 	return a != null and a.cooldown_left == 0 and boss.ult >= a.ult_cost and (a.start_range <= 0.0 or dist <= a.start_range)
+
+
+## 상대 뒤(보스 반대쪽) corner_margin 안에 벽이 있나.
+func _cornered(boss: PlayableFighter) -> bool:
+	var away := signf(_target.global_position.x - boss.global_position.x)
+	var wall := _target.move_and_collide(Vector2(away * corner_margin, 0.0), true)
+	return wall != null and absf(wall.get_normal().x) > 0.7
 
 
 func _ult_ready(boss: PlayableFighter) -> bool:
