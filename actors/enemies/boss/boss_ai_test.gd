@@ -3,6 +3,8 @@ extends SceneTree
 ## 보스 AI 묶음 A 자가검사 (실제 아레나, 최신 디렉터 튜닝·묵직 템포 그대로, seed 고정). 플라인은 사람 조작(입력 없음 = 서 있음).
 ## 멀면 접근해서 공격, 걷기 의도 유지, 맞힌 O → 연타 → 다음 기술로 루트 진행, 가드당하면 O 연타만, 못 쓰는 기술 → 루트 끝·재평가,
 ## arc 단계(맞힌 O 캔슬 → ARC → 전환 O), 역할 바꾸기 → 예약 비움, DETONATION 열 해석, ADF에 SBS 조건 없음, 보스는 가드 안 함.
+## 묶음 B: 폭주 = 일부러 끊지 않음, 시간 끝 → 콤보 마무리 뒤 GLOAT(공격·접근 없음, 시간 끝/맞으면 STALK), 폭주 중 맞으면 STALK + 재진입 간격,
+## 페이즈 전환 직후 폭주, F8 기분 순환.
 ## 끝에 페이즈별 루트가 실제로 어디까지 이어지는지 [Route] 측정 출력 (검사 아님 — 루트 조정용).
 ## 실행: godot --path . --headless -s res://actors/enemies/boss/boss_ai_test.gd
 
@@ -30,6 +32,8 @@ func _run() -> void:
 	_boss.rit_chance_low_hp = 0.0
 	_player.style = 1  # B (근거리) — A면 AI가 대시로 거리를 지움
 	_ai.pause_chance = Vector3.ZERO
+	_ai.rampage_chance = Vector3.ZERO  # 기분 무작위 끔 — 묶음 B 검사에서 직접 켬
+	_ai.gloat_after_combo = Vector3.ZERO
 	var tuned_route: PackedStringArray = _ai.route_normal
 
 	# 1. 멀면 걸어서 접근 → 사거리에서 공격, 걷기 의도는 walk_hold 최소만큼 유지
@@ -109,11 +113,71 @@ func _run() -> void:
 	_check("구석 풀어줌: 물러남 (간격 %.0f → %.0f)" % [gap, _boss.position.x - _player.position.x], _boss.position.x - _player.position.x > gap + 40.0)
 	_ai.reset()
 
+	# 11. 폭주: 연결 확률 0이어도 일부러 끊지 않음 → 시간이 다 되면 콤보를 마저 끝내고 GLOAT
+	_ai.route_normal = PackedStringArray(["o", "o", "o", "neutral"])
+	_ai.route_continue = Vector3.ZERO
+	await _round(_ai.o_range)
+	_ai._enter_rampage(_boss, "테스트")
+	_ai._mood_left = 5  # 루트 도중에 시간 끝
+	seen = await _watch_route()
+	_check("폭주: 끊지 않고 IF까지 (%s)" % ", ".join(seen), seen.has("IF"))
+	_check("폭주 시간 끝 → 콤보 마무리 뒤 GLOAT (%s)" % _ai.status(), _ai._mood == _ai.Mood.GLOAT)
+	await _until(func() -> bool: return _ai._gloat_started, 200)
+	var gloat_gap := absf(_boss.position.x - _player.position.x)
+	var gloat_len: int = _ai._mood_left
+	var attacked := false
+	var closest := gloat_gap
+	for i in gloat_len - 1:
+		attacked = attacked or _boss.state == Fighter.State.ATTACK or _boss.state == Fighter.State.DASH
+		closest = minf(closest, absf(_boss.position.x - _player.position.x))
+		await _frames(1)
+	_check("GLOAT %df: 공격·대시·접근 안 함 (간격 %.0f, 가장 가까이 %.0f)" % [gloat_len, gloat_gap, closest], not attacked and closest > gloat_gap - 1.0)
+	await _until(func() -> bool: return _ai._mood == _ai.Mood.STALK, 10)
+	_check("GLOAT 시간 끝 → STALK, 폭주 재진입 간격 (%d)" % _ai._rampage_cd, _ai._rampage_cd > 0)
+	_ai.rampage_chance = Vector3.ONE
+	_ai._decide(_boss, 300.0)
+	_check("재진입 간격 동안은 폭주 안 함", _ai._mood == _ai.Mood.STALK)
+	_ai.rampage_chance = Vector3.ZERO
+	_ai.route_continue = Vector3.ONE
+
+	# 12. GLOAT 중 첫 공략(맞음) → 바로 STALK
+	await _round(60.0)
+	_ai._set_mood(_ai.Mood.GLOAT, "테스트")
+	await _until(func() -> bool: return _ai._gloat_started, 60)
+	_check("GLOAT 보장 구간", _ai.in_gloat_guard())
+	_player.start_attack(bo)
+	await _until(func() -> bool: return _boss.state == Fighter.State.HITSTUN, 60)
+	await _until(func() -> bool: return _ai._mood != _ai.Mood.GLOAT, 30)  # 히트스톱 뒤 첫 틱
+	_check("GLOAT 중 맞음 → STALK (%s)" % _ai.status(), _ai._mood == _ai.Mood.STALK)
+
+	# 13. 폭주 중 맞으면 바로 STALK (GLOAT 없음)
+	await _round(60.0)
+	_player.start_attack(bo)
+	await _until(func() -> bool: return _boss.state == Fighter.State.HITSTUN, 60)
+	_ai._enter_rampage(_boss, "테스트")
+	await _until(func() -> bool: return _ai._mood != _ai.Mood.RAMPAGE, 30)
+	_check("폭주 중 맞음 → STALK (%s)" % _ai.status(), _ai._mood == _ai.Mood.STALK and _ai._rampage_cd > 0)
+
+	# 14. F8: STALK → RAMPAGE → GLOAT → STALK
+	await _round(500.0)
+	var moods := PackedStringArray()
+	for i in 3:
+		_ai.cycle_mood()
+		moods.append(_ai.Mood.keys()[_ai._mood])
+	_check("F8 기분 순환 (%s)" % " → ".join(moods), moods == PackedStringArray(["RAMPAGE", "GLOAT", "STALK"]))
+	_check("F8 순환 뒤 GLOAT 색 꺼짐", _boss.modulate == Color.WHITE)
+
 	# 측정: 페이즈별 기본 루트가 지금 수치로 어디까지 이어지나 (NORMAL → DETONATION → BEYOND)
 	_ai.route_normal = tuned_route
 	print("[Route] ── 측정 (이어갈 확률 1, 쿨타임·ULT 채움, 플라인이 o_range 앞에 서 있음) ──")
 	await _measure()
-	await _next_phase()
+	# 15. 페이즈 전환 직후 폭주 (기존 전환 동작이 끝나고 FREE가 되면)
+	await _round(500.0)
+	await _frames(2)
+	_boss.request_phase_step("테스트")
+	await _until(func() -> bool: return _boss.phase == 1 and _boss.state == Fighter.State.FREE, 300)
+	await _frames(2)
+	_check("페이즈 전환 직후 폭주 (%s)" % _ai.status(), _ai._mood == _ai.Mood.RAMPAGE)
 	# 9. DETONATION: 같은 루트 단계가 강화 기술로 해석됨
 	_check("DETONATION: neutral → IF+", _ai._resolve(_boss, "neutral") == _boss.skill_neutral_det)
 	await _measure()

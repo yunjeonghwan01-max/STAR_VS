@@ -652,3 +652,16 @@
 - 남은 것 / 주의: 예전 스프라이트 `assets/temporary/effects/star-rit-signal.png`는 안 쓰게 됨 (지우지 않음). RIT 창 자체(15f = 0.25초)는 그대로.
 - 판정:
 - 디렉터 메모:
+
+### #61 — 2026-12-06 — 보스 AI 묶음 B: RAMPAGE(폭주) · GLOAT(여유)
+- 계기: STEP 6 명세 묶음 B (디렉터 "2단계 만들어줘").
+- 무엇을 바꿨나 (`actors/enemies/boss/boss_ai.gd`):
+  - **RAMPAGE**: `rampage_frames`(180/240/300f) 동안 멈칫·걷기 유지·일부러 끊기 없음, 걷다가도 매 틱 다시 정함, 230px보다 멀면 대시 — 행동할 수 있게 되는 즉시 다음 행동. 후딜·캔슬·쿨타임은 Fighter 규칙 그대로. 시간 끝 → 하던 콤보를 끝까지 마친 뒤 GLOAT. 폭주 중 맞으면(경직·SBS) 바로 STALK. 재진입 간격 `rampage_cooldown` 360f.
+  - 계기: 의도를 새로 정할 때마다 1회 `rampage_chance`(6/12/20%) · 플라인 A 스타일로 BT 거리 밖 `zoning_frames` 150f · 자동 페이즈 전환 동작이 끝난 직후(간격 무시, 기존 전환 정책 그대로).
+  - **GLOAT**: 폭주가 끝났을 때, 또는 STALK에서 콤보를 끝까지 맞혔을 때 `gloat_after_combo`(50/35/20%). 후속타까지 끝나고 땅에서 FREE가 된 순간부터 `gloat_frames`(90/60/40f) 셈. 그동안 공격·대시·접근 없음 — 바라보고 서 있음, 플라인이 구석이면 뒤로 물러남. 맞으면(첫 공략) 바로 STALK, 시간 끝 → STALK. 처음 `gloat_guard`(30/30/24f) = 보장 구간 (`in_gloat_guard()` — 묶음 C 반응이 쓸 것). 임시 표시: 몸 전체 밝게(`gloat_tint`).
+  - 툴킷 **F8** (`tool_ai_mood`, 새 키 — 기존과 겹치지 않음): 기분 강제 순환 STALK → RAMPAGE → GLOAT → STALK. HUD 보스 줄: `AI 기분 남은f(보장) · 의도 · 루트`.
+  - 수치 전부 boss_tuning `[BossAI]` [임시]. 문서: boss.md AI 절(RAMPAGE 끝 조건을 "시간 끝 → 콤보 마무리 뒤 GLOAT / 맞으면 STALK"로 명확히), structure 툴킷 키.
+- 검증: boss_ai_test 11~15 추가 OK — 폭주 중 연결 확률 0이어도 IF까지 이어짐, 시간 끝 → 콤보 마무리 뒤 GLOAT, GLOAT 90f 동안 공격·대시·접근 없음, 끝 → STALK + 재진입 간격 동안 폭주 안 함(확률 1이어도), GLOAT 중 맞음 → STALK, 폭주 중 맞음 → STALK, F8 순환·색 복구, 페이즈 전환 직후 폭주. 기존 루트 측정 그대로 9/9·7/7·7/7. 메인 씬 3600f 헤드리스: 오류·[Tuning] 경고 없음, 서 있는 플라인 상대로 "콤보 다 맞힘 → GLOAT 90f → STALK" 관찰(폭주는 확률이라 이 판엔 안 나옴). 전체 자가검사 21개: 변경 전 기준과 항목별로 같음 — 새 실패 없음 (toolkit_test 포함, F8 키 충돌 없음).
+- 남은 것 / 주의: RIT·ARC 반응은 아직 없음(묶음 C) — 그래서 지금 GLOAT 보장 구간과 그 뒤의 차이가 화면에 안 보임. 폭주 예고(울부짖음 등) 그림·소리 없음 — 몸 색은 GLOAT만.
+- 판정:
+- 디렉터 메모:

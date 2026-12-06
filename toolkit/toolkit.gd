@@ -10,6 +10,7 @@ extends CanvasLayer
 ##   F6       AI 테스트 행동 순환 (PASSIVE → REPEAT → APPROACH → GUARD → ARC → TRAINING: 첫 타 후 가드 → AI: 진짜 보스 AI, 보스 기본)
 ##   F7       보스에게 공격 1회 요청 (다음 물리 틱에 FREE일 때만 — 프레임 진행 모드면 F5로 진행)
 ##   F9       보스 O 슈퍼아머 순환 (없음 → P1 → P2 → P3)
+##   F8       보스 AI 기분 강제 순환 (STALK → RAMPAGE 폭주 → GLOAT 여유 → STALK) — AI 모드일 때
 ##   8        두 Fighter의 궁극기 자원(ULT)을 가득 채움 (SG 시험용)
 ##   7        템포 프리셋 순환 (파일값 → 묵직 → 아주 묵직) — 두 Fighter 모두, 재시작하면 파일값
 ##   0 / 패드 왼쪽 스틱 누르기   역할 바꾸기: 내가 보스를 조작하고 플라인은 AI (다시 누르면 원래대로, 재시작해도 유지)
@@ -71,6 +72,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().call_group(&"test_behavior", &"cycle_armor")
 	elif event.is_action_pressed("tool_fill_ult"):
 		get_tree().call_group(&"fighters", &"fill_ult")
+	elif event.is_action_pressed("tool_ai_mood"):
+		get_tree().call_group(&"boss_ai", &"cycle_mood")
 	elif event.is_action_pressed("tool_tempo_preset"):
 		cycle_tempo()
 	elif event.is_action_pressed("tool_swap_control"):

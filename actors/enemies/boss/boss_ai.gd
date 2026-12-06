@@ -3,11 +3,14 @@ extends Node
 ## 보스 AI "야수" (STEP 6 — docs/design/boss.md "AI"). TestBehavior 모드 AI가 매 틱(히트스톱 제외) control()을 부른다.
 ## 행동은 사람과 같은 길로만: press_attack / press_dash / press_counter → 선입력 버퍼 → Fighter 규칙
 ## (캔슬·쿨타임·자원·사거리·ARC 전환 구간)이 판정한다. AI가 규칙을 건너뛰는 일은 없다. 보스는 가드하지 않는다.
-## 묶음 A — STALK(압박): 상황을 보고 의도를 정해 일정 시간 유지하고, 기술이 실제로 맞으면 콤보 루트를 이어 간다.
-## (RAMPAGE·GLOAT = 묶음 B, RIT·ARC 반응 = 묶음 C.)
+## 기분 세 가지 — STALK(압박): 상황을 보고 의도를 정해 일정 시간 유지하고, 기술이 실제로 맞으면 콤보 루트를 이어 간다.
+## RAMPAGE(폭주): 멈칫·걷기 유지·일부러 끊기 없이 행동 가능해지는 즉시 다음 행동 (규칙은 그대로). 시간이 다 되면 하던 콤보를 끝내고 GLOAT.
+## GLOAT(여유 = 큰 허점): 후속타까지 다 끝나고 행동 가능해진 순간부터 gloat_frames 동안 공격·접근 안 함. 맞으면(첫 공략) 끝 → STALK.
+## (RIT·ARC 반응 = 묶음 C — GLOAT 보장 구간 gloat_guard는 그때 반응을 막는 데 쓴다.)
 ## 수치·루트 = boss_tuning.cfg [BossAI]. 페이즈별 값은 Vector3(NORMAL, DETONATION, BEYOND). 무작위는 보스 rng (테스트에서 seed 고정).
 
 enum Intent { NONE, WALK, WAIT, DASH, ATTACK, BACK }
+enum Mood { STALK, RAMPAGE, GLOAT }
 
 ## 걷기 속도 (픽셀/초).
 @export var walk_speed := Vector3(150.0, 200.0, 240.0)
@@ -37,6 +40,26 @@ enum Intent { NONE, WALK, WAIT, DASH, ATTACK, BACK }
 ## 구석 풀어주기: 콤보(루트)가 끝났을 때 상대 뒤 벽까지 corner_margin(픽셀) 안이면, release_frames 동안 공격 없이 뒤로 물러난다.
 @export var corner_margin := 140.0
 @export var release_frames := Vector3(60.0, 45.0, 30.0)
+## ── RAMPAGE (폭주) ──
+## 결정 기회(의도를 새로 정할 때)마다 한 번 굴리는 폭주 진입 확률.
+@export var rampage_chance := Vector3(0.06, 0.12, 0.2)
+## 폭주 지속 (프레임). 끝나면 하던 콤보를 마저 끝내고 GLOAT. 보스가 맞으면(경직·SBS) 바로 끝 → STALK (GLOAT 없음).
+@export var rampage_frames := Vector3(180.0, 240.0, 300.0)
+## 폭주가 끝난 뒤 다시 폭주할 수 있을 때까지 (프레임). 페이즈 전환 직후 폭주는 이것과 상관없이 들어감.
+@export var rampage_cooldown := 360
+## 상대가 A 스타일로 bt_range 밖에서 이만큼(프레임) 버티면 폭주 (원거리 견제 지속 계기).
+@export var zoning_frames := 150
+## 폭주 중엔 이보다 멀면 대시 (대시 쿨타임이 돌았을 때).
+@export var rampage_dash_distance := 230.0
+## ── GLOAT (여유 = 큰 허점) ──
+## 여유 시간 (프레임) — 후속타까지 끝나고 실제로 행동 가능해진 순간부터 셈. 그동안 공격·접근 안 함.
+@export var gloat_frames := Vector3(90.0, 60.0, 40.0)
+## 그중 처음 이 시간(프레임)은 반응(RIT·ARC — 묶음 C)도 안 함 = 첫 공략 기회 확정.
+@export var gloat_guard := Vector3(30.0, 30.0, 24.0)
+## STALK에서 콤보 루트를 끝까지 맞혔을 때 GLOAT로 갈 확률 (끝난 순간 1회).
+@export var gloat_after_combo := Vector3(0.5, 0.35, 0.2)
+## GLOAT 임시 표시 (몸 전체 색 배율).
+@export var gloat_tint := Color(1.5, 1.4, 1.0)
 @export var route_normal := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "o", "up", "ult"])
 @export var route_detonation := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "up"])
 @export var route_beyond := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "ult|up"])
@@ -58,8 +81,23 @@ var _from: Attack = null
 ## 이 기술에서 더 잇지 않는다 (일부러 끊음·못 씀). / 이미 판정한 기술 (기술 하나에 한 번만 굴림).
 var _last := false
 var _judged: Attack = null
-## 지금 단계 기술이 실제로 맞았나 (끝 기록용).
+## 지금 단계 기술이 실제로 맞았나 (끝 기록용). / 방금 끝난 루트가 끝까지 맞았나 (GLOAT 판정용).
 var _step_hit := false
+var _route_landed := false
+## 기분 / 남은 프레임 (RAMPAGE 지속, GLOAT 여유) / GLOAT 보장 구간 남은 프레임 / GLOAT 시간을 세기 시작했나 (후속타 끝 대기).
+var _mood := Mood.STALK
+var _mood_left := 0
+var _guard_left := 0
+var _gloat_started := false
+var _rampage_cd := 0
+## 상대 원거리 견제 지속 (프레임) / 마지막으로 본 페이즈 (-1 = 아직) / 페이즈 전환 폭주 대기.
+var _zoning := 0
+var _seen_phase := -1
+var _phase_rampage := false
+
+
+func _ready() -> void:
+	add_to_group(&"boss_ai")
 
 
 func control(boss: PlayableFighter) -> void:
@@ -71,21 +109,33 @@ func control(boss: PlayableFighter) -> void:
 		if boss.state == Fighter.State.FREE and boss.is_on_floor():
 			boss.velocity.x = 0.0
 		return
+	_tick_mood(boss)
 	if not _route.is_empty():
 		_follow_route(boss)
-		if _route.is_empty() and boss.state == Fighter.State.FREE and _cornered(boss):
-			_intend(Intent.BACK, int(release_frames[boss._column()]), "구석 풀어줌 — 물러남")
+		if _route.is_empty():
+			_on_route_end(boss)
 	if boss.state != Fighter.State.FREE:
 		_hold = 0  # 맞았거나 대시 중이었다 — 풀리면 새로 정함
 		return
-	if _route.is_empty():
+	if _mood == Mood.GLOAT:
+		_gloat(boss)
+	elif _route.is_empty():
 		_stalk(boss)
 	elif boss.is_on_floor():
 		boss.velocity.x = 0.0  # 눌러 둔 행동이 나가길 기다리는 중
 
 
-## 역할 바꾸기·모드 순환: 의도·루트·예약을 모두 비운다.
+## 역할 바꾸기·모드 순환: 기분·의도·루트·예약을 모두 비운다.
 func reset() -> void:
+	_clear_route()
+	_set_mood(Mood.STALK, "초기화")
+	_rampage_cd = 0
+	_zoning = 0
+	_seen_phase = -1
+	_phase_rampage = false
+
+
+func _clear_route() -> void:
 	_route = PackedStringArray()
 	_step = -1
 	_linking = false
@@ -101,9 +151,14 @@ func reset() -> void:
 	_why = ""
 
 
-## HUD (TestBehavior.mode_name): 기분 · 의도 · 루트(지금 단계는 [ ]).
+## HUD (TestBehavior.mode_name): 기분(남은 f) · 의도 · 루트(지금 단계는 [ ]).
 func status() -> String:
-	var text := "AI STALK · %s %s" % [Intent.keys()[_intent], _why]
+	var mood: String = Mood.keys()[_mood]
+	if _mood == Mood.RAMPAGE:
+		mood += " %df" % _mood_left
+	elif _mood == Mood.GLOAT:
+		mood += (" %df%s" % [_mood_left, " 보장" if _guard_left > 0 else ""]) if _gloat_started else " (후속타 끝 대기)"
+	var text := "AI %s · %s %s" % [mood, Intent.keys()[_intent], _why]
 	if not _route.is_empty():
 		var steps := PackedStringArray()
 		for i in _route.size():
@@ -120,7 +175,7 @@ func _stalk(boss: PlayableFighter) -> void:
 	boss.velocity.x = 0.0
 	var dist := absf(_target.global_position.x - boss.global_position.x)
 	_hold -= 1
-	if _intent == Intent.WALK and (dist <= o_range or _target.state == Fighter.State.SBS):
+	if _intent == Intent.WALK and (dist <= o_range or _target.state == Fighter.State.SBS or _mood == Mood.RAMPAGE):
 		_hold = 0  # 다가갔다 / 상황 급변 — 다시 정함
 	if _hold <= 0:
 		_decide(boss, dist)
@@ -143,7 +198,13 @@ func _decide(boss: PlayableFighter, dist: float) -> void:
 	var ranged := styled != null and styled.has_style_change() and styled.style == 0
 	var poking := t.state == Fighter.State.ATTACK
 	var pressed := t.state == Fighter.State.GUARDSTUN or t.posture.posture >= posture_press * t.posture.max_posture
-	if _intent != Intent.WAIT and boss.rng.randf() < pause_chance[phase]:
+	if _mood == Mood.STALK and _rampage_cd == 0:
+		if _zoning >= zoning_frames:
+			_enter_rampage(boss, "원거리 견제 지속")
+		elif boss.rng.randf() < rampage_chance[phase]:
+			_enter_rampage(boss, "결정 기회")
+	var rampage := _mood == Mood.RAMPAGE
+	if not rampage and _intent != Intent.WAIT and boss.rng.randf() < pause_chance[phase]:
 		_intend(Intent.WAIT, int(pause_frames[phase]), "멈칫 — 노려봄")
 	elif t.state == Fighter.State.SBS and _can_use(boss, &"ult", dist):
 		_attack(boss, "ult", "상대 SBS → 궁극기")
@@ -162,11 +223,11 @@ func _decide(boss: PlayableFighter, dist: float) -> void:
 		_attack(boss, "up", "중거리 강타")
 	elif dist <= if_range and _can_use(boss, &"neutral", dist):
 		_attack(boss, "neutral", "돌진")
-	elif (dist > dash_distance[phase] or (ranged and dist > if_range)) and boss.dash_cooldown_left == 0:
+	elif (dist > (rampage_dash_distance if rampage else dash_distance[phase]) or (ranged and dist > if_range)) and boss.dash_cooldown_left == 0:
 		boss.press_dash(boss.facing)
 		_intend(Intent.DASH, 1, "대시 접근")
 	else:
-		_intend(Intent.WALK, boss.rng.randi_range(walk_hold.x, walk_hold.y), "접근")
+		_intend(Intent.WALK, 1 if rampage else boss.rng.randi_range(walk_hold.x, walk_hold.y), "접근")
 
 
 func _intend(intent: Intent, hold: int, why: String) -> void:
@@ -247,6 +308,7 @@ func _follow_route(boss: PlayableFighter) -> void:
 	if state == Fighter.State.FREE:
 		var what := _cur + (" 맞음" if _step_hit else " 안 맞음")
 		if _step >= _route.size() - 1:
+			_route_landed = _step_hit
 			_end_route("끝까지 (마지막 %s)" % what)
 		elif _last:
 			_end_route("여기까지 (%s)" % what)
@@ -262,7 +324,7 @@ func _follow_route(boss: PlayableFighter) -> void:
 	if state != Fighter.State.ATTACK or boss.attack == _judged or not _hit_confirmed(boss, next):
 		return
 	_judged = boss.attack
-	if not (next == "o" and boss.attack.chain_next) and boss.rng.randf() >= route_continue[boss._column()]:
+	if not (next == "o" and boss.attack.chain_next) and _mood != Mood.RAMPAGE and boss.rng.randf() >= route_continue[boss._column()]:
 		_last = true
 		_log("일부러 끊음 (%s 뒤)" % boss.attack.name)
 		return
@@ -339,7 +401,122 @@ func _started(boss: PlayableFighter) -> bool:
 
 func _end_route(why: String) -> void:
 	_log(why)
-	reset()
+	_clear_route()
+
+
+# ── 기분: RAMPAGE·GLOAT ──
+
+## 매 틱 (히트스톱 제외): 기분 시간, 끝 조건, 계기(견제 지속·페이즈 전환), GLOAT 시작 시점.
+func _tick_mood(boss: PlayableFighter) -> void:
+	if _rampage_cd > 0:
+		_rampage_cd -= 1
+	var styled := _target as PlayableFighter
+	var far := absf(_target.global_position.x - boss.global_position.x) > bt_range
+	_zoning = _zoning + 1 if far and styled != null and styled.has_style_change() and styled.style == 0 else 0
+	var phase := boss._column()
+	if _seen_phase >= 0 and phase != _seen_phase:
+		_phase_rampage = true
+	_seen_phase = phase
+	var hurt := boss.state == Fighter.State.HITSTUN or boss.state == Fighter.State.SBS
+	match _mood:
+		Mood.RAMPAGE:
+			if hurt:
+				_set_mood(Mood.STALK, "폭주 끊김 (%s)" % Fighter.State.keys()[boss.state])
+			else:
+				_mood_left -= 1
+				if _mood_left <= 0 and _route.is_empty():
+					_set_mood(Mood.GLOAT, "폭주 끝")
+		Mood.GLOAT:
+			if hurt:
+				_set_mood(Mood.STALK, "첫 공략당함 — 정상 시간")
+			elif _gloat_started:
+				_mood_left -= 1
+				_guard_left = maxi(_guard_left - 1, 0)
+				if _mood_left <= 0:
+					_set_mood(Mood.STALK, "여유 끝")
+			elif _route.is_empty() and boss.state == Fighter.State.FREE and boss.is_on_floor():
+				_gloat_started = true
+				_mood_left = int(gloat_frames[phase])
+				_guard_left = int(gloat_guard[phase])
+				_tint(true)
+				print("[BossAI] GLOAT 시작 — %df (보장 %df)" % [_mood_left, _guard_left])
+	if _phase_rampage and boss.state == Fighter.State.FREE and _route.is_empty():
+		_phase_rampage = false
+		_enter_rampage(boss, "페이즈 전환 직후")
+
+
+## 루트가 막 끝났다: 폭주 시간이 다 됐으면 GLOAT, STALK에서 끝까지 맞혔으면 확률로 GLOAT, 아니면 구석 풀어주기.
+func _on_route_end(boss: PlayableFighter) -> void:
+	var landed := _route_landed
+	_route_landed = false
+	if boss.state != Fighter.State.FREE and boss.state != Fighter.State.ATTACK:
+		return  # 맞아서 끊김 — _tick_mood가 다음 틱에 처리
+	if _mood == Mood.RAMPAGE:
+		if _mood_left <= 0:
+			_set_mood(Mood.GLOAT, "폭주 끝 — 콤보 마무리")
+	elif _mood == Mood.STALK:
+		if landed and boss.rng.randf() < gloat_after_combo[boss._column()]:
+			_set_mood(Mood.GLOAT, "콤보 다 맞힘 — 여유")
+		elif boss.state == Fighter.State.FREE and _cornered(boss):
+			_intend(Intent.BACK, int(release_frames[boss._column()]), "구석 풀어줌 — 물러남")
+
+
+## GLOAT 중 (FREE): 공격·접근 없음. 상대를 바라보고 서 있고, 상대가 구석이면 뒤로 물러난다.
+func _gloat(boss: PlayableFighter) -> void:
+	if not boss.is_on_floor():
+		return
+	_face(boss)
+	var back := _gloat_started and _cornered(boss)
+	boss.velocity.x = -boss.facing * walk_speed[boss._column()] if back else 0.0
+	_intent = Intent.BACK if back else Intent.WAIT
+	_why = "여유 — 물러남" if back else "여유"
+
+
+func _enter_rampage(boss: PlayableFighter, why: String) -> void:
+	_set_mood(Mood.RAMPAGE, why)
+	_mood_left = int(rampage_frames[boss._column()])
+	_hold = 0
+
+
+func _set_mood(mood: Mood, why: String) -> void:
+	if _mood == Mood.RAMPAGE and mood != Mood.RAMPAGE:
+		_rampage_cd = rampage_cooldown
+	if mood != _mood:
+		print("[BossAI] 기분 %s → %s — %s" % [Mood.keys()[_mood], Mood.keys()[mood], why])
+	_mood = mood
+	_mood_left = 0
+	_guard_left = 0
+	_gloat_started = false
+	_tint(false)
+	if mood != Mood.RAMPAGE:
+		_intent = Intent.NONE
+		_hold = 0
+
+
+## GLOAT 보장 구간인가 (묶음 C: 이때는 RIT·ARC 반응 안 함).
+func in_gloat_guard() -> bool:
+	return _mood == Mood.GLOAT and (not _gloat_started or _guard_left > 0)
+
+
+## 툴킷 F8: 기분 강제 순환 STALK → RAMPAGE → GLOAT (후속타 끝나면 시작) → STALK.
+func cycle_mood() -> void:
+	var boss := get_parent() as PlayableFighter
+	if boss == null or boss.is_human():
+		return
+	_clear_route()
+	match _mood:
+		Mood.STALK:
+			_enter_rampage(boss, "F8")
+		Mood.RAMPAGE:
+			_set_mood(Mood.GLOAT, "F8")
+		_:
+			_set_mood(Mood.STALK, "F8")
+
+
+func _tint(on: bool) -> void:
+	var body := get_parent() as CanvasItem
+	if body:
+		body.modulate = gloat_tint if on else Color.WHITE
 
 
 func _step_label(boss: PlayableFighter) -> String:
