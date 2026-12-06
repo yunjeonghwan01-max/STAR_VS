@@ -29,7 +29,9 @@ static var swapped := false
 @export var stick_run_threshold: float = 0.8
 ## 달리기를 멈추는 기준을 이만큼 낮춘다. 경계에서 걷기/달리기가 깜빡이지 않게.
 @export var stick_run_hysteresis: float = 0.05
-## 공격 입력을 이 프레임 동안 기억했다가, 행동할 수 있게 되면 실행한다 (히트스톱 동안은 줄지 않는다).
+## 선입력: O·SKILL·ULT·STYLE·DASH·JUMP·COUNTER를 이 프레임 동안 기억했다가, 행동(또는 캔슬)할 수 있게 되면 실행한다.
+## 히트스톱 동안은 줄지 않는다. 종류마다 한 칸 — 다시 누르면 덮어쓴다(쌓이지 않음).
+## 어떤 선입력이 실행되면 그보다 먼저 누른 다른 선입력은 버린다 (누른 순서 _seq — 묵은 입력이 뒤늦게 튀어나오지 않게).
 @export var input_buffer_frames: int = 6
 ## 스타일. 0 = A, 1 = B. 스타일 전환 기술(style_ab / style_ba)이 없는 캐릭터(보스)는 B 열만 쓰고 STYLE 키를 무시한다.
 ## Plyin: A = 원거리 빛, B = 근거리 검. STYLE 키: A → AB(무적 전진 돌진) / B → BA(후퇴 + 밀치기).
@@ -68,6 +70,17 @@ var _buffered_column := 1
 var _style_buffer := 0
 var _counter_buffer := 0
 var _counter_state: State = State.FREE
+var _dash_buffer := 0
+## 대시 방향: 누른 순간의 좌우 입력(없으면 그때 바라보던 방향).
+var _buffered_dash_dir := 1
+var _jump_buffer := 0
+## 누른 순서. 버퍼마다 누른 순간의 번호를 기억한다.
+var _seq := 0
+var _attack_seq := 0
+var _style_seq := 0
+var _dash_seq := 0
+var _jump_seq := 0
+var _counter_seq := 0
 
 @onready var test_behavior: Node = get_node_or_null(^"TestBehavior")
 
@@ -95,6 +108,8 @@ func _reset_control() -> void:
 	_attack_buffer = 0
 	_style_buffer = 0
 	_counter_buffer = 0
+	_dash_buffer = 0
+	_jump_buffer = 0
 	_running = false
 	_run_by_stick = false
 	hold_direction = 0
@@ -114,10 +129,23 @@ func _pre_tick() -> void:
 		return
 	# 버퍼는 공격·경직·히트스톱 중에도 받아둔다 (끝나는 순간 바로 나가도록).
 	# STYLE을 먼저 받는다: 같은 틱의 공격은 바뀔 스타일로 해석한다 (plyin.md "해석 규칙").
+	var ticking := hitstop == 0  # 히트스톱 동안은 어떤 선입력도 줄지 않는다
 	if Input.is_action_just_pressed(&"player_style"):
 		_on_style_pressed()
-	elif _style_buffer > 0 and hitstop == 0:
+	elif _style_buffer > 0 and ticking:
 		_style_buffer -= 1
+	if Input.is_action_just_pressed(&"player_jump"):
+		_jump_buffer = input_buffer_frames
+		_jump_seq = _next_seq()
+	elif _jump_buffer > 0 and ticking:
+		_jump_buffer -= 1
+	if Input.is_action_just_pressed(&"player_dash"):
+		var direction := signf(Input.get_axis(&"player_move_left", &"player_move_right"))
+		_buffered_dash_dir = int(direction) if direction != 0.0 else facing
+		_dash_buffer = input_buffer_frames
+		_dash_seq = _next_seq()
+	elif _dash_buffer > 0 and ticking:
+		_dash_buffer -= 1
 	var target := _target_column()
 	var pressed := true
 	if Input.is_action_just_pressed(&"player_skill"):
@@ -133,7 +161,8 @@ func _pre_tick() -> void:
 	if pressed:
 		_buffered_column = target
 		_attack_buffer = input_buffer_frames if _buffered != null else 0
-	elif _attack_buffer > 0 and hitstop == 0 and not is_changing_style():
+		_attack_seq = _next_seq()
+	elif _attack_buffer > 0 and ticking and not is_changing_style():
 		_attack_buffer -= 1
 	# 대시 중 공격, 맞힌 공격 → 다음 기술 캔슬, ARC 자세 → 다음 기술 전환 (FREE의 공격은 _control에서)
 	if (state == State.DASH or state == State.ATTACK or state == State.ARC) and hitstop == 0:
@@ -151,6 +180,7 @@ func _try_buffered() -> void:
 		if start_attack(style_ab if style == 0 else style_ba):
 			style = 1 - style
 			_style_buffer = 0
+			_drop_older(_style_seq)
 			log_event("스타일 → %s" % style_name())
 		return
 	if _attack_buffer <= 0:
@@ -163,6 +193,26 @@ func _try_buffered() -> void:
 		next = attack.chain_next if state == State.ATTACK else slot_attack(&"o", _column())
 	if next and start_attack(next):
 		_attack_buffer = 0
+		_drop_older(_attack_seq)
+
+
+func _next_seq() -> int:
+	_seq += 1
+	return _seq
+
+
+## seq보다 먼저 누른 선입력을 모두 버린다 (방금 실행된 행동보다 묵은 입력).
+func _drop_older(seq: int) -> void:
+	if _attack_seq < seq:
+		_attack_buffer = 0
+	if _style_seq < seq:
+		_style_buffer = 0
+	if _dash_seq < seq:
+		_dash_buffer = 0
+	if _jump_seq < seq:
+		_jump_buffer = 0
+	if _counter_seq < seq:
+		_counter_buffer = 0
 
 
 ## SKILL을 누른 순간의 방향 커맨드: 수직 입력이 우선(대각 위 = 위), ↑↓ 동시는 중립. 스타일은 바뀔 스타일 기준.
@@ -204,6 +254,7 @@ func _target_column() -> int:
 func _on_style_pressed() -> void:
 	if has_style_change():
 		_style_buffer = input_buffer_frames
+		_style_seq = _next_seq()
 
 
 func has_style_change() -> bool:
@@ -230,7 +281,8 @@ func _handle_counter() -> void:
 	if Input.is_action_just_pressed(&"player_counter"):
 		_counter_buffer = input_buffer_frames
 		_counter_state = state
-	elif _counter_buffer > 0:
+		_counter_seq = _next_seq()
+	elif _counter_buffer > 0 and hitstop == 0:
 		_counter_buffer -= 1
 	if _counter_buffer == 0 or hitstop > 0:
 		return
@@ -239,12 +291,12 @@ func _handle_counter() -> void:
 		return
 	match state:
 		State.HITSTUN:
-			start_rit()
+			if start_rit():
+				_drop_older(_counter_seq)
 		State.FREE, State.ATTACK:
-			# COUNTER 전에 눌러 둔 공격·STYLE은 ARC에서 나가지 않는다 (ARC 뒤에 새로 누른 입력만 전환에 씀)
+			# COUNTER 전에 눌러 둔 입력은 ARC에서 나가지 않는다 (ARC 뒤에 새로 누른 입력만 전환에 씀)
 			if start_arc():
-				_attack_buffer = 0
-				_style_buffer = 0
+				_drop_older(_counter_seq)
 
 
 ## 뒤로 가드는 피격 순간의 입력으로 판정한다 (판정 규칙은 Fighter). AI는 hold_direction을 직접 정한다.
@@ -264,10 +316,14 @@ func _control(delta: float) -> void:
 	velocity.x = direction * (run_speed if _running else move_speed)
 	if direction != 0.0:
 		set_facing(int(direction))
-	if Input.is_action_just_pressed(&"player_jump") and is_on_floor():
+	if _jump_buffer > 0 and is_on_floor():
 		velocity.y = -jump_velocity
-	# 대시: 좌우 입력이 있으면 그 방향, 없으면 바라보는 방향
-	if Input.is_action_just_pressed(&"player_dash") and start_dash(int(direction) if direction != 0.0 else facing):
+		_jump_buffer = 0
+		_drop_older(_jump_seq)
+	# 대시: 누른 순간의 좌우 입력 방향, 없었으면 그때 바라보던 방향
+	if _dash_buffer > 0 and start_dash(_buffered_dash_dir):
+		_dash_buffer = 0
+		_drop_older(_dash_seq)
 		return
 	# 점프와 같은 프레임에 누르면 점프 공격이 된다.
 	_try_buffered()
