@@ -623,7 +623,13 @@ func start_rit() -> bool:
 	velocity = Vector2.ZERO
 	start_attack(rit_attack)
 	log_event("RIT!")
+	_on_reversal()
 	return true
+
+
+## RIT·ARC 반격이 시작된 순간. 하위 클래스가 덮어쓴다 (PlayableFighter: 스타일 B로).
+func _on_reversal() -> void:
+	pass
 
 
 ## 상대의 RIT: 하던 공격(콤보)이 끊긴다.
@@ -694,6 +700,7 @@ func _counter_success(hitbox: HitboxComponent) -> void:
 		_teleport_to(false)
 	start_attack(arc_counter)
 	log_event("ARC 성공 ← %s %s: 받아냄 → 반격" % [hitbox.get_attacker().name, hitbox.get_parent().name])
+	_on_reversal()
 
 
 ## 내 공격이 상대 ARC에 받아내졌다: 공격(이어지는 동작 포함)이 끊기고 stun 동안 묶인다.

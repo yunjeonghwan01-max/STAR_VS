@@ -51,6 +51,8 @@ static var swapped := false
 @export var ult_b: Attack
 ## 스타일 전환 동작: A → B / B → A. 둘 다 비면 STYLE 키 무시.
 @export var style_ab: Attack
+## RIT·ARC 반격 직후 스타일을 무조건 B(근거리)로 — 반격 뒤 바로 밀어붙이게. 스타일 전환 기술이 있는 캐릭터만.
+@export var reversal_to_b: bool = true
 @export var style_ba: Attack
 
 const STICK_ACTIONS := [&"player_move_left", &"player_move_right", &"player_command_up", &"player_command_down"]
@@ -283,6 +285,15 @@ func _on_style_pressed() -> void:
 	if has_style_change():
 		_style_buffer = input_buffer_frames
 		_style_seq = _next_seq()
+
+
+func _on_reversal() -> void:
+	if not reversal_to_b or not has_style_change():
+		return
+	_style_buffer = 0  # 반격 전에 눌러 둔 전환은 버림
+	if style == 0:
+		style = 1
+		log_event("반격 → 스타일 B (자동)")
 
 
 func has_style_change() -> bool:

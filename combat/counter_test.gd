@@ -60,7 +60,9 @@ func _run() -> void:
 	await _until(func() -> bool: return _player.rit_signal > 0)
 	boss_hp = _boss.health.hp
 	var player_hp: int = _player.health.hp
+	_player.style = 0
 	_check("플라인 RIT", _player.start_rit())
+	_check("RIT 반격 → 스타일 B로 자동 전환", _player.style == 1)
 	_check("보스 ARC (첫 동작 중)", _boss.start_arc())
 	await _until(func() -> bool: return _boss.attack == _boss.arc_counter)
 	_check("ARC가 RIT를 받아냄: 보스 무피해, 플라인 묶임", _boss.health.hp == boss_hp and _player.state == Fighter.State.HITSTUN and _player.attack == null)
