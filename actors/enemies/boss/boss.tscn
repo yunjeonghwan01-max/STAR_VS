@@ -17,6 +17,8 @@
 [ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/phase_wave.tscn" id="v_wave"]
 [ext_resource type="Script" path="res://combat/effects/state_aura.gd" id="v_aura"]
 [ext_resource type="PackedScene" path="res://combat/effects/arc_cancel_flash.tscn" id="fx_arc_cancel"]
+[ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/rit_parry.tscn" id="fx_rit_parry"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/rit_reveal.wav" id="s_rit"]
 [ext_resource type="Texture2D" uid="uid://d4iwqs0h5cec1" path="res://assets/characters/enemy/STAR_ENEMY_idle.png" id="1_idle"]
 [ext_resource type="Texture2D" uid="uid://d3y1edvkri053" path="res://assets/temporary/STAR_ENEMY_run.png" id="2_run"]
 [ext_resource type="Texture2D" uid="uid://c8ng315qx68ec" path="res://assets/temporary/STAR_ENEMY_jump.png" id="3_jump"]
@@ -302,6 +304,7 @@ rit_signal_effect = ExtResource("fx_rit")
 arc_entry_effect = ExtResource("fx_arc")
 arc_counter_effect = ExtResource("fx_hit")
 arc_cancel_effect = ExtResource("fx_arc_cancel")
+rit_parry_effect = ExtResource("fx_rit_parry")
 sbs_effect = NodePath("SBSStars")
 impact_effect = ExtResource("v_impact")
 guard_effect = ExtResource("v_guard")
@@ -309,6 +312,7 @@ afterimage_color = Color(1.6, 0.5, 0.15, 0.7)
 impact_sfx = ExtResource("s_hit")
 dash_sfx = ExtResource("s_dash")
 arc_cancel_sfx = ExtResource("s_arc")
+rit_sfx = ExtResource("s_rit")
 phase_wave = ExtResource("v_wave")
 
 [node name="Visual" type="Node2D" parent="." unique_id=667105332]

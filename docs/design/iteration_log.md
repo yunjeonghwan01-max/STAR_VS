@@ -973,3 +973,26 @@
   - 추락 전용 애니메이션은 없다(기존 경직 애니메이션).
 - 판정:
 - 디렉터 메모:
+
+### #80 — 2026-12-07 — RIT 공개 연출: 시간 정지 + 패링 불꽃 + 전용 소리
+- 계기: 디렉터 — "RIT 연출을 훨씬 눈에 띄게. 바로 순간이동하듯 반격하면 어리둥절. ARC처럼 시간정지, 패링 느낌의 퍼스널 컬러 불꽃, 특별한 소리."
+- 원인: 반격 터짐(_reversal_flash)이 RIT 입력 순간 떠서 "맞은 척"이 묻혔다. 맞은 척 4f 뒤 곧바로 순간이동했다.
+- 무엇을 바꿨나:
+  - `Fighter`:
+    - RIT 공개 순간(맞은 척 → 발광, `_rit_reveal_frame` = teleport_frame/2, 순간이동 없는 보스는 1)에 `_rit_reveal()`을 부른다. 양쪽 정지 `rit_freeze` 16f, 어둠(arc_cancel_effect 재사용), 큰 터짐(_reversal_flash를 시작에서 이리로 옮김), 상대 쪽 패링 불꽃 `rit_parry_effect`, `rit_sfx`를 낸다.
+    - ARC 캔슬 정지 코드는 `_freeze_all(frames, tint)`로 뽑아 같이 쓴다.
+  - `ShapeVfx` SHIELD: 불티 개수를 `count`로 정하고, 길이·굵기는 `size`를 따른다. 가드 스파크 두 씬은 `count = 6`으로 예전 모양 그대로다.
+  - 새 이펙트 `actors/player/effects/rit_parry.tscn`(PRISM)·`actors/enemies/boss/effects/rit_parry.tscn`(FLAME): SHIELD, 불티 16, 0.5초.
+  - 새 소리 `assets/temporary/audio/rit_reveal.wav`(실험 4, 청취 전 임시 선택). 두 캐릭터가 쓰고, 보스는 shared_sfx_pitch 0.7.
+  - tuning: 두 파일에 `rit_freeze=16`.
+  - `vfx_test` 10번: 맞은 척 동안 연출 없음 → 공개 순간 양쪽 정지·어둠·패링 불꽃(상대 쪽)·소리 → 정지 동안 순간이동 없음 → 정지 뒤 보스 뒤로.
+- 검증:
+  - vfx_test·arc_transition_test·sfx_test·combo_test·style_test·a_skill_test OK. 메인 씬 1800f 헤드리스에서 SCRIPT ERROR·[Tuning] 경고 없음.
+  - counter_test는 이전부터 있던 실패 2건 그대로이고, 새 실패는 없다(재카운터 성공 검사 포함).
+  - 청취·플레이는 디렉터만 한다.
+- 남은 것 / 주의:
+  - 이동 경로 반짝임(디자인 3단계)은 아직 없다. 지금은 떠난 자리 잔상뿐이다.
+  - 정지 동안 상대가 누른 ARC(재카운터)는 정지 뒤 처리되는데, 이미 첫 동작이 끝나 늦다(규칙 그대로).
+  - 정지만큼 RIT 전체가 0.27초 길어 보인다.
+- 판정:
+- 디렉터 메모:

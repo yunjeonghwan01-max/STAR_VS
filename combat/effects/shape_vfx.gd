@@ -11,7 +11,7 @@ extends Vfx
 ##   GATHER  모으기 — anchor로 빛·불씨가 모이고 중심이 커짐 (선딜 동안, 진행도 = 기술 프레임 / 선딜)
 ##   BURST   터짐 — 스파클 폭발 / 💥 (피격 스파크, 폭발 기술)
 ##   RING    충격파 — 퍼지는 고리 (flat으로 납작하게)
-##   SHIELD  막음 — 앞쪽 원호 + 튀는 불티 (가드·슈퍼아머)
+##   SHIELD  막음 — 앞쪽 원호 + 튀는 불티 count개 (가드·슈퍼아머, RIT 패링 불꽃)
 ##   STREAK  궤적 — 지나온 자리를 잇는 꼬리 (투사체, 돌진, 낙하)
 
 enum Shape { SLASH, THRUST, RUSH, BEAM, GATHER, BURST, RING, SHIELD, STREAK }
@@ -286,11 +286,11 @@ func _draw_shield(c: Array[Color], t: float) -> void:
 	draw_arc(center, r, -half, half, 16, _alpha(c[0], a), 9.0)
 	draw_arc(center, r, -half, half, 16, _alpha(c[1], a), 5.0)
 	draw_arc(center, r, -half * 0.7, half * 0.7, 12, _alpha(c[2], a), 2.0)
-	for i in 6:
+	for i in count:
 		var dir := Vector2.from_angle(lerpf(-half, half, _hash(_seed + i)))
 		var from := center + dir * r
-		var to := from + (dir + Vector2(0.6, 0.0)).normalized() * (10.0 + 40.0 * t)
-		draw_line(from + (to - from) * 0.5, to, _alpha(c[2] if i % 2 else c[1], a), 2.0)
+		var to := from + (dir + Vector2(0.6, 0.0)).normalized() * (10.0 + 40.0 * t) * size
+		draw_line(from + (to - from) * 0.5, to, _alpha(c[2] if i % 2 else c[1], a), 2.0 * size)
 
 
 func _draw_streak(c: Array[Color], t: float, grow: float) -> void:

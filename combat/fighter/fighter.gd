@@ -117,6 +117,9 @@ var _wall_push := 0.0
 @export var arc_stun: int = 40
 ## 콤보 중 맞힌 공격을 캔슬해 ARC로 들어가는 순간 양쪽 모두 이만큼 멈춘다 (프레임, 연출 — 서로의 남은 시간 관계는 그대로) [임시].
 @export var arc_cancel_freeze: int = 10
+## RIT 속임수가 드러나는 순간(맞은 척이 끝나고 발광으로 바뀌는 프레임) 양쪽 모두 이만큼 멈춘다 (프레임, ARC 캔슬처럼 어둠 + 패링 불꽃 + rit_sfx).
+## 반격이 순간이동처럼 갑자기 튀어나와 어리둥절하지 않게 (디렉터 2026-12-07). 0이면 멈춤 없음.
+@export var rit_freeze: int = 16
 ## 상태 이펙트 (STEP 5, 임시 그림 assets/temporary/effects — 비어 있으면 없음, 몸 색 틴트는 그대로 보조).
 ##   hit_effect: 내가 맞힐 때 상대 몸(판정이 겹친 곳)에 뜨는 내 문법의 별 (플라인 스파클 / 보스 💥) — 투사체 포함
 ##   rit_signal_effect: 내 RIT 신호가 켜지는 순간 번쩍 (몸을 따라감) / arc_entry_effect: ARC 자세 진입 / arc_counter_effect: ARC로 받아낸 순간
@@ -127,6 +130,8 @@ var _wall_push := 0.0
 @export var arc_counter_effect: PackedScene
 ## 콤보 중 ARC 캔슬 연출 (온 맵 어둠 + 시전자 주위 프리즘 빛, arc_cancel_freeze 동안). 비어 있으면 정지만.
 @export var arc_cancel_effect: PackedScene
+## RIT 속임수가 드러나는 순간 내 몸에서 상대 쪽으로 튀는 패링 불꽃 (내 문법의 색 — ShapeVfx SHIELD). 시간 정지 어둠은 arc_cancel_effect를 같이 쓴다.
+@export var rit_parry_effect: PackedScene
 @export var sbs_effect: CanvasItem
 ## STEP 7A 공통 VFX (combat/effects — Vfx). 비어 있으면 없음.
 ##   impact_effect: 내가 맞힐 때 hit_effect와 함께 뜨는 내 문법의 터짐 (ShapeVfx BURST) — 히트스톱이 길수록 크다.
@@ -142,6 +147,8 @@ var _wall_push := 0.0
 @export var impact_sfx: AudioStream
 @export var dash_sfx: AudioStream
 @export var arc_cancel_sfx: AudioStream
+## RIT 속임수가 드러나는 순간 (패링 + 시간 정지). 높낮이는 shared_sfx_pitch.
+@export var rit_sfx: AudioStream
 ## 두 캐릭터가 같이 쓰는 소리(대시·ARC 캔슬)의 높낮이 배율 — 보스는 낮고 무겁게.
 @export var shared_sfx_pitch: float = 1.0
 ## ARC 자세에서 다른 기술로 빠져나갈 수 있는 구간 (arc_frame 기준, 양끝 포함) [임시, STEP 4.5].
@@ -255,6 +262,8 @@ func _physics_process(delta: float) -> void:
 				pass
 			elif attack.tick():
 				_attack_clock -= 1.0
+				if attack == rit_attack and attack.frame == _rit_reveal_frame():
+					_rit_reveal()
 				if attack.frame == attack.teleport_frame:
 					_teleport_to(true)
 				if attack.self_damage > 0 and attack.frame == attack.startup + 1 and health.hp > 1:
@@ -656,10 +665,37 @@ func start_rit() -> bool:
 	rit_signal = 0
 	velocity = Vector2.ZERO
 	start_attack(rit_attack)
-	_reversal_flash()
 	log_event("RIT!")
 	_on_reversal()
 	return true
+
+
+## RIT 첫 동작(맞은 척)이 끝나고 발광으로 바뀌는 프레임. 순간이동이 없는 RIT(보스)는 시작하자마자.
+func _rit_reveal_frame() -> int:
+	return maxi(ceili(rit_attack.teleport_frame / 2.0), 1)
+
+
+## RIT 속임수가 드러나는 순간: 양쪽 정지 + 어둠(arc_cancel_effect) + 큰 터짐 + 상대 쪽 패링 불꽃 + 소리 → 그다음 순간이동.
+func _rit_reveal() -> void:
+	if rit_freeze > 0:
+		_freeze_all(rit_freeze, rit_color)
+	_reversal_flash()
+	if rit_parry_effect:
+		var foe := _opponent()
+		var side: float = facing if foe == null or foe.global_position.x == global_position.x else signf(foe.global_position.x - global_position.x)
+		Vfx.play(rit_parry_effect, body_center(), self, true).scale.x = side
+	Sfx.play(rit_sfx, self, 0.0, shared_sfx_pitch)
+
+
+## 연출 정지: 모든 파이터가 frames 동안 멈춘다 (히트스톱 — 서로의 남은 시간 관계는 그대로). 나는 tint로 빛나고 온 맵이 어두워진다.
+func _freeze_all(frames: int, tint: Color) -> void:
+	for fighter: Fighter in get_tree().get_nodes_in_group(&"fighters"):
+		if fighter.hitstop <= 0:
+			fighter._flash = fighter.visual.modulate  # 멈춘 동안 피격 번쩍이 다시 뜨지 않게 지금 색 유지
+		fighter.hitstop = maxi(fighter.hitstop, frames)
+	_flash = tint
+	if arc_cancel_effect:
+		Vfx.play(arc_cancel_effect, body_center(), self, true).duration = frames / float(Engine.physics_ticks_per_second)
 
 
 ## RIT·ARC 반격 순간: 내 문법의 큰 터짐 + 큰 흔들림 (공격권이 넘어갔다는 표시).
@@ -703,13 +739,7 @@ func start_arc() -> bool:
 	arc_frame = 0
 	_spawn_effect(arc_entry_effect)
 	if combo_cancel and arc_cancel_freeze > 0:
-		for fighter: Fighter in get_tree().get_nodes_in_group(&"fighters"):
-			if fighter.hitstop <= 0:
-				fighter._flash = fighter.visual.modulate  # 멈춘 동안 피격 번쩍이 다시 뜨지 않게 지금 색 유지
-			fighter.hitstop = maxi(fighter.hitstop, arc_cancel_freeze)
-		_flash = ARC_TINT
-		if arc_cancel_effect:
-			Vfx.play(arc_cancel_effect, body_center(), self, true).duration = arc_cancel_freeze / float(Engine.physics_ticks_per_second)
+		_freeze_all(arc_cancel_freeze, ARC_TINT)
 		Sfx.play(arc_cancel_sfx, self, 0.0, shared_sfx_pitch)
 	if is_on_floor():
 		velocity.x = 0.0

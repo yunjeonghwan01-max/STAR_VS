@@ -2,7 +2,7 @@ extends SceneTree
 
 ## STEP 7A 공통 VFX 자가검사 (실제 아레나): 한 번 재생 후 사라짐, 히트스톱 정지 선택, 대상 추적, 앞/뒤 레이어,
 ## 기술 판정 첫 프레임에 뜨는 이펙트(판정 범위와 같은 자리), 맞힘 터짐, 가드 스파크, 대시 잔상, 상태 표시(ARC·SBS·아머),
-## 루프 이펙트가 다시 켜지면 처음부터, 화면 흔들림.
+## 루프 이펙트가 다시 켜지면 처음부터, 화면 흔들림, RIT 속임수 공개 연출(정지·어둠·패링 불꽃·소리 → 그 뒤 순간이동).
 ## 실행: godot --path . --headless -s res://combat/vfx_test.gd
 
 var _ok := true
@@ -131,6 +131,35 @@ func _run() -> void:
 	_check("큰 사건 → 화면 흔들림 (%.1f px)" % camera.offset.length(), camera.offset.length() > 0.0)
 	await _frames(40)
 	_check("흔들림은 곧 멈춤", camera.offset.length() < 0.01)
+
+	# 10. RIT 연출 (디렉터 2026-12-07): 맞은 척 동안엔 조용, 속임수가 드러나는 순간 양쪽 정지 + 어둠 + 패링 불꽃 + 소리,
+	#     순간이동은 정지가 끝난 뒤
+	await _until(func() -> bool: return boss.state == Fighter.State.FREE and player.state == Fighter.State.FREE, 300)
+	player.position = Vector2(400, 638)
+	boss.position = Vector2(480, 638)
+	await _frames(2)
+	player.hurtbox.receive_hit(boss.o.hitbox)
+	await _until(func() -> bool: return player.hitstop == 0 and boss.hitstop == 0, 30)
+	player.rit_signal = 10
+	var start_x := player.position.x
+	_check("RIT 시작", player.start_rit())
+	var reveal: int = player._rit_reveal_frame()
+	var feint_quiet := true
+	while player.attack == player.rit_attack and player.rit_attack.frame < reveal:
+		feint_quiet = feint_quiet and _scene_in(player, player.arc_cancel_effect) == null and _scene_in(player, player.rit_parry_effect) == null
+		await _frames(1)
+	await _frames(1)
+	var parry := _scene_in(player, player.rit_parry_effect) as ShapeVfx
+	var sound := false
+	for child in effects.get_children():
+		sound = sound or (child is AudioStreamPlayer and child.stream == player.rit_sfx)
+	_check("맞은 척(%d프레임) 동안엔 연출 없음" % (reveal - 1), feint_quiet)
+	_check("속임수가 드러나는 순간: 양쪽 정지 (플라인 %d / 보스 %d, 기준 %d)" % [player.hitstop, boss.hitstop, player.rit_freeze],
+			player.hitstop >= player.rit_freeze - 2 and boss.hitstop >= player.rit_freeze - 2)
+	_check("어둠 + 패링 불꽃(보스 쪽을 향함) + RIT 소리", _scene_in(player, player.arc_cancel_effect) != null and parry != null and parry.scale.x > 0.0 and sound)
+	_check("정지 동안엔 아직 순간이동 안 함 (%.0f)" % player.position.x, is_equal_approx(player.position.x, start_x))
+	await _until(func() -> bool: return player.position.x > boss.position.x, 60)
+	_check("정지가 끝난 뒤 보스 뒤로 순간이동 (%.0f > %.0f)" % [player.position.x, boss.position.x], player.position.x > boss.position.x)
 
 	level.queue_free()
 	print("[VfxTest] OK" if _ok else "[VfxTest] FAIL")

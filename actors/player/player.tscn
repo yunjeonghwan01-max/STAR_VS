@@ -21,6 +21,8 @@
 [ext_resource type="Script" uid="uid://b286fhjkc7yy6" path="res://combat/fighter/test_behavior.gd" id="c_test"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/arc_entry.tscn" id="fx_arc"]
 [ext_resource type="PackedScene" path="res://combat/effects/arc_cancel_flash.tscn" id="fx_arc_cancel"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/rit_parry.tscn" id="fx_rit_parry"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/rit_reveal.wav" id="s_rit"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/arc_counter.tscn" id="fx_counter"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/hit_spark.tscn" id="fx_hit"]
 [ext_resource type="PackedScene" path="res://combat/effects/rit_signal.tscn" id="fx_rit"]
@@ -348,6 +350,7 @@ rit_signal_effect = ExtResource("fx_rit")
 arc_entry_effect = ExtResource("fx_arc")
 arc_counter_effect = ExtResource("fx_counter")
 arc_cancel_effect = ExtResource("fx_arc_cancel")
+rit_parry_effect = ExtResource("fx_rit_parry")
 sbs_effect = NodePath("SBSStars")
 impact_effect = ExtResource("v_impact")
 guard_effect = ExtResource("v_guard")
@@ -355,6 +358,7 @@ afterimage_color = Color(0.4, 0.85, 1.6, 0.7)
 impact_sfx = ExtResource("s_hit")
 dash_sfx = ExtResource("s_dash")
 arc_cancel_sfx = ExtResource("s_arc")
+rit_sfx = ExtResource("s_rit")
 
 [node name="Visual" type="Node2D" parent="." unique_id=2065112278]
 
