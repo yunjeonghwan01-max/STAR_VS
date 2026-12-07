@@ -807,3 +807,24 @@
   - SK 후보들은 정점이 판정보다 70~130ms 늦다.
 - 판정:
 - 디렉터 메모:
+
+### #71 — 2026-12-07 — 플라인 맞힘 교체 + SN 마무리·LX·SK 판정음 투입, 정점 싱크
+- 계기: 디렉터 청취(실험 3) — lx_slash_pi60_b_game, sk_slash_pi60_b_game, sn_finish_pi30_b_game, plyin_hit_pi60_b_game 투입, 싱크 맞추기. SN 연격은 보류(디렉터가 따로 요청).
+- 무엇을 바꿨나:
+  - `assets/temporary/audio/`: `plyin_hit.wav`를 교체했다(`_vary.tres`는 그대로). `plyin_sn_finish.wav`·`plyin_lx.wav`·`plyin_sk.wav`를 새로 넣었다.
+  - `player.tscn`: SNFinish·LX·SK의 `active_sfx`를 연결했다. 코드 변경은 없다.
+  - **싱크**:
+    - 선택본은 정점이 판정 뒤 40~160ms에 왔다. 앞머리를 잘라 휘두름은 정점 25ms, 맞힘은 약 10ms에 오게 했다.
+    - 4ms 페이드인을 넣었다. install.py가 정점 위치를 assert로 확인한다.
+  - 피크: 맞힘 -3, SN 마무리 -4, LX -5, SK -6 dB(BO light -8 / strong -6보다 크거나 같게).
+  - 재현: `claude_comu/sfx/lab3/install.py`(매개변수 install.json).
+- 검증:
+  - sfx_test OK. 메인 씬 1800f 헤드리스에서 오류·[Tuning] 경고 없음.
+  - LX가 도약 중 닿아 바로 베는 경로도 판정 첫 프레임을 지나므로 소리가 난다(코드 확인).
+  - 청취는 디렉터만 한다.
+- 남은 것 / 주의:
+  - 앞머리를 자르면서 휘두름의 "차오르는" 부분이 짧아졌다. 너무 끊겨 들리면 정점 앞을 더 남기면 된다.
+  - BO 휘두름 두 개는 여전히 정점이 0.11~0.13초 늦다(싱크 미적용).
+  - SN 연격은 무음이다(보류).
+- 판정:
+- 디렉터 메모:

@@ -26,7 +26,9 @@
 
 ## 소리 목록
 
-생성: ElevenLabs Sound Effects. `plyin_hit`만 MCP(v2, mp3 44.1kHz 192kbps)이고, 나머지는 v3(공식 API, 실험 1·2 — 프롬프트는 각 실험의 generation.json). 원본 mp3와 처리 스크립트는 `claude_comu/sfx/`에 있다(git 제외). 처리는 앞 무음 자르기 → 길이 자르기와 끝 페이드 → 피크 음량(소리끼리의 상대 크기) → 16bit WAV 순서다. 다시 만들 때는 `claude_comu/sfx/process.py`를 쓴다.
+생성: ElevenLabs Sound Effects. 모두 v3다(공식 API, 실험 1·2·3 — 프롬프트는 각 실험의 `raw/generation.json`). 원본과 처리 스크립트는 `claude_comu/sfx/`에 있다(git 제외). 실험 3 선택본은 `lab3/install.py`로 게임에 넣는다(매개변수는 `lab3/install.json`). 처음 v2 소리를 만든 `process.py`는 이제 쓰지 않는다.
+
+**싱크** (실험 3부터): 판정음은 판정 첫 프레임에, 맞힘음은 맞는 순간에 울린다. 그래서 소리의 정점(5ms 포락선)이 그 순간과 겹치도록 정점 앞을 잘랐다. 휘두름은 정점 앞 25ms(1.5f)를 남겼고, 맞힘은 약 10ms다. 실험 1·2의 BO 휘두름 두 개는 아직 정점이 0.11~0.13초 늦다.
 
 게임용 파일은 모두 `assets/temporary/audio/`에 있다(디렉터 승인 전).
 
@@ -34,7 +36,10 @@
 |---|---|---|---|
 | `plyin_slash_light.wav` (+`_vary.tres`) | 플라인 BO 1·3타 판정 첫 프레임 — "얇고 가볍게" | 0.41s / -8 dB | 실험 1 `C_v3_pi60_10` (v3, pi 0.6, 1.0s, 같은 검격 프롬프트) → hp400 + 앞 무음 자르기 (`fav_C_v3_pi60_10_hp400_trim`) |
 | `plyin_slash_strong.wav` (+`_vary.tres`) | 플라인 BO 2·4타 — "강하고 빠르게" | 0.29s / -6 dB | 실험 1 `B_v3_pi60_06_a` (v3, pi 0.6, 0.6s) → hp400 + 앞 무음 자르기 (`fav_B_v3_pi60_06_a_hp400_trim`) |
-| `plyin_hit.wav` (+`_vary.tres`) | 플라인이 맞힐 때 (모든 기술·투사체) | 0.35s / -3 dB | Single sharp impact of a glowing light blade striking a body, crisp punchy thwack layered with a bright crystalline glass sparkle ting, immediate transient, short tail, dry, no music, no voice, no background noise, game hit sound effect (0.7s) |
+| `plyin_hit.wav` (+`_vary.tres`) | 플라인이 맞힐 때 (모든 기술·투사체) | 0.26s / -3 dB, 48kHz | 실험 3 `plyin_hit_pi60_b_game` (hp400 + trim) → 정점 약 10ms로 싱크 |
+| `plyin_sn_finish.wav` | 플라인 SN 마무리 판정 첫 프레임 | 0.45s / -4 dB, 48kHz | 실험 3 `sn_finish_pi30_b_game` → 앞 83ms 자름, 정점 25ms |
+| `plyin_lx.wav` | 플라인 LX 베기 판정 첫 프레임 (도약 끝, 또는 도약 중 닿았을 때) | 0.37s / -5 dB, 48kHz | 실험 3 `lx_slash_pi60_b_game` → 앞 88ms 자름, 정점 25ms |
+| `plyin_sk.wav` | 플라인 SK 올려베기 판정 첫 프레임 (순간이동은 `dash`) | 0.24s / -6 dB, 48kHz | 실험 3 `sk_slash_pi60_b_game` → 앞 136ms 자름, 정점 25ms |
 | `boss_blast.wav` | 보스 BT·BT+·BTChain(+)·BT+Finish·AGDBlast·AGD+Blast·AGD+Drop·IF+Burst 판정 첫 프레임 | 1.20s / -1 dB, 48kHz | v3 실험 2 `boss_blast_pi60_a` **원본 그대로**(디렉터가 원본을 고름, 음량만) — 정점 18ms 즉발형 |
 | `boss_hit.wav` (+`_vary.tres`) | 보스가 맞힐 때 | 0.36s / -2 dB, 48kHz | v3 실험 2 `boss_hit_pi60_b_game` (hp30 + trim) — 저음 위주, 즉발 |
 | `arc_cancel.wav` | 콤보 중 ARC 캔슬 (두 캐릭터, 보스는 낮게) | 0.60s / -5 dB, 48kHz | v3 실험 2 `arc_cancel_pi60_a_game` (hp300 + trim) — 가장 반짝임 |
@@ -42,7 +47,6 @@
 
 생성할 때 파형만 분석했다(아래 수치). 귀로 들어 본 사람은 아직 없다.
 - `plyin_slash`: 고음 위주이고, 130ms쯤 가장 크다. 휘두름이 살짝 늦게 차오른다.
-- `plyin_hit`: 원본이 매우 작고(-26 dB) 꼬리가 길었다. 0.35초에서 자르고 키웠다.
 - `boss_blast`: 저음이 94%이고, 앞쪽이 가장 크다.
 - `boss_hit`: 150ms 안에 끝나는 펀치다.
 - `arc_cancel`: 280ms쯤 가장 크다. ARC 캔슬 정지(10f = 0.17초)보다 길게 울린다.
@@ -155,3 +159,7 @@
   - **SN 마무리**: pi30_a·pi60_b는 꼬리가 길다(끝 490~580ms). 나머지는 250~310ms이다.
   - **LX**: 4개 모두 휘두르는 모양이다. 손질본은 첫 소리 뒤 83~99ms에 정점이 온다(실험 1의 선호 모양).
   - **SK**: 정점이 늦다. 손질본 기준 120~185ms로, 판정 3f(50ms)보다 한참 뒤에 정점이 온다.
+
+### 디렉터 선택 (실험 3, 2026-12-07)
+- 투입: `plyin_hit_pi60_b_game`, `sn_finish_pi30_b_game`, `lx_slash_pi60_b_game`, `sk_slash_pi60_b_game` → 위 소리 목록.
+- SN 연격은 보류다. 디렉터가 요청사항을 따로 준다.

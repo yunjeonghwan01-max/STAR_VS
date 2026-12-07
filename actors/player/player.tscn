@@ -5,6 +5,9 @@
 [ext_resource type="AudioStreamRandomizer" path="res://assets/temporary/audio/plyin_hit_vary.tres" id="s_hit"]
 [ext_resource type="AudioStream" path="res://assets/temporary/audio/dash.wav" id="s_dash"]
 [ext_resource type="AudioStream" path="res://assets/temporary/audio/arc_cancel.wav" id="s_arc"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_sn_finish.wav" id="s_sn_finish"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_lx.wav" id="s_lx"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_sk.wav" id="s_sk"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/slash.tscn" id="v_slash"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/slash_rise.tscn" id="v_slash_rise"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/thrust_rush.tscn" id="v_rush"]
@@ -515,6 +518,7 @@ shape = SubResource("lx_hitbox_shape")
 
 [node name="LX" type="Node2D" parent="Combat" unique_id=1175005716]
 script = ExtResource("c_attack")
+active_sfx = ExtResource("s_lx")
 
 [node name="Hitbox" type="Area2D" parent="Combat/LX" unique_id=2049255236]
 position = Vector2(50, -70)
@@ -546,6 +550,7 @@ shape = SubResource("sn_hitbox_shape")
 [node name="SNFinish" type="Node2D" parent="Combat" unique_id=38980890]
 script = ExtResource("c_attack")
 active_vfx = ExtResource("v_thrust")
+active_sfx = ExtResource("s_sn_finish")
 
 [node name="Hitbox" type="Area2D" parent="Combat/SNFinish" unique_id=39587010]
 position = Vector2(60, -80)
@@ -559,6 +564,7 @@ shape = SubResource("sn_hitbox_shape")
 [node name="SK" type="Node2D" parent="Combat" unique_id=370201705 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
 active_vfx = ExtResource("v_slash_rise")
+active_sfx = ExtResource("s_sk")
 chain_next = NodePath("../BO")
 
 [node name="Hitbox" type="Area2D" parent="Combat/SK" unique_id=2125010630]
