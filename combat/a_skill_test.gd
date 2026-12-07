@@ -66,7 +66,7 @@ func _test_bz() -> void:
 	_check("BZ 다단히트 (%d타)" % (hits + 1), hits >= 3)
 	_check("BZ에 맞은 보스는 공중에서도 고정 (최대 %.1fpx 움직임)" % moved, moved < 1.0)
 	# 정상 종료: 광선이 꺼지면 경직이 끝나는 대로 풀림
-	await _until(func() -> bool: return _boss.state == Fighter.State.FREE, bz.hitbox.hitstun + 10)
+	await _until(func() -> bool: return _boss.state == Fighter.State.FREE, roundi(bz.hitbox.hitstun * _player.hitstun_scale) + 10)
 	_check("BZ 정상 종료 → 보스 풀림 (%s)" % Fighter.State.keys()[_boss.state], _boss.state == Fighter.State.FREE)
 
 	# 3. 한번 쏘면 끝까지 (디렉터 2026-12-07): 맞혀도 ARC·STYLE·다른 기술로 못 끊음 / 모으는 선딜에선 ARC로 취소 /
@@ -101,6 +101,29 @@ func _test_bz() -> void:
 	# BZ가 끝난 틱 다음 틱에 시작 (공격이 끝난 틱엔 새 공격을 안 냄 — 다른 선입력과 같은 규칙)
 	_check("끝나기 직전 누른 O → BZ 끝나자마자 AO (끝 %d틱, AO %d틱)" % [ended_at, ticks], _player.attack == _player.o_a and ended_at > 0 and ticks - ended_at <= 1)
 
+	# 대표 콤보 첫 연결 BZ → FL: 끝나기 직전 아래+SKILL 선입력 → BZ 끝나자마자 FL, 그 FL이 맞을 때까지 보스가 묶여 있음
+	await _setup(1000.0)
+	bz = _player.skill_neutral_a
+	hp = _boss.health.hp
+	var fl_hit := [false]
+	_boss.hurtbox.hit_received.connect(func(hitbox: HitboxComponent, _r: HurtboxComponent.Result) -> void:
+		var shot := hitbox.get_parent() as Projectile
+		if shot and shot.skill_id == &"FL":
+			fl_hit[0] = true)
+	_player.start_attack(bz)
+	await _until(func() -> bool: return _boss.health.hp < hp)
+	await _until(func() -> bool: return bz.phase == Attack.Phase.RECOVERY and bz.frame >= bz.total_frames() - 3, 200)
+	Input.action_press("player_command_down")
+	await _tap("player_skill")
+	Input.action_release("player_command_down")
+	var freed := false
+	for i in 60:
+		if fl_hit[0]:
+			break
+		freed = freed or _boss.state == Fighter.State.FREE
+		await _frames(1)
+	_check("BZ 끝 선입력 FL → 적중, 그때까지 보스 묶임 (FL 적중 %s, 중간에 풀림 %s)" % [fl_hit[0], freed], fl_hit[0] and not freed)
+
 	# 시전자 피격은 여전히 BZ를 끊고, 광선이 꺼져 보스는 곧 풀림
 	await _setup(1000.0)
 	bz = _player.skill_neutral_a
@@ -110,7 +133,7 @@ func _test_bz() -> void:
 	await _until(func() -> bool: return _player.hitstop == 0)
 	_player.hurtbox.receive_hit(_boss.o.hitbox)
 	_check("BZ 시전자 피격 → 광선 꺼짐", _player.attack != bz and not bz.hitbox.active and not bz.visual.visible)
-	await _until(func() -> bool: return _boss.state == Fighter.State.FREE, bz.hitbox.hitstun + 10)
+	await _until(func() -> bool: return _boss.state == Fighter.State.FREE, roundi(bz.hitbox.hitstun * _player.hitstun_scale) + 10)
 	_check("BZ 시전자 피격 → 보스 풀림 (%s)" % Fighter.State.keys()[_boss.state], _boss.state == Fighter.State.FREE)
 
 
