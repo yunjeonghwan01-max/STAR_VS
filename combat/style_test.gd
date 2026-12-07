@@ -26,9 +26,36 @@ func _run() -> void:
 	_check("STYLE(B) → BA, 스타일 A", _player.attack == _player.style_ba and _player.style == 0)
 	await _until(func() -> bool: return _player.state == Fighter.State.FREE)
 	await _frames(10)
-	_check("BA: 뒤로 물러남 (%.0f → %.0f)" % [px, _player.position.x], _player.position.x < px - 60.0)
-	_check("BA: 보스를 밀어냄 (%.0f → %.0f), 피해 없음" % [bx, _boss.position.x], _boss.position.x > bx + 40.0 and _boss.health.hp == hp)
+	_check("BA: 빠르게 뒤로 빠짐 (%.0f → %.0f)" % [px, _player.position.x], _player.position.x < px - 150.0)
+	_check("BA: 보스는 거의 안 밀리고 경직, 피해 없음 (%.0f → %.0f)" % [bx, _boss.position.x], absf(_boss.position.x - bx) < 40.0 and _boss.health.hp == hp)
 	_check("HUD에 스타일 A", "스타일 A" in _player.debug_text())
+
+	# 1-1. BA 저격 자리 → FL → BZ (디렉터 2026-12-07): BA 중 눌러 둔 아래+SKILL은 물러남이 끝난 뒤 FL로 나가고,
+	#      BA 경직 → FL 고정 → BZ까지 보스가 한 번도 풀리지 않음
+	await _setup(470.0, 1)
+	var freed := [false]
+	var chain_hits: Array[String] = []
+	_boss.hurtbox.hit_received.connect(func(hitbox: HitboxComponent, _r: HurtboxComponent.Result) -> void:
+		var shot := hitbox.get_parent() as Projectile
+		chain_hits.append(String(shot.skill_id) if shot else String(hitbox.get_parent().name)))
+	await _tap("player_style")
+	Input.action_press("player_command_down")
+	await _tap("player_skill")
+	Input.action_release("player_command_down")
+	_check("BA 중 누른 FL로 물러남이 끊기지 않음", _player.attack == _player.style_ba)
+	for i in 90:
+		if chain_hits.has("FL"):
+			break
+		freed[0] = freed[0] or (chain_hits.has("BA") and _boss.state == Fighter.State.FREE)
+		await _frames(1)
+	_check("BA → FL 적중, 그동안 보스 안 풀림 (맞은 순서 %s)" % [chain_hits], chain_hits.has("BA") and chain_hits.has("FL") and not freed[0])
+	await _tap("player_skill")
+	for i in 90:
+		if chain_hits.has("BZ"):
+			break
+		freed[0] = freed[0] or _boss.state == Fighter.State.FREE
+		await _frames(1)
+	_check("FL → BZ 적중, 그동안 보스 안 풀림 (맞은 순서 %s)" % [chain_hits], chain_hits.has("BZ") and not freed[0])
 
 	# 2. AB: A → B. 돌진 중 무적 (맞아도 거부), 앞으로 돌진, 스타일 B
 	await _setup(900.0, 0)

@@ -318,7 +318,7 @@ size = Vector2(160, 150)
 size = Vector2(70, 90)
 
 [sub_resource type="RectangleShape2D" id="ba_hitbox_shape"]
-size = Vector2(70, 120)
+size = Vector2(120, 120)
 
 [sub_resource type="RectangleShape2D" id="bz_hitbox_shape"]
 size = Vector2(1280, 225)
@@ -661,7 +661,7 @@ allows_rit = false
 is_style_change = true
 
 [node name="Hitbox" type="Area2D" parent="Combat/BA" unique_id=1701596060]
-position = Vector2(45, -80)
+position = Vector2(55, -80)
 collision_layer = 0
 collision_mask = 4
 script = ExtResource("c_hitbox")
