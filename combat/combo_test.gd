@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## STEP 3 묶음 1 자가검사: BO 4연타가 진짜 콤보(보스 경직이 안 풀림), 헛친 BO는 다음 타로 안 넘어감,
-## 맞힌 공격만 스킬로 캔슬(LX → SN → SK), SN 연격 + 마무리 넉백, SK 범위 안 등 뒤 순간이동 / 범위 밖 미발동,
+## 맞힌 공격만 스킬로 캔슬(LX → SN → SK), SN 5연 베기 전부 적중 + 마지막 타 넉백, SK 범위 안 등 뒤 순간이동 / 범위 밖 미발동,
 ## 쿨타임, 방향 커맨드 해석, 보스 O → O2 → O3, IF 슈퍼아머 돌진.
 ## RIT·보스 자동 반응은 끈다 (무작위 제거).
 ## 실행: godot --path . --headless -s res://combat/combo_test.gd
@@ -63,13 +63,27 @@ func _run() -> void:
 	await _tap("player_skill")
 	_check("LX 맞힌 뒤 중립 SKILL → SN 캔슬", _player.attack == sn)
 	var start_x := _boss.position.x
-	await _until(func() -> bool: return _player.attack == sn.follow_up and sn.follow_up.landed, 120)
-	_check("SN 연격 + 마무리 적중 (-%d)" % (hp - _boss.health.hp), hp - _boss.health.hp >= lx.hitbox.damage + 2 * sn.hitbox.damage + sn.follow_up.hitbox.damage)
+	var stages: Array[Attack] = []
+	var stage := sn
+	while stage:
+		stages.append(stage)
+		stage = stage.follow_up
+	var last: Attack = stages[-1]
+	var sn_escaped := false
+	for i in 200:
+		if last.landed:
+			break
+		sn_escaped = sn_escaped or _boss.state == Fighter.State.FREE
+		await _frames(1)
+	var landed := stages.filter(func(a: Attack) -> bool: return a.landed).map(func(a: Attack) -> String: return a.name)
+	_check("SN %d타 모두 적중 (%s)" % [stages.size(), ", ".join(landed)], stages.size() == 5 and landed.size() == 5)
+	_check("LX → SN 5타 동안 보스가 경직에서 못 벗어남", not sn_escaped)
 	await _frames(20)
-	_check("SN 마무리로 멀리 날림 (%.0f → %.0f)" % [start_x, _boss.position.x], _boss.position.x - start_x > 80.0)
+	_check("SN 마지막 타로 멀리 날림 (%.0f → %.0f)" % [start_x, _boss.position.x], _boss.position.x - start_x > 80.0)
 
 	# 4. SK: 범위 안이면 등 뒤로 순간이동해 띄움 / 쿨타임 중엔 다시 안 나감
-	_player.attack.stop()
+	if _player.attack:  # SN 마지막 타가 이미 끝났을 수도 있다
+		_player.attack.stop()
 	_player.attack = null
 	_player.state = Fighter.State.FREE
 	await _frames(2)

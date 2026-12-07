@@ -191,7 +191,7 @@ HitboxComponent (Area2D)  ──active 동안 겹침 검사──▶  HurtboxCom
 
 | 기술 | 노드 | 스크립트 | 스폰물 |
 |---|---|---|---|
-| BO1~4, LX, SN(→SNFinish), SK, BZ, AB, BA, RIT, ARC(→ARCFinish) | `Player/Combat/<약칭>` | `combat/attacks/attack.gd` | — |
+| BO1~4, LX, SN(→SN2→SN3→SN4→SN5), SK, BZ, AB, BA, RIT, ARC(→ARCFinish) | `Player/Combat/<약칭>` | `combat/attacks/attack.gd` | — |
 | AO | `Player/Combat/AO` | `actors/player/abilities/ao/ao_ability.gd` | `ao_projectile.tscn` (거리 비례 피해) |
 | FL | `Player/Combat/FL` | `abilities/fl/fl_ability.gd` | `fl_projectile.tscn` (맵 끝 무작위 반사) |
 | SR | `Player/Combat/SR` | `abilities/sr/sr_ability.gd` | `sr_star.tscn` (시간차 폭발·지뢰) |
@@ -277,7 +277,7 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 │   │   │   ├── Combat
 │   │   │   │   ├── Health / Posture / Hurtbox
 │   │   │   │   ├── BO → BO2 → BO3 → BO4 (Attack) 평타 4연타 (chain_next, 맞혔을 때만)
-│   │   │   │   ├── LX / SN → SNFinish / SK (Attack) B 스킬 (skill_up_b / skill_neutral_b / skill_down_b)
+│   │   │   │   ├── LX / SN → SN2 → SN3 → SN4 → SN5 / SK (Attack) B 스킬 (skill_up_b / skill_neutral_b / skill_down_b)
 │   │   │   │   ├── AO / SR / BZ / FL (Attack, AO·SR·FL은 abilities/ 스크립트) A 평타·스킬 (ao / skill_up_a / skill_neutral_a / skill_down_a)
 │   │   │   │   ├── SG → SGSpin → SGNova (Attack) A 궁극기 (ult_a): 명중했을 때만 회전 → 초신성
 │   │   │   │   ├── AB / BA (Attack)          style 전환: A→B 무적 돌진 / B→A 뒷걸음 + 밀치기

@@ -119,7 +119,7 @@ func _run() -> void:
 	else:
 		var ao: Attack = _player.o_a
 		_check("B 기술(%s, 스타일 %s) 중 맞은 것은 AO 탄: 기술 %s, 쏜 사람 %s, 피해 %d > 기본 %d" % [hits[0][1], "AB"[hits[0][2]], hits[0][0], hits[0][4].name, hits[0][3], ao.hitbox.damage],
-			hits[0][0] == "AO" and hits[0][4] == _player and hits[0][1] in ["SN", "SNFinish"] and hits[0][2] == 1 and hits[0][3] > ao.hitbox.damage)
+			hits[0][0] == "AO" and hits[0][4] == _player and hits[0][1].begins_with("SN") and hits[0][2] == 1 and hits[0][3] > ao.hitbox.damage)
 		_check("AO 적중이 SN을 '맞힌 공격'으로 만들지 않음 (캔슬 안 열림)", not sn.landed)
 
 	# 9. 헛친 A 스킬(BZ·FL·SR)은 판정이 나온 뒤 STYLE로 즉시 전환 가능, 다른 스킬로는 여전히 캔슬 불가

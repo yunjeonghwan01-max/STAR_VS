@@ -37,7 +37,7 @@
 | `plyin_slash_light.wav` (+`_vary.tres`) | 플라인 BO 1·3타 판정 첫 프레임 — "얇고 가볍게" | 0.41s / -8 dB | 실험 1 `C_v3_pi60_10` (v3, pi 0.6, 1.0s, 같은 검격 프롬프트) → hp400 + 앞 무음 자르기 (`fav_C_v3_pi60_10_hp400_trim`) |
 | `plyin_slash_strong.wav` (+`_vary.tres`) | 플라인 BO 2·4타 — "강하고 빠르게" | 0.29s / -6 dB | 실험 1 `B_v3_pi60_06_a` (v3, pi 0.6, 0.6s) → hp400 + 앞 무음 자르기 (`fav_B_v3_pi60_06_a_hp400_trim`) |
 | `plyin_hit.wav` (+`_vary.tres`) | 플라인이 맞힐 때 (모든 기술·투사체) | 0.26s / -3 dB, 48kHz | 실험 3 `plyin_hit_pi60_b_game` (hp400 + trim) → 정점 약 10ms로 싱크 |
-| `plyin_sn_finish.wav` | 플라인 SN 마무리 판정 첫 프레임 | 0.45s / -4 dB, 48kHz | 실험 3 `sn_finish_pi30_b_game` → 앞 83ms 자름, 정점 25ms |
+| `plyin_sn_finish.wav` | 플라인 SN 5타(점프 풀스윙) 판정 첫 프레임. SN 1·3타는 `plyin_slash_light`, 2·4타는 `plyin_slash_strong` | 0.45s / -4 dB, 48kHz | 실험 3 `sn_finish_pi30_b_game` → 앞 83ms 자름, 정점 25ms |
 | `plyin_lx.wav` | 플라인 LX 베기 판정 첫 프레임 (도약 끝, 또는 도약 중 닿았을 때) | 0.37s / -5 dB, 48kHz | 실험 3 `lx_slash_pi60_b_game` → 앞 88ms 자름, 정점 25ms |
 | `plyin_sk.wav` | 플라인 SK 올려베기 판정 첫 프레임 (순간이동은 `dash`) | 0.24s / -6 dB, 48kHz | 실험 3 `sk_slash_pi60_b_game` → 앞 136ms 자름, 정점 25ms |
 | `boss_blast.wav` | 보스 BT·BT+·BTChain(+)·BT+Finish·AGDBlast·AGD+Blast·AGD+Drop·IF+Burst 판정 첫 프레임 | 1.20s / -1 dB, 48kHz | v3 실험 2 `boss_blast_pi60_a` **원본 그대로**(디렉터가 원본을 고름, 음량만) — 정점 18ms 즉발형 |
@@ -162,4 +162,4 @@
 
 ### 디렉터 선택 (실험 3, 2026-12-07)
 - 투입: `plyin_hit_pi60_b_game`, `sn_finish_pi30_b_game`, `lx_slash_pi60_b_game`, `sk_slash_pi60_b_game` → 위 소리 목록.
-- SN 연격은 보류다. 디렉터가 요청사항을 따로 준다.
+- SN 연격은 보류였다. 이후 SN이 5연 베기로 바뀌어(2026-12-07) 연격 소리는 필요 없어졌다. 타마다 BO 휘두름 소리와 SN 마무리 소리를 쓴다.

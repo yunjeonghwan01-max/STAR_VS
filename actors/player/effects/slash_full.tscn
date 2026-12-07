@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://combat/effects/shape_vfx.gd" id="1_fx"]
 
-[node name="Thrust" type="Node2D"]
+[node name="SlashFull" type="Node2D"]
 script = ExtResource("1_fx")
-shape = 1
+shape = 0
 look = 0
-duration = 0.28
+duration = 0.36
 freeze_in_hitstop = true
-size = 1.2
+size = 1.5

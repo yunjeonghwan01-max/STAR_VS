@@ -10,8 +10,7 @@
 [ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_sk.wav" id="s_sk"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/slash.tscn" id="v_slash"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/slash_rise.tscn" id="v_slash_rise"]
-[ext_resource type="PackedScene" path="res://actors/player/effects/thrust_rush.tscn" id="v_rush"]
-[ext_resource type="PackedScene" path="res://actors/player/effects/thrust.tscn" id="v_thrust"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/slash_full.tscn" id="v_slash_full"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/impact.tscn" id="v_impact"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/muzzle.tscn" id="v_muzzle"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/guard_spark.tscn" id="v_guard"]
@@ -304,7 +303,16 @@ size = Vector2(120, 160)
 size = Vector2(80, 90)
 
 [sub_resource type="RectangleShape2D" id="sn_hitbox_shape"]
-size = Vector2(100, 80)
+size = Vector2(100, 140)
+
+[sub_resource type="RectangleShape2D" id="sn_cross_shape"]
+size = Vector2(140, 60)
+
+[sub_resource type="RectangleShape2D" id="sn_rise_shape"]
+size = Vector2(90, 170)
+
+[sub_resource type="RectangleShape2D" id="sn_full_shape"]
+size = Vector2(160, 150)
 
 [sub_resource type="RectangleShape2D" id="sk_hitbox_shape"]
 size = Vector2(70, 90)
@@ -535,11 +543,12 @@ polygon = PackedVector2Array(0, -160, 70, -150, 110, -80, 90, -20, 40, -10, 80, 
 
 [node name="SN" type="Node2D" parent="Combat" unique_id=685459184 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
-active_vfx = ExtResource("v_rush")
-follow_up = NodePath("../SNFinish")
+active_vfx = ExtResource("v_slash")
+active_sfx = ExtResource("s_slash")
+follow_up = NodePath("../SN2")
 
 [node name="Hitbox" type="Area2D" parent="Combat/SN" unique_id=227177557]
-position = Vector2(60, -80)
+position = Vector2(60, -100)
 collision_layer = 0
 collision_mask = 4
 script = ExtResource("c_hitbox")
@@ -547,19 +556,64 @@ script = ExtResource("c_hitbox")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/SN/Hitbox" unique_id=1916738417]
 shape = SubResource("sn_hitbox_shape")
 
-[node name="SNFinish" type="Node2D" parent="Combat" unique_id=38980890]
+[node name="SN2" type="Node2D" parent="Combat" unique_id=432871055 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
-active_vfx = ExtResource("v_thrust")
-active_sfx = ExtResource("s_sn_finish")
+active_vfx = ExtResource("v_slash_rise")
+active_sfx = ExtResource("s_slash_strong")
+follow_up = NodePath("../SN3")
 
-[node name="Hitbox" type="Area2D" parent="Combat/SNFinish" unique_id=39587010]
-position = Vector2(60, -80)
+[node name="Hitbox" type="Area2D" parent="Combat/SN2" unique_id=1792897786]
+position = Vector2(60, -100)
 collision_layer = 0
 collision_mask = 4
 script = ExtResource("c_hitbox")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/SNFinish/Hitbox" unique_id=1230124320]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/SN2/Hitbox" unique_id=319273507]
 shape = SubResource("sn_hitbox_shape")
+
+[node name="SN3" type="Node2D" parent="Combat" unique_id=2100107590 node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_attack")
+active_vfx = ExtResource("v_slash")
+active_sfx = ExtResource("s_slash")
+follow_up = NodePath("../SN4")
+
+[node name="Hitbox" type="Area2D" parent="Combat/SN3" unique_id=1605616292]
+position = Vector2(75, -85)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/SN3/Hitbox" unique_id=410476005]
+shape = SubResource("sn_cross_shape")
+
+[node name="SN4" type="Node2D" parent="Combat" unique_id=406761030 node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_attack")
+active_vfx = ExtResource("v_slash_rise")
+active_sfx = ExtResource("s_slash_strong")
+follow_up = NodePath("../SN5")
+
+[node name="Hitbox" type="Area2D" parent="Combat/SN4" unique_id=1488221266]
+position = Vector2(55, -115)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/SN4/Hitbox" unique_id=805999620]
+shape = SubResource("sn_rise_shape")
+
+[node name="SN5" type="Node2D" parent="Combat" unique_id=766930710]
+script = ExtResource("c_attack")
+active_vfx = ExtResource("v_slash_full")
+active_sfx = ExtResource("s_sn_finish")
+
+[node name="Hitbox" type="Area2D" parent="Combat/SN5" unique_id=742953835]
+position = Vector2(75, -95)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/SN5/Hitbox" unique_id=280029901]
+shape = SubResource("sn_full_shape")
 
 [node name="SK" type="Node2D" parent="Combat" unique_id=370201705 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
