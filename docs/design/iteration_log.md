@@ -904,3 +904,19 @@
   - 선입력이 아니라 BZ가 끝난 뒤 늦게 누른 FL은 5f 넘게 늦으면 안 이어진다.
 - 판정:
 - 디렉터 메모:
+
+### #76 — 2026-12-07 — BZ 끝 선입력 구간 넓힘 (6f → 20f)
+- 계기: 디렉터 플레이 — "FL이 잘 안 나감. 판정 시간을 좀 늘려줘, 불쾌한 플레이감."
+- 원인: BZ 끝 선입력은 보통 버퍼(6f = 0.1초)뿐이었다. 그보다 일찍 누르면 BZ가 끝나기 전에 입력이 사라졌다.
+- 무엇을 바꿨나:
+  - `Attack.end_buffer_frames`(새 export)와 `in_end_buffer()`를 추가했다.
+  - `PlayableFighter._age_buffers`: 공격 중 남은 프레임이 이 값 이하이면 공격·STYLE·대시 버퍼가 줄지 않는다. 끝나자마자 나가고, 점프·COUNTER는 그대로다.
+  - [Combat/BZ] `end_buffer_frames=20`: 광선 끝 2f + 후딜 18f. 그보다 이른 빔 중간 입력은 여전히 6f 뒤 버려진다.
+  - `a_skill_test`: BZ → FL을 구간 맨 앞(끝나기 20f 전)에서 눌러 FL이 나가 맞고 보스가 묶여 있는지 검사한다.
+  - plyin.md.
+- 검증: a_skill_test·style_test·combo_test·arc_transition_test·player_input_test OK. 플레이는 디렉터만 한다.
+- 남은 것 / 주의:
+  - 구간 안에서 여러 번 누르면 마지막 입력이 나간다(기존 버퍼 규칙).
+  - 끝 구간에 다른 걸 누르면 FL 대신 그게 나간다.
+- 판정:
+- 디렉터 메모:

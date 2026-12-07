@@ -145,10 +145,12 @@ func _pre_tick() -> void:
 
 
 func _age_buffers() -> void:
-	_style_buffer = maxi(_style_buffer - 1, 0)
 	_jump_buffer = maxi(_jump_buffer - 1, 0)
-	_dash_buffer = maxi(_dash_buffer - 1, 0)
 	_counter_buffer = maxi(_counter_buffer - 1, 0)
+	if state == State.ATTACK and attack.in_end_buffer():
+		return  # 끝부분에 누른 행동은 끝날 때까지 기억 (Attack.end_buffer_frames)
+	_style_buffer = maxi(_style_buffer - 1, 0)
+	_dash_buffer = maxi(_dash_buffer - 1, 0)
 	if not is_changing_style():
 		_attack_buffer = maxi(_attack_buffer - 1, 0)
 

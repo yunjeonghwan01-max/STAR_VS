@@ -101,7 +101,7 @@ func _test_bz() -> void:
 	# BZ가 끝난 틱 다음 틱에 시작 (공격이 끝난 틱엔 새 공격을 안 냄 — 다른 선입력과 같은 규칙)
 	_check("끝나기 직전 누른 O → BZ 끝나자마자 AO (끝 %d틱, AO %d틱)" % [ended_at, ticks], _player.attack == _player.o_a and ended_at > 0 and ticks - ended_at <= 1)
 
-	# 대표 콤보 첫 연결 BZ → FL: 끝나기 직전 아래+SKILL 선입력 → BZ 끝나자마자 FL, 그 FL이 맞을 때까지 보스가 묶여 있음
+	# 대표 콤보 첫 연결 BZ → FL: 끝나기 전(끝부분 선입력 구간) 아래+SKILL → BZ 끝나자마자 FL, 그 FL이 맞을 때까지 보스가 묶여 있음
 	await _setup(1000.0)
 	bz = _player.skill_neutral_a
 	hp = _boss.health.hp
@@ -112,7 +112,9 @@ func _test_bz() -> void:
 			fl_hit[0] = true)
 	_player.start_attack(bz)
 	await _until(func() -> bool: return _boss.health.hp < hp)
-	await _until(func() -> bool: return bz.phase == Attack.Phase.RECOVERY and bz.frame >= bz.total_frames() - 3, 200)
+	# 끝부분 선입력 구간(end_buffer_frames)의 맨 앞에서 누름 — 보통 선입력(6f)보다 한참 일찍
+	await _until(func() -> bool: return bz.in_end_buffer(), 200)
+	var early := bz.total_frames() - bz.frame
 	Input.action_press("player_command_down")
 	await _tap("player_skill")
 	Input.action_release("player_command_down")
@@ -122,7 +124,7 @@ func _test_bz() -> void:
 			break
 		freed = freed or _boss.state == Fighter.State.FREE
 		await _frames(1)
-	_check("BZ 끝 선입력 FL → 적중, 그때까지 보스 묶임 (FL 적중 %s, 중간에 풀림 %s)" % [fl_hit[0], freed], fl_hit[0] and not freed)
+	_check("BZ 끝나기 %d프레임 전 선입력 FL → 적중, 그때까지 보스 묶임 (FL 적중 %s, 중간에 풀림 %s)" % [early, fl_hit[0], freed], fl_hit[0] and not freed)
 
 	# 시전자 피격은 여전히 BZ를 끊고, 광선이 꺼져 보스는 곧 풀림
 	await _setup(1000.0)
