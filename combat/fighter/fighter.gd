@@ -120,6 +120,8 @@ var _wall_push := 0.0
 ## RIT 속임수가 드러나는 순간(맞은 척이 끝나고 발광으로 바뀌는 프레임) 양쪽 모두 이만큼 멈춘다 (프레임, ARC 캔슬처럼 어둠 + 패링 불꽃 + rit_sfx).
 ## 반격이 순간이동처럼 갑자기 튀어나와 어리둥절하지 않게 (디렉터 2026-12-07). 0이면 멈춤 없음.
 @export var rit_freeze: int = 16
+## RIT 순간이동 경로에 남기는 반짝임 개수 (hit_effect를 경로 위에 고르게). 0이면 없음 (plyin.md RIT 3단계).
+@export var rit_trail_sparkles: int = 0
 ## 상태 이펙트 (STEP 5, 임시 그림 assets/temporary/effects — 비어 있으면 없음, 몸 색 틴트는 그대로 보조).
 ##   hit_effect: 내가 맞힐 때 상대 몸(판정이 겹친 곳)에 뜨는 내 문법의 별 (플라인 스파클 / 보스 💥) — 투사체 포함
 ##   rit_signal_effect: 내 RIT 신호가 켜지는 순간 번쩍 (몸을 따라감) / arc_entry_effect: ARC 자세 진입 / arc_counter_effect: ARC로 받아낸 순간
@@ -801,11 +803,16 @@ func _teleport_to(behind: bool) -> void:
 	if side == 0.0:
 		side = facing
 	var offset := side * teleport_distance if behind else -side * teleport_distance
+	var from := body_center()
 	if afterimage_color.a > 0.0:
 		Afterimage.leave(self, afterimage_color, 0.3)  # 떠난 자리
 	Sfx.play(dash_sfx, self, 0.0, shared_sfx_pitch)
 	# 몸(BodyCollision)은 서로 통과하므로 상대를 지나 벽에서만 멈춘다.
 	move_and_collide(Vector2(foe.global_position.x + offset - global_position.x, 0.0))
+	if attack == rit_attack and hit_effect:
+		var to := body_center()
+		for i in rit_trail_sparkles:
+			Vfx.play(hit_effect, from.lerp(to, (i + 0.5) / rit_trail_sparkles), self).scale *= 0.6
 	set_facing(-int(side) if behind else int(side))
 	if attack:
 		attack.orient(facing)

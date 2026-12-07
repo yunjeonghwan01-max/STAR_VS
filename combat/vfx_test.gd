@@ -160,6 +160,11 @@ func _run() -> void:
 	_check("정지 동안엔 아직 순간이동 안 함 (%.0f)" % player.position.x, is_equal_approx(player.position.x, start_x))
 	await _until(func() -> bool: return player.position.x > boss.position.x, 60)
 	_check("정지가 끝난 뒤 보스 뒤로 순간이동 (%.0f > %.0f)" % [player.position.x, boss.position.x], player.position.x > boss.position.x)
+	var trail := 0
+	for child in effects.get_children():
+		if child.scene_file_path == player.hit_effect.resource_path and child.global_position.x > start_x and child.global_position.x < player.position.x:
+			trail += 1
+	_check("이동 경로에 반짝임 %d개 (기준 %d)" % [trail, player.rit_trail_sparkles], trail == player.rit_trail_sparkles and trail > 0)
 
 	level.queue_free()
 	print("[VfxTest] OK" if _ok else "[VfxTest] FAIL")
