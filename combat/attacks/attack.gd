@@ -71,7 +71,10 @@ enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 @export var strike_on_contact_from: int = 0
 ## false면 맞혀도 다른 기술(ARC 캔슬 포함)로 끊을 수 없다 — 끝까지 나간다 (ARC 반격: 반격 뒤 추격 콤보 금지).
 @export var cancelable: bool = true
-## true면 판정이 나온 뒤엔 맞히지 않아도 style 전환으로 캔슬된다 (A 스킬 BZ·FL·SR: 시전 직후 즉시 전환, combat_grammar.md 6).
+## true면 판정이 나온 뒤(판정·후딜)엔 어떤 캔슬도 안 된다 — 맞혀도, ARC·style도 (BZ: 한번 쏘면 끝까지, 디렉터 2026-12-07).
+## 선딜 동안은 ARC로만 취소된다. 끝나기 직전 눌러 둔 입력은 선입력 버퍼가 끝나는 순간 낸다.
+@export var locked_after_startup: bool = false
+## true면 판정이 나온 뒤엔 맞히지 않아도 style 전환으로 캔슬된다 (A 스킬 FL·SR: 시전 직후 즉시 전환, combat_grammar.md 6). locked_after_startup이 우선.
 @export var style_cancel: bool = false
 ## style 전환 동작(AB / BA)이다.
 @export var is_style_change: bool = false
@@ -218,11 +221,13 @@ func current_armor() -> int:
 
 ## 맞힌 뒤라서 다음 기술로 캔슬할 수 있는가 (판정이 나온 뒤부터).
 func can_cancel() -> bool:
-	return cancelable and landed and phase != Phase.STARTUP and phase != Phase.NONE
+	return cancelable and not locked_after_startup and landed and phase != Phase.STARTUP and phase != Phase.NONE
 
 
 ## 지금 next로 캔슬할 수 있는가: 맞힌 뒤(can_cancel), 또는 style_cancel 기술이 판정을 낸 뒤 style 전환으로.
 func can_cancel_into(next: Attack) -> bool:
+	if locked_after_startup:
+		return false
 	if can_cancel():
 		return true
 	return cancelable and style_cancel and next.is_style_change and (phase == Phase.ACTIVE or phase == Phase.RECOVERY)

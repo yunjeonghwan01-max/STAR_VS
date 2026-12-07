@@ -122,8 +122,8 @@ func _run() -> void:
 			hits[0][0] == "AO" and hits[0][4] == _player and hits[0][1].begins_with("SN") and hits[0][2] == 1 and hits[0][3] > ao.hitbox.damage)
 		_check("AO 적중이 SN을 '맞힌 공격'으로 만들지 않음 (캔슬 안 열림)", not sn.landed)
 
-	# 9. 헛친 A 스킬(BZ·FL·SR)은 판정이 나온 뒤 STYLE로 즉시 전환 가능, 다른 스킬로는 여전히 캔슬 불가
-	for id in ["BZ", "FL", "SR"]:
+	# 9. 헛친 A 스킬(FL·SR)은 판정이 나온 뒤 STYLE로 즉시 전환 가능, 다른 스킬로는 여전히 캔슬 불가 (BZ는 한번 쏘면 끝까지 — a_skill_test)
+	for id in ["FL", "SR"]:
 		await _setup(2600.0, 0)
 		var skill: Attack = _player.get_node("Combat/" + id)
 		_player.start_attack(skill)

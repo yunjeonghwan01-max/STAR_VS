@@ -2,7 +2,7 @@ extends SceneTree
 
 ## STEP 3 A 스타일 스킬 자가검사 (실제 아레나 사각형 안에서):
 ##   BZ - 광선 판정 = 그림 범위, 맵 끝 가까이의 적도 맞음, 맞은 적은 제자리 고정(공중 포함),
-##        정상 종료·강제 중단(ARC 캔슬 / 시전자 피격) 모두에서 구속이 풀림
+##        정상 종료·시전자 피격에서 구속이 풀림, 한번 쏘면 끝까지(ARC·STYLE·기술 캔슬 불가) / 선딜만 ARC 취소 / 끝나기 직전 선입력
 ##   FL - 첫 구간은 앞으로 똑바로, 맵 끝에서 무작위 각도 반사 4번 → 다음 맵 끝에서 사라짐, 같은 벽 연속 반사 없음,
 ##        반사마다 다시 맞힐 수 있음, 같은 시드 = 같은 경로, 맞은 적 고정, 발사 전에 끊기면 빛줄기 없음
 ##   SR - 뛰어올라 등 뒤에서 별빛, 시전이 끝나도 별빛은 남음, 공중 별빛 시간차 폭발, 바닥 별빛은 지뢰로 남아 닿으면 폭발,
@@ -69,22 +69,49 @@ func _test_bz() -> void:
 	await _until(func() -> bool: return _boss.state == Fighter.State.FREE, bz.hitbox.hitstun + 10)
 	_check("BZ 정상 종료 → 보스 풀림 (%s)" % Fighter.State.keys()[_boss.state], _boss.state == Fighter.State.FREE)
 
-	# 3. 강제 중단 (ARC 캔슬): 광선 판정이 바로 꺼지고 보스는 곧 풀림
-	for interrupt in ["ARC 캔슬", "시전자 피격"]:
-		await _setup(1000.0)
-		bz = _player.skill_neutral_a
-		hp = _boss.health.hp
-		_player.start_attack(bz)
-		await _until(func() -> bool: return _boss.health.hp < hp)
-		await _until(func() -> bool: return _player.hitstop == 0)
-		if interrupt == "ARC 캔슬":
-			_player.start_arc()
-		else:
-			_player.hurtbox.receive_hit(_boss.o.hitbox)
-		_check("BZ %s → 광선 꺼짐" % interrupt, _player.attack != bz and not bz.hitbox.active and not bz.visual.visible)
-		# ARC 캔슬은 맞힌 공격이라 양쪽이 arc_cancel_freeze 동안 멈춘다 (보스 경직도 그만큼 늦게 풀림)
-		await _until(func() -> bool: return _boss.state == Fighter.State.FREE, bz.hitbox.hitstun + _player.arc_cancel_freeze + 10)
-		_check("BZ %s → 보스 풀림 (%s)" % [interrupt, Fighter.State.keys()[_boss.state]], _boss.state == Fighter.State.FREE)
+	# 3. 한번 쏘면 끝까지 (디렉터 2026-12-07): 맞혀도 ARC·STYLE·다른 기술로 못 끊음 / 모으는 선딜에선 ARC로 취소 /
+	#    빔 중간에 누른 입력은 버려지고, 끝나기 직전에 누른 입력은 끝나자마자 나감
+	await _setup(1000.0)
+	bz = _player.skill_neutral_a
+	_player.start_attack(bz)
+	await _frames(bz.startup - 4)
+	_check("BZ 모으는 중(%d프레임째) ARC → 취소" % bz.frame, _player.start_arc() and _player.attack == null)
+	await _frames(10)
+	_check("선딜에 취소된 BZ는 광선 안 나감", not bz.hitbox.active and not bz.visual.visible)
+
+	await _setup(1000.0)
+	bz = _player.skill_neutral_a
+	hp = _boss.health.hp
+	_player.start_attack(bz)
+	await _until(func() -> bool: return _boss.health.hp < hp)
+	await _until(func() -> bool: return _player.hitstop == 0)
+	_check("맞힌 BZ: ARC로 못 끊음", not _player.start_arc() and _player.attack == bz)
+	_check("맞힌 BZ: STYLE·다른 기술로 못 끊음", not _player.start_attack(_player.style_ab) and not _player.start_attack(_player.skill_down_a) and _player.attack == bz)
+	await _tap("player_attack")  # 빔 중간 입력 → 버림 (선입력 버퍼보다 한참 전)
+	await _until(func() -> bool: return bz.phase == Attack.Phase.RECOVERY and bz.frame >= bz.total_frames() - 3, 200)
+	_check("빔 중간에 누른 O로는 안 끊김", _player.attack == bz)
+	await _tap("player_attack")
+	var ended_at := -1
+	var ticks := 2  # _tap이 2틱 걸림
+	while _player.attack != _player.o_a and ticks < 20:
+		await _frames(1)
+		ticks += 1
+		if ended_at < 0 and _player.attack != bz:
+			ended_at = ticks
+	# BZ가 끝난 틱 다음 틱에 시작 (공격이 끝난 틱엔 새 공격을 안 냄 — 다른 선입력과 같은 규칙)
+	_check("끝나기 직전 누른 O → BZ 끝나자마자 AO (끝 %d틱, AO %d틱)" % [ended_at, ticks], _player.attack == _player.o_a and ended_at > 0 and ticks - ended_at <= 1)
+
+	# 시전자 피격은 여전히 BZ를 끊고, 광선이 꺼져 보스는 곧 풀림
+	await _setup(1000.0)
+	bz = _player.skill_neutral_a
+	hp = _boss.health.hp
+	_player.start_attack(bz)
+	await _until(func() -> bool: return _boss.health.hp < hp)
+	await _until(func() -> bool: return _player.hitstop == 0)
+	_player.hurtbox.receive_hit(_boss.o.hitbox)
+	_check("BZ 시전자 피격 → 광선 꺼짐", _player.attack != bz and not bz.hitbox.active and not bz.visual.visible)
+	await _until(func() -> bool: return _boss.state == Fighter.State.FREE, bz.hitbox.hitstun + 10)
+	_check("BZ 시전자 피격 → 보스 풀림 (%s)" % Fighter.State.keys()[_boss.state], _boss.state == Fighter.State.FREE)
 
 
 func _test_fl() -> void:

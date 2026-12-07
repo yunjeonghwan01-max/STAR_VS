@@ -864,3 +864,24 @@
 - 남은 것 / 주의: 더 필요하면 다음 손잡이는 선딜(점프 준비를 길게 = 휘두르기 전 "모으는" 느낌)이나 전용 풀스윙 소리다. 맞힘 소리는 이미 상한이라 hitstop을 더 올려도 소리는 그대로다.
 - 판정:
 - 디렉터 메모:
+
+### #74 — 2026-12-07 — BZ: 한번 쏘면 끝까지 (선딜만 ARC 취소, 끝 선입력)
+- 계기: 디렉터 — "BZ는 한번 발사하면 중간에 취소 못하게, 끝나기 직전 선입력은 받게. 빔이 모이는 선딜에선 ARC로 취소 가능."
+- 무엇을 바꿨나:
+  - `Attack.locked_after_startup`(새 export): 판정·후딜 동안 모든 캔슬을 막는다. can_cancel·can_cancel_into가 false이고, Fighter.start_arc도 거절한다.
+    - 선딜 동안은 ARC만 된다(원래부터 선딜엔 ARC만 됐음).
+    - 끝 선입력은 기존 6f 버퍼 그대로다.
+  - `player_tuning.cfg` [Combat/BZ] `locked_after_startup=true`. style_cancel=true는 남겨 두어, false로 끄면 예전 규칙으로 돌아간다.
+  - 테스트:
+    - a_skill_test BZ 3번을 바꿨다. 선딜 ARC 취소 → 광선 없음, 맞힌 BZ에 ARC·STYLE·기술 거절, 빔 중간 O는 버림, 끝나기 직전 O는 끝난 다음 틱에 AO, 시전자 피격은 여전히 끊음.
+    - style_test 9번에서 BZ를 뺐다(FL·SR만).
+  - 문서: plyin.md, combat_grammar.md 6.
+- 검증:
+  - a_skill_test·style_test·combo_test·arc_transition_test·sfx_test·vfx_test OK. 메인 씬 1800f 헤드리스에서 SCRIPT ERROR·[Tuning] 경고 없음.
+  - counter_test 실패 2건은 변경 전부터 있었다(#72).
+- 남은 것 / 주의:
+  - **대표 콤보 첫 연결 "BZ 시동 → FL"**: 예전엔 맞힌 BZ를 FL로 캔슬했지만, 이제 BZ가 끝까지(후딜 18f 포함) 나간 뒤에야 FL이 나간다.
+    - 계산상 보스 경직(마지막 다단 뒤 26f)이 FL 판정보다 먼저 풀릴 수 있다. 연결이 끊기는지 미검증이다. 디렉터 판단이 필요하다.
+  - ARC 선입력은 원래부터 버퍼가 없다. 공격 버튼·STYLE·대시만 끝 선입력이 된다.
+- 판정:
+- 디렉터 메모:

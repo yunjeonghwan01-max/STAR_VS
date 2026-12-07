@@ -685,7 +685,7 @@ func start_arc() -> bool:
 	if arc_counter == null:
 		return false
 	var combo_cancel := false
-	if state == State.ATTACK and attack.cancelable:
+	if state == State.ATTACK and attack.cancelable and not (attack.locked_after_startup and attack.phase != Attack.Phase.STARTUP):
 		combo_cancel = attack.landed  # 맞힌 공격을 캔슬 = 콤보 중 연결 ARC (헛친·선딜 캔슬은 멈춤 없음)
 		var foe := _opponent()
 		log_event("%s 캔슬 → ARC%s" % [attack.name, " (재카운터: 상대 RIT 신호)" if foe and foe.rit_signal > 0 else ""])
