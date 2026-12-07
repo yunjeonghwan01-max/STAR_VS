@@ -33,6 +33,9 @@ const INACTIVE_COLOR := Color(1.0, 0.4, 0.3, 0.12)
 @export var guardstun: int = 0
 ## true면 맞은 쪽은 경직 동안 그 자리에 고정된다 — 공중이어도 떨어지지 않고 넉백도 없다 (BZ 구속, FL 고정).
 @export var pin: bool = false
+## pin과 함께: 고정은 이 판정이 켜져 있는 동안만. 꺼지면(방출 끝·끊김) 남은 경직 동안 못 움직인 채 자연스럽게 떨어진다
+## (BZ: 빔을 맞는 동안 공중 고정 → 끝나면 후폭풍으로 추락, 디렉터 2026-12-07).
+@export var pin_while_active: bool = false
 ## '불'(지속 피해, 보스 IF+·BT+): 맞은(가드 아님) 상대에게 burn_frames 동안 burn_damage씩 불이 붙는다 (Fighter). 0이면 없음.
 @export var burn_frames: int = 0
 @export var burn_damage: int = 0

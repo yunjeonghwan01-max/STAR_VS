@@ -63,6 +63,20 @@ func _run() -> void:
 	_check("FL → BZ 적중, 그동안 보스 안 풀림 (맞은 순서 %s)" % [chain_hits], chain_hits.has("BZ") and not freed[0])
 	print("[StyleTest] BA → FL → BZ 맞을 때 보스 높이: %s" % [airborne])
 	_check("BA로 띄운 보스를 FL·BZ가 공중에서 맞힘 (%s)" % [airborne], airborne.get("FL", 0) > 20 and airborne.get("BZ", 0) > 20)
+	# 빔을 맞는 동안 = 공중 고정, 빔이 꺼진 뒤 = 못 움직인 채 떨어짐 (디렉터 2026-12-07: 고정과 후폭풍 분리)
+	var bz: Attack = _player.skill_neutral_a
+	var held_y := _boss.position.y
+	var moved_during_beam := 0.0
+	while bz.hitbox.active:
+		moved_during_beam = maxf(moved_during_beam, absf(_boss.position.y - held_y))
+		await _frames(1)
+	var off_y := _boss.position.y
+	var stunned_while_falling := true
+	for i in 12:
+		await _frames(1)
+		stunned_while_falling = stunned_while_falling and (_boss.state == Fighter.State.HITSTUN or _boss.is_on_floor())
+	_check("빔 동안 공중 고정 (최대 %.1fpx 움직임)" % moved_during_beam, moved_during_beam < 1.0)
+	_check("빔이 꺼진 뒤 못 움직인 채 떨어짐 (%.0f → %.0f, 경직 유지 %s)" % [off_y, _boss.position.y, stunned_while_falling], _boss.position.y > off_y + 20.0 and stunned_while_falling)
 
 	# 2. AB: A → B. 돌진 중 무적 (맞아도 거부), 앞으로 돌진, 스타일 B
 	await _setup(900.0, 0)

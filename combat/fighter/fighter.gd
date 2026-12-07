@@ -186,6 +186,8 @@ var _attacks: Array[Attack] = []
 var _rit_lockout: int = 0
 ## 마지막 피격이 pin 타격이었다: HITSTUN 동안 제자리 고정.
 var _pinned := false
+## 고정이 그 판정이 켜져 있는 동안만일 때(Hitbox.pin_while_active) 그 판정. 꺼지면 고정만 풀린다.
+var _pin_hitbox: HitboxComponent = null
 ## 궁극기 자원 (0 ~ ult_max).
 var ult: float = 0.0
 ## '불' 남은 프레임 / 한 번에 받는 피해.
@@ -270,6 +272,8 @@ func _physics_process(delta: float) -> void:
 				if next:
 					start_attack(next)
 		State.HITSTUN:
+			if _pinned and _pin_hitbox and not (is_instance_valid(_pin_hitbox) and _pin_hitbox.active):
+				_pinned = false  # 빔이 꺼졌다 — 경직은 남고 그 자리에서 떨어짐
 			if _pinned:
 				velocity = Vector2.ZERO
 			else:
@@ -539,6 +543,7 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 		state = State.HITSTUN
 		hitstun = roundi(hitbox.hitstun * (by.hitstun_scale if by else 1.0))
 		_pinned = hitbox.pin
+		_pin_hitbox = hitbox if hitbox.pin and hitbox.pin_while_active else null
 		velocity = Vector2.ZERO if _pinned else _juggle(hitbox.get_knockback_velocity())
 		_wall_bounce(by, hitbox)
 		if hitbox.burn_frames > 0:
