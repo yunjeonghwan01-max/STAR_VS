@@ -31,13 +31,18 @@ func _run() -> void:
 	_check("HUD에 스타일 A", "스타일 A" in _player.debug_text())
 
 	# 1-1. BA 저격 자리 → FL → BZ (디렉터 2026-12-07): BA 중 눌러 둔 아래+SKILL은 물러남이 끝난 뒤 FL로 나가고,
-	#      BA 경직 → FL 고정 → BZ까지 보스가 한 번도 풀리지 않음
+	#      BA 경직(살짝 띄움) → FL 고정(공중) → BZ(공중)까지 보스가 한 번도 풀리지 않음
 	await _setup(470.0, 1)
 	var freed := [false]
 	var chain_hits: Array[String] = []
+	var airborne := {}  # 맞은 기술 → 그때 보스 높이(px, 0 = 바닥)
+	var ground_y := _boss.position.y
 	_boss.hurtbox.hit_received.connect(func(hitbox: HitboxComponent, _r: HurtboxComponent.Result) -> void:
 		var shot := hitbox.get_parent() as Projectile
-		chain_hits.append(String(shot.skill_id) if shot else String(hitbox.get_parent().name)))
+		var id := String(shot.skill_id) if shot else String(hitbox.get_parent().name)
+		chain_hits.append(id)
+		if not airborne.has(id):
+			airborne[id] = roundi(ground_y - _boss.position.y))
 	await _tap("player_style")
 	Input.action_press("player_command_down")
 	await _tap("player_skill")
@@ -56,6 +61,8 @@ func _run() -> void:
 		freed[0] = freed[0] or _boss.state == Fighter.State.FREE
 		await _frames(1)
 	_check("FL → BZ 적중, 그동안 보스 안 풀림 (맞은 순서 %s)" % [chain_hits], chain_hits.has("BZ") and not freed[0])
+	print("[StyleTest] BA → FL → BZ 맞을 때 보스 높이: %s" % [airborne])
+	_check("BA로 띄운 보스를 FL·BZ가 공중에서 맞힘 (%s)" % [airborne], airborne.get("FL", 0) > 20 and airborne.get("BZ", 0) > 20)
 
 	# 2. AB: A → B. 돌진 중 무적 (맞아도 거부), 앞으로 돌진, 스타일 B
 	await _setup(900.0, 0)
