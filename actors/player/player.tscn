@@ -1,23 +1,5 @@
 [gd_scene format=3 uid="uid://b3mbwagsbgpxb"]
 
-[ext_resource type="AudioStreamRandomizer" path="res://assets/temporary/audio/plyin_slash_light_vary.tres" id="s_slash"]
-[ext_resource type="AudioStreamRandomizer" path="res://assets/temporary/audio/plyin_slash_strong_vary.tres" id="s_slash_strong"]
-[ext_resource type="AudioStreamRandomizer" path="res://assets/temporary/audio/plyin_hit_vary.tres" id="s_hit"]
-[ext_resource type="AudioStream" path="res://assets/temporary/audio/dash.wav" id="s_dash"]
-[ext_resource type="AudioStream" path="res://assets/temporary/audio/arc_cancel.wav" id="s_arc"]
-[ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_sn_finish.wav" id="s_sn_finish"]
-[ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_lx.wav" id="s_lx"]
-[ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_sk.wav" id="s_sk"]
-[ext_resource type="PackedScene" path="res://actors/player/effects/slash.tscn" id="v_slash"]
-[ext_resource type="PackedScene" path="res://actors/player/effects/slash_rise.tscn" id="v_slash_rise"]
-[ext_resource type="PackedScene" path="res://actors/player/effects/slash_full.tscn" id="v_slash_full"]
-[ext_resource type="PackedScene" path="res://actors/player/effects/impact.tscn" id="v_impact"]
-[ext_resource type="PackedScene" path="res://actors/player/effects/muzzle.tscn" id="v_muzzle"]
-[ext_resource type="PackedScene" path="res://actors/player/effects/guard_spark.tscn" id="v_guard"]
-[ext_resource type="PackedScene" path="res://actors/player/effects/beam.tscn" id="v_beam"]
-[ext_resource type="PackedScene" path="res://actors/player/effects/beam_gather.tscn" id="v_gather"]
-[ext_resource type="Script" path="res://combat/effects/state_aura.gd" id="v_aura"]
-[ext_resource type="PackedScene" path="res://combat/effects/arc_cancel_flash.tscn" id="fx_arc_cancel"]
 [ext_resource type="Script" uid="uid://cn7bpaakb8lvc" path="res://actors/player/player.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://bvomt1j44i2up" path="res://assets/temporary/STAR_PLAYER_jump.png" id="2_15y17"]
 [ext_resource type="Texture2D" uid="uid://b64jhxr2upbk2" path="res://assets/characters/player/STAR_PLAYER_idle.png" id="2_idle"]
@@ -38,12 +20,30 @@
 [ext_resource type="Script" uid="uid://1257w2c76rbl" path="res://combat/components/posture/posture.gd" id="c_posture"]
 [ext_resource type="Script" uid="uid://b286fhjkc7yy6" path="res://combat/fighter/test_behavior.gd" id="c_test"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/arc_entry.tscn" id="fx_arc"]
+[ext_resource type="PackedScene" path="res://combat/effects/arc_cancel_flash.tscn" id="fx_arc_cancel"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/arc_counter.tscn" id="fx_counter"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/hit_spark.tscn" id="fx_hit"]
 [ext_resource type="PackedScene" path="res://combat/effects/rit_signal.tscn" id="fx_rit"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/sbs_stars.tscn" id="fx_sbs"]
 [ext_resource type="Texture2D" uid="uid://bk15jkmsiga63" path="res://assets/temporary/STAR_PLAYER_hit.png" id="hs_hit"]
 [ext_resource type="Texture2D" uid="uid://daptoga53ibxy" path="res://assets/temporary/STAR_PLAYER_launch.png" id="hs_launch"]
+[ext_resource type="AudioStream" uid="uid://foodq8dh5r0i" path="res://assets/temporary/audio/arc_cancel.wav" id="s_arc"]
+[ext_resource type="AudioStream" uid="uid://dfafdatdpohfu" path="res://assets/temporary/audio/dash.wav" id="s_dash"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_hit_vary.tres" id="s_hit"]
+[ext_resource type="AudioStream" uid="uid://d1s4frb3x5opl" path="res://assets/temporary/audio/plyin_lx.wav" id="s_lx"]
+[ext_resource type="AudioStream" uid="uid://c3mupbkhpmeoj" path="res://assets/temporary/audio/plyin_sk.wav" id="s_sk"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_slash_light_vary.tres" id="s_slash"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_slash_strong_vary.tres" id="s_slash_strong"]
+[ext_resource type="AudioStream" uid="uid://lbx77lsa3nm7" path="res://assets/temporary/audio/plyin_sn_finish.wav" id="s_sn_finish"]
+[ext_resource type="Script" uid="uid://b21fwp2nabkrt" path="res://combat/effects/state_aura.gd" id="v_aura"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/beam.tscn" id="v_beam"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/beam_gather.tscn" id="v_gather"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/guard_spark.tscn" id="v_guard"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/impact.tscn" id="v_impact"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/muzzle.tscn" id="v_muzzle"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/slash.tscn" id="v_slash"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/slash_full.tscn" id="v_slash_full"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/slash_rise.tscn" id="v_slash_rise"]
 
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(48, 150)
@@ -403,9 +403,9 @@ shape = SubResource("hurtbox_shape")
 
 [node name="BO" type="Node2D" parent="Combat" unique_id=744510892 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
+chain_next = NodePath("../BO2")
 active_vfx = ExtResource("v_slash")
 active_sfx = ExtResource("s_slash")
-chain_next = NodePath("../BO2")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO" unique_id=1966861245]
 position = Vector2(60, -90)
@@ -482,9 +482,9 @@ polygon = PackedVector2Array(90, -120, 97, -87, 130, -80, 97, -73, 90, -40, 83, 
 
 [node name="BO2" type="Node2D" parent="Combat" unique_id=164970522 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
+chain_next = NodePath("../BO3")
 active_vfx = ExtResource("v_slash_rise")
 active_sfx = ExtResource("s_slash_strong")
-chain_next = NodePath("../BO3")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO2" unique_id=1076600666]
 position = Vector2(60, -80)
@@ -497,9 +497,9 @@ shape = SubResource("bo_hitbox_shape")
 
 [node name="BO3" type="Node2D" parent="Combat" unique_id=171712952 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
+chain_next = NodePath("../BO4")
 active_vfx = ExtResource("v_slash")
 active_sfx = ExtResource("s_slash")
-chain_next = NodePath("../BO4")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO3" unique_id=2032902612]
 position = Vector2(60, -90)
@@ -543,9 +543,9 @@ polygon = PackedVector2Array(0, -160, 70, -150, 110, -80, 90, -20, 40, -10, 80, 
 
 [node name="SN" type="Node2D" parent="Combat" unique_id=685459184 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
+follow_up = NodePath("../SN2")
 active_vfx = ExtResource("v_slash")
 active_sfx = ExtResource("s_slash")
-follow_up = NodePath("../SN2")
 
 [node name="Hitbox" type="Area2D" parent="Combat/SN" unique_id=227177557]
 position = Vector2(60, -100)
@@ -558,9 +558,9 @@ shape = SubResource("sn_hitbox_shape")
 
 [node name="SN2" type="Node2D" parent="Combat" unique_id=432871055 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
+follow_up = NodePath("../SN3")
 active_vfx = ExtResource("v_slash_rise")
 active_sfx = ExtResource("s_slash_strong")
-follow_up = NodePath("../SN3")
 
 [node name="Hitbox" type="Area2D" parent="Combat/SN2" unique_id=1792897786]
 position = Vector2(60, -100)
@@ -573,9 +573,9 @@ shape = SubResource("sn_hitbox_shape")
 
 [node name="SN3" type="Node2D" parent="Combat" unique_id=2100107590 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
+follow_up = NodePath("../SN4")
 active_vfx = ExtResource("v_slash")
 active_sfx = ExtResource("s_slash")
-follow_up = NodePath("../SN4")
 
 [node name="Hitbox" type="Area2D" parent="Combat/SN3" unique_id=1605616292]
 position = Vector2(75, -85)
@@ -588,9 +588,9 @@ shape = SubResource("sn_cross_shape")
 
 [node name="SN4" type="Node2D" parent="Combat" unique_id=406761030 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
+follow_up = NodePath("../SN5")
 active_vfx = ExtResource("v_slash_rise")
 active_sfx = ExtResource("s_slash_strong")
-follow_up = NodePath("../SN5")
 
 [node name="Hitbox" type="Area2D" parent="Combat/SN4" unique_id=1488221266]
 position = Vector2(55, -115)
@@ -617,9 +617,9 @@ shape = SubResource("sn_full_shape")
 
 [node name="SK" type="Node2D" parent="Combat" unique_id=370201705 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
+chain_next = NodePath("../BO")
 active_vfx = ExtResource("v_slash_rise")
 active_sfx = ExtResource("s_sk")
-chain_next = NodePath("../BO")
 
 [node name="Hitbox" type="Area2D" parent="Combat/SK" unique_id=2125010630]
 position = Vector2(45, -80)
@@ -632,8 +632,8 @@ shape = SubResource("sk_hitbox_shape")
 
 [node name="AO" type="Node2D" parent="Combat" unique_id=2143264801]
 script = ExtResource("a_ao")
-active_vfx = ExtResource("v_muzzle")
 projectile = ExtResource("a_ao_shot")
+active_vfx = ExtResource("v_muzzle")
 
 [node name="Hitbox" type="Area2D" parent="Combat/AO" unique_id=1310074539]
 position = Vector2(40, -100)
@@ -787,10 +787,7 @@ position = Vector2(0, -172)
 
 [node name="ArcAura" type="Node2D" parent="." unique_id=947876999]
 script = ExtResource("v_aura")
-kind = 0
-look = 0
 
 [node name="SbsAura" type="Node2D" parent="." unique_id=1497871144]
 script = ExtResource("v_aura")
 kind = 1
-look = 0
