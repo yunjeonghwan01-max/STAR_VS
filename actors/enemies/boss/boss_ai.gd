@@ -81,7 +81,7 @@ enum Mood { STALK, RAMPAGE, GLOAT }
 ## GLOAT 보장 구간이 지난 뒤 반응 확률 배율 (허점이 진짜 허점이게).
 @export var gloat_reaction_scale := 0.3
 @export var route_normal := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "o", "up", "arc", "ult"])
-@export var route_detonation := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "up"])
+@export var route_detonation := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "up", "arc", "ult"])
 @export var route_beyond := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "ult|up"])
 
 var _intent := Intent.NONE

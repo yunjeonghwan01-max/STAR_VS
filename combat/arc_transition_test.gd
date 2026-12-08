@@ -4,7 +4,7 @@ extends SceneTree
 ##   플라인(사람): 중립 ARC → O, 공격 → ARC → 기술, O → COUNTER만이면 O 재발동 없음, 공격 판정 잔류 없음, AO 탄은 그대로,
 ##     전환 거절(쿨타임·자원)이면 ARC 타이밍 그대로, 헛침 후딜에선 전환 없음, ARC → ARC 재시작 없음, SBS에서 ARC 없음,
 ##     같은 틱 받아냄 + 전환 → 반격이 이김(기술 쿨타임 안 씀), 빗나감 + 전환 → 기술, Fighter 처리 순서를 바꿔도 같음
-##   보스(역할 바꾸기): ARC 전환도 페이즈 슬롯대로(NORMAL BT, DETONATION IF+, DETONATION ULT 없음),
+##   보스(역할 바꾸기): ARC 전환도 페이즈 슬롯대로(NORMAL BT, DETONATION IF+, DETONATION ULT RULE+),
 ##     공격 → ARC → 플라인 RIT → 반격 성공, 대표 연결 측정(직접 캔슬 / ARC)을 [Link]로, ARC → O → ARC 반복을 [Loop]로 출력
 ## 실행: godot --path . --headless -s res://combat/arc_transition_test.gd
 
@@ -178,7 +178,10 @@ func _test_boss_slots() -> void:
 	await _frames(6)
 	await _tap(&"player_ult")
 	await _frames(2)
-	_check("보스 DETONATION: ARC → ULT = 없음, 자원 그대로", _boss.state == Fighter.State.ARC and _boss.ult == 100.0)
+	_check("보스 DETONATION: ARC → ULT = RULE+, 자원 씀", _boss.attack and _boss.attack.name == &"RULE+" and _boss.ult == 0.0)
+	await _setup(1100.0, 1)
+	await _tap(&"player_counter")
+	await _frames(6)
 	await _skill(&"neutral")
 	await _frames(1)
 	_check("보스 DETONATION: ARC → 중립 SKILL = IF+", _boss.attack and _boss.attack.name == &"IF+")

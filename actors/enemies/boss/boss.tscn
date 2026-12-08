@@ -30,6 +30,7 @@
 [ext_resource type="Script" uid="uid://bx17y8ogjsb4r" path="res://combat/components/hurtbox/hurtbox.gd" id="c_hurtbox"]
 [ext_resource type="Script" uid="uid://1257w2c76rbl" path="res://combat/components/posture/posture.gd" id="c_posture"]
 [ext_resource type="Script" uid="uid://wivr5ahyg54l" path="res://actors/enemies/boss/abilities/rule/rule_ability.gd" id="c_rule"]
+[ext_resource type="Script" path="res://actors/enemies/boss/abilities/rule/rule_quake.gd" id="c_quake"]
 [ext_resource type="Script" uid="uid://b286fhjkc7yy6" path="res://combat/fighter/test_behavior.gd" id="c_test"]
 [ext_resource type="Script" path="res://actors/enemies/boss/boss_ai.gd" id="c_ai"]
 [ext_resource type="PackedScene" path="res://actors/enemies/boss/effects/arc_entry.tscn" id="fx_arc"]
@@ -277,7 +278,7 @@ radius = 160.0
 [sub_resource type="CircleShape2D" id="endfinal_hitbox_shape"]
 radius = 230.0
 
-[node name="Boss" type="CharacterBody2D" unique_id=1160647140 node_paths=PackedStringArray("o_det", "skill_up_det", "skill_neutral_det", "skill_down_det", "ult_beyond", "to_detonation", "to_beyond", "detonation_fire", "beyond_fire", "o_b", "skill_up_b", "skill_neutral_b", "skill_down_b", "ult_b", "rit_attack", "arc_counter", "sbs_effect")]
+[node name="Boss" type="CharacterBody2D" unique_id=1160647140 node_paths=PackedStringArray("o_det", "skill_up_det", "skill_neutral_det", "skill_down_det", "ult_det", "ult_beyond", "to_detonation", "to_beyond", "detonation_fire", "beyond_fire", "o_b", "skill_up_b", "skill_neutral_b", "skill_down_b", "ult_b", "rit_attack", "arc_counter", "sbs_effect")]
 scale = Vector2(1.2, 1.2)
 collision_layer = 0
 script = ExtResource("c_boss")
@@ -285,6 +286,7 @@ o_det = NodePath("Combat/O+")
 skill_up_det = NodePath("Combat/BT+")
 skill_neutral_det = NodePath("Combat/IF+")
 skill_down_det = NodePath("Combat/AGD+")
+ult_det = NodePath("Combat/RULE+")
 ult_beyond = NodePath("Combat/END")
 to_detonation = NodePath("Combat/ToDetonation")
 to_beyond = NodePath("Combat/ToBeyond")
@@ -616,6 +618,81 @@ shape = SubResource("rulewave_hitbox_shape")
 [node name="Visual" type="Polygon2D" parent="Combat/RULEWave" unique_id=199776109]
 color = Color(1, 0.5, 0.1, 0.55)
 polygon = PackedVector2Array(-1300, -75, 1300, -75, 1300, 75, -1300, 75)
+
+[node name="RULE+" type="Node2D" parent="Combat" node_paths=PackedStringArray("follow_up")]
+script = ExtResource("c_rule")
+follow_up = NodePath("../RULEWave+")
+land_ends = true
+allows_rit = false
+guardable = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/RULE+"]
+position = Vector2(0, -90)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/RULE+/Hitbox"]
+shape = SubResource("rule_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/RULE+"]
+color = Color(1, 0.75, 0.25, 0.5)
+polygon = PackedVector2Array(-45, -200, 45, -200, 40, -40, 80, -20, 0, 40, -80, -20, -40, -40)
+
+[node name="StartupVisual" type="Polygon2D" parent="Combat/RULE+"]
+scale = Vector2(1.25, 1.25)
+color = Color(1, 0.6, 0.1, 0.45)
+polygon = PackedVector2Array(0, -240, 15.5, -148, 75, -219.9, 42.4, -132.4, 129.9, -165, 58, -105.5, 150, -90, 58, -74.5, 129.9, -15, 42.4, -47.6, 75, 39.9, 15.5, -32, 0, 60, -15.5, -32, -75, 39.9, -42.4, -47.6, -129.9, -15, -58, -74.5, -150, -90, -58, -105.5, -129.9, -165, -42.4, -132.4, -75, -219.9, -15.5, -148)
+
+[node name="MapMarker" type="Polygon2D" parent="Combat/RULE+"]
+color = Color(1, 0.55, 0.1, 0.35)
+polygon = PackedVector2Array(-1300, -60, 1300, -60, 1300, 0, -1300, 0)
+
+[node name="LandingMarker" type="Polygon2D" parent="Combat/RULE+"]
+scale = Vector2(1.2, 1.2)
+color = Color(1, 0.6, 0.15, 0.5)
+polygon = PackedVector2Array(130, -10, 107.9, 11.5, 120.1, 39.7, 91.5, 51.1, 91.9, 81.9, 61.1, 81.5, 49.7, 110.1, 21.5, 97.9, 0, 120, -21.5, 97.9, -49.7, 110.1, -61.1, 81.5, -91.9, 81.9, -91.5, 51.1, -120.1, 39.7, -107.9, 11.5, -130, -10, -107.9, -31.5, -120.1, -59.7, -91.5, -71.1, -91.9, -101.9, -61.1, -101.5, -49.7, -130.1, -21.5, -117.9, 0, -140, 21.5, -117.9, 49.7, -130.1, 61.1, -101.5, 91.9, -101.9, 91.5, -71.1, 120.1, -59.7, 107.9, -31.5)
+
+[node name="RULEWave+" type="Node2D" parent="Combat" node_paths=PackedStringArray("skip_hits_of", "follow_up")]
+script = ExtResource("c_follow")
+skip_hits_of = NodePath("../RULE+")
+follow_up = NodePath("../RULEQuake")
+allows_rit = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/RULEWave+"]
+position = Vector2(0, -75)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/RULEWave+/Hitbox"]
+shape = SubResource("rulewave_hitbox_shape")
+
+[node name="Visual" type="Polygon2D" parent="Combat/RULEWave+"]
+color = Color(1, 0.65, 0.15, 0.6)
+polygon = PackedVector2Array(-1300, -75, 1300, -75, 1300, 75, -1300, 75)
+
+[node name="RULEQuake" type="Node2D" parent="Combat"]
+script = ExtResource("c_quake")
+blast = ExtResource("v_blast")
+allows_rit = false
+
+[node name="Hitbox" type="Area2D" parent="Combat/RULEQuake"]
+position = Vector2(0, -75)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/RULEQuake/Hitbox"]
+shape = SubResource("rulewave_hitbox_shape")
+
+[node name="StartupVisual" type="Polygon2D" parent="Combat/RULEQuake"]
+color = Color(1, 0.3, 0.05, 0.3)
+polygon = PackedVector2Array(-1300, -12, 1300, -12, 1300, 0, -1300, 0)
+
+[node name="Visual" type="Polygon2D" parent="Combat/RULEQuake"]
+color = Color(1, 0.55, 0.1, 0.45)
+polygon = PackedVector2Array(-1300, 75, -1300, 15, -1170, -75, -1040, 5, -910, -95, -780, 15, -650, -85, -520, 5, -390, -105, -260, 15, -130, -75, 0, 5, 130, -75, 260, 15, 390, -105, 520, 5, 650, -85, 780, 15, 910, -95, 1040, 5, 1170, -75, 1300, 15, 1300, 75)
 
 [node name="ToDetonation" type="Node2D" parent="Combat" unique_id=211144498]
 script = ExtResource("c_attack")

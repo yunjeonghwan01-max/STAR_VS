@@ -13,7 +13,7 @@
 | **RIT** | Reversal Initiative Transfer | 역전 카운터 (타이밍 카운터) | 역전을 통한 전투 주도권 이전. 콤보 피격 중 예측하기 어려운 순간의 번쩍 신호를 잡아 입력하면 상대 콤보를 끊고 띄워 내 역공을 시작 | SBS 중 불가. 상대는 ARC로 받아칠 수 있음(재카운터). 보스 BREAK와는 독립 |
 | **ARC** | Active Retribution Counter | 개별 카운터 (능동 카운터) | 능동적 응징 카운터. 카운터 자세(P2 방어)로 상대 공격을 무효화하고 제자리에서 반격, 멀리 날려 랠리를 끝냄 | 평범한 대치용 반격기(RIT 대응 전용 아님). 공격 캔슬 겸용. 원거리 공격을 받으면 적 앞까지 순간이동해 반격. P3 공격은 관통. 상대 RIT의 첫 동작에 대응해 쓰면 재카운터 |
 | **SBS** | Stance Break State | 강한 그로기 | 자세 격파 상태. POSTURE가 한계에 도달해 생기는 양쪽 공용의 완전한 무력화 상태. 일정한 독립 지속시간 | 진입 중 RIT·BREAK 불가. ADF를 확실히 적중시킬 기회 |
-| **ADF** | Absolute Dominion Finisher | 궁극기 / 피니시기 (결정타 의미) | 절대적 지배의 결정타. 압도해 얻은 우위를 결정타로 바꾸는 기술의 **상위 분류** (개별 기술명이 아님) | 해당: NV, RULE. SBS에서 쓰는 것이 대표적이지만 SBS가 필수 발동 조건은 아님. "Absolute"는 압도적 우위의 상징일 뿐 무조건 적중·승리가 아님. END는 `boss.md`상 피니시 기술이라 ADF로 본다 [제안]. SG의 분류는 [미정] |
+| **ADF** | Absolute Dominion Finisher | 궁극기 / 피니시기 (결정타 의미) | 절대적 지배의 결정타. 압도해 얻은 우위를 결정타로 바꾸는 기술의 **상위 분류** (개별 기술명이 아님) | 해당: NV, RULE, RULE+. SBS에서 쓰는 것이 대표적이지만 SBS가 필수 발동 조건은 아님. "Absolute"는 압도적 우위의 상징일 뿐 무조건 적중·승리가 아님. END는 `boss.md`상 피니시 기술이라 ADF로 본다 [제안]. SG의 분류는 [미정] |
 
 그대로 유지하는 이름: PRIORITY (P1/P2/P3), COMBO, RALLY, POSTURE, BREAK, STYLE CHANGE, DETONATION, BEYOND, 각 캐릭터의 스킬명.
 
@@ -51,6 +51,7 @@
 | **BT / BT+** | BURST | 선딜 큰 폭발 펀치 + 연쇄 폭발(+: 연격, 불) |
 | **AGD / AGD+** | ARMAGEDDON | 어퍼컷 → 함께 낙하 폭발(+: 공중 폭발 → 던짐 → 선착) |
 | **RULE** | R.U.L.E | 기본 페이즈 궁극기 · ADF. 범위 2개 → 태연한 X자 낙하 |
+| **RULE+** | R.U.L.E+ | DETONATION 궁극기 · ADF. 주먹을 내리꽂는 필사적 강하 → 착지 1초 뒤 바닥 전체 2차 폭발 |
 | **END** | E.N.D | BEYOND 궁극기. 잡고 연쇄 자폭 |
 | **Detonation** | — | 페이즈 2 각성 (빨강·노랑 불) |
 | **BEYOND** | Detonation BEYOND | 페이즈 3 (검붉은 불, 순간이동급 대쉬) |

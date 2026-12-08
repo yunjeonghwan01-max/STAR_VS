@@ -1097,3 +1097,19 @@
   - 결과 화면에서 툴킷 일시정지 키(tool_pause)를 누르면 정지가 풀린다 — 개발용이라 그대로 둠.
 - 판정:
 - 디렉터 메모:
+
+### #88 — 2026-12-08 — RULE+ (DETONATION 궁극기)
+- 계기: 디렉터 — DETONATION에 궁극기가 없는 게 어색함(기획 변경). RULE+: 강하 1초 뒤 바닥이 한 번 더 요동치며 두 번째 피해, 한가운데면 두 피해 모두 맞아야 다운, 두 번째 충격도 맵 전체(바닥 전체가 폭발하는 느낌). 나머지는 DETONATION 색·화력 강화. 낙하는 여유(팔짱) 대신 주먹을 바닥으로 향한 필사적 강하.
+- 무엇을 바꿨나:
+  - `boss.tscn`: Combat/RULE+ (rule_ability 재사용, 더 뜨거운 표시·주먹 모양 낙하 도형) → RULEWave+ (첫 충격파, 직격 제외) → RULEQuake (새 `abilities/rule/rule_quake.gd`: FollowStage, 판정 첫 프레임에 큰 화면 흔들림 + 판정 폭을 따라 보스 폭발 그림 15개). `ult_det = RULE+`.
+  - `boss.gd`: `ult_det` 슬롯 — DETONATION ULT = RULE+.
+  - `boss_tuning.cfg`: [Combat/RULE+] 낙하 3200, 직격 P3·45·경직 100·넉백 (60, 0)(제자리), [RULEWave+] 4f+후딜 36f, [RULEQuake] 선딜 12f(착지→2차 = 52f × 템포 1.15 ≈ 1초)·P2·20·띄움 (250, -900), 폭발 수·크기·흔들림. `route_detonation` 끝에 `arc, ult` (NORMAL과 같이 상대 SBS일 때만).
+  - 테스트: boss_arsenal_test RULE+ (한가운데 = 직격 + 2차 둘 다 맞고 2차에서 다운·직격만으론 안 뜸·간격 측정 / 피함 = 충격파 두 번 다 가드), 슬롯 표, arc_transition_test DETONATION ARC → ULT = RULE+.
+  - 문서: boss.md(슬롯 표·RULE+·AI 루트), glossary, combat_grammar, roadmap A1(RULE+ 주먹 강하 모션).
+- 검증: boss_arsenal_test — RULE+ 전부 통과, 실패는 기존 'IF+Burst 띄움+불' 하나(이전과 같음). 직격 → 2차 폭발 측정 90f(직격 히트스톱 약 22f 포함). arc_transition·boss_ai·vfx·combo·sfx·arena·result OK. effect_test(시간 초과)·swap_test(보스 이동·COUNTER) 실패는 변경 전에도 같음. 창 모드 캡처로 범위 표시·강하·바닥 전체 폭발 확인(2차 불꽃 도형이 공중에 떠 있던 것 수정).
+- 남은 것 / 주의:
+  - 주먹 강하 자세는 그림이 없어 보스는 서 있는 그림 그대로 내려온다(애니메이션 작업 때).
+  - 직격 히트스톱 때문에 체감상 2차 폭발이 1초보다 조금 늦게(약 1.5초) 느껴질 수 있다.
+  - DETONATION에서도 이제 상대 SBS → RULE+가 나온다 — 랠리 밸런스(M5)에서 빈도 확인.
+- 판정:
+- 디렉터 메모:

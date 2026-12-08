@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## STEP 4 보스 기술·페이즈 자가검사 (실제 아레나, 보스를 사람 조작으로 — 역할 바꾸기, 플라인은 PASSIVE AI·RIT 끔).
-##   슬롯: 페이즈별 O / 중립·위·아래 SKILL / ULT, DETONATION ULT 없음, BEYOND STYLE 무시
+##   슬롯: 페이즈별 O / 중립·위·아래 SKILL / ULT(RULE / RULE+ / END), BEYOND STYLE 무시
 ##   NORMAL: BT → 연쇄 소폭발(날아간 상대 따라감)·헛치면 없음, AGD 함께 상승 → 낙하 → 착지 폭발 → 약간 에어본,
 ##           RULE 자원 없으면 안 나감·상승 → 범위 표시 → 낙하 지점에 직격(가드 불가, P3) → 충격파는 직격 맞은 상대 제외,
 ##           피하면 충격파만(가드 가능), 점프하면 충격파도 안 맞음, 자원은 돌려주지 않음
@@ -9,7 +9,8 @@ extends SceneTree
 ##         역할 바꾸기에도 보류 유지, 출발 페이즈가 다르면 버림, 자원·자세·HP·RIT 잠김 유지, IF 쿨타임 → IF+로 이어짐,
 ##         NORMAL에 눌러 둔 RULE은 전환 뒤 안 나감, 자동 정책(체력 비율) 한 단계씩, AI도 같은 길
 ##   DETONATION: O+ > O 피해, IF+ 돌진 무적 → 닿으면 등 뒤 순간이동·띄움·'불', BT+ 연격 → 마무리 → 소형 폭발·'불',
-##               AGD+ 공중 폭발로 던짐 → 등 뒤에 선착해 다시 띄움
+##               AGD+ 공중 폭발로 던짐 → 등 뒤에 선착해 다시 띄움,
+##               RULE+ 한가운데: 직격(제자리 경직) + 1초 뒤 바닥 폭발 둘 다 맞고 다운 / 피함: 충격파 두 번 다 가드 가능
 ##   BEYOND: 쿨타임 감소(새로 쓸 때), 빠른 이동·긴 대시, END 범위 밖이면 안 나감·잡기 → 연쇄 자폭(보스도 약간 피해) → 날림·RIT 신호 없음
 ##   대표 콤보 두 개: 연결 결과를 [Route]로 출력 (실패 아님 — 보고용), 선행 조건(SBS·자원)을 갖춘 결정타는 검사
 ## 실행: godot --path . --headless -s res://combat/boss_arsenal_test.gd
@@ -31,6 +32,7 @@ func _run() -> void:
 	await _test_rule()
 	await _test_phase()
 	await _test_detonation()
+	await _test_rule_plus()
 	await _test_beyond()
 	await _test_routes()
 	PlayableFighter.swapped = false
@@ -49,7 +51,7 @@ func _test_slots() -> void:
 			row.append(String(a.name) if a else "-")
 		names[phase] = row
 	_check("NORMAL 슬롯 %s" % [names[0]], names[0] == ["O", "IF", "BT", "AGD", "RULE"])
-	_check("DETONATION 슬롯 %s" % [names[1]], names[1] == ["O+", "IF+", "BT+", "AGD+", "-"])
+	_check("DETONATION 슬롯 %s" % [names[1]], names[1] == ["O+", "IF+", "BT+", "AGD+", "RULE+"])
 	_check("BEYOND 슬롯 %s" % [names[2]], names[2] == ["O+", "IF+", "BT+", "AGD+", "END"])
 	# 실제 입력: 위 + SKILL = BT, 아래 + SKILL = AGD
 	await _skill(&"up")
@@ -166,7 +168,7 @@ func _test_phase() -> void:
 	_check("HUD에 DETONATION", "DETONATION" in _boss.debug_text())
 	await _until(func() -> bool: return _boss.state == Fighter.State.FREE)
 	await _tap(&"player_ult")
-	_check("DETONATION ULT → 아무것도 안 함, 자원 그대로", _boss.attack == null and _boss.ult == 40.0)
+	_check("DETONATION ULT(RULE+) → 자원 40이면 안 나감, 자원 그대로", _boss.attack == null and _boss.ult == 40.0)
 
 	# 2. 공격 중 STYLE → 보류, 연타해도 한 단계, 공격이 끝나면 실행
 	await _setup(1100.0)
@@ -279,6 +281,50 @@ func _test_detonation() -> void:
 	stages = await _stages()
 	_check("AGD+ → AGD+Blast → AGD+Drop %s" % [stages], stages == ["AGD+", "AGD+Blast", "AGD+Drop"])
 	_check("AGD+Drop 뒤 플라인 경직·공중", _player.state != Fighter.State.FREE)
+
+
+func _test_rule_plus() -> void:
+	# 1. 낙하 지점 한가운데(가드 자세): 직격은 제자리 경직만 → 착지 1초 뒤 바닥 폭발도 맞고 다운
+	await _setup(700.0, 1)
+	var rule: Attack = _boss.slot_attack(&"ult", 1)
+	_boss.fill_ult()
+	await _tap(&"player_ult")
+	_check("DETONATION ULT → RULE+, 자원 다 씀", rule and _boss.attack == rule and _boss.ult == 0.0)
+	await _until(func() -> bool: return rule.get_node(^"LandingMarker").visible, 80)
+	_player.test_behavior.mode = 3
+	var log := []
+	_player.hurtbox.hit_received.connect(func(hitbox: HitboxComponent, result: HurtboxComponent.Result) -> void:
+		log.append([String(hitbox.get_parent().name), HurtboxComponent.Result.keys()[result], Engine.get_physics_frames(), _player.is_on_floor()]))
+	await _until(func() -> bool: return log.size() >= 1, 120)
+	await _frames(30)
+	var grounded := _player.is_on_floor()
+	var landed_at := Engine.get_physics_frames()
+	await _until(func() -> bool: return log.size() >= 2, 120)
+	var names := log.map(func(e: Array) -> String: return "%s:%s" % [e[0], e[1]])
+	_check("RULE+ 한가운데: 직격 + 바닥 폭발 %s" % [names], names == ["RULE+:HIT", "RULEQuake:HIT"])
+	_check("직격만으로는 안 뜸 (직격 30f 뒤 바닥 %s)" % grounded, grounded)
+	if log.size() >= 2:
+		var gap: int = log[1][2] - log[0][2]
+		print("[BossArsenalTest] RULE+ 직격 → 바닥 폭발 %df (히트스톱 포함)" % gap)
+		_check("두 번째 폭발 = 착지 약 1초 뒤 (%df)" % gap, gap >= 60 and gap <= 100)
+	await _until(func() -> bool: return not _player.is_on_floor(), 40)
+	_check("바닥 폭발로 다운(띄움)", not _player.is_on_floor())
+	_player.test_behavior.mode = 0
+
+	# 2. 피함 → 첫 충격파 + 바닥 폭발, 지상이면 둘 다 가드 가능
+	await _setup(700.0, 1)
+	rule = _boss.slot_attack(&"ult", 1)
+	_boss.fill_ult()
+	await _tap(&"player_ult")
+	await _until(func() -> bool: return rule.get_node(^"LandingMarker").visible, 80)
+	_player.position.x = 200.0
+	_player.test_behavior.mode = 3
+	var results := []
+	_player.hurtbox.hit_received.connect(func(hitbox: HitboxComponent, result: HurtboxComponent.Result) -> void:
+		results.append([String(hitbox.get_parent().name), HurtboxComponent.Result.keys()[result]]))
+	await _until(func() -> bool: return _boss.state == Fighter.State.FREE, 300)
+	_check("RULE+ 피함 → 충격파 두 번, 둘 다 가드 %s" % [results], results == [["RULEWave+", "GUARDED"], ["RULEQuake", "GUARDED"]])
+	_player.test_behavior.mode = 0
 
 
 func _test_beyond() -> void:

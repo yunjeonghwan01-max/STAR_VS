@@ -2,7 +2,7 @@ extends PlayableFighter
 
 ## 폭발의 왕. Plyin과 같은 조작 규격(PlayableFighter). 열 = 페이즈 (NORMAL → DETONATION → BEYOND, boss.md).
 ## 슬롯 표 (STEP 4 테스트 배치): O = O / O+, 중립 SKILL = IF / IF+, 위 SKILL = BT / BT+, 아래 SKILL = AGD / AGD+,
-## ULT = RULE(NORMAL) / 없음(DETONATION) / END(BEYOND). NORMAL은 PlayableFighter의 B 열(o_b, skill_*_b, ult_b)을 쓰고,
+## ULT = RULE(NORMAL) / RULE+(DETONATION) / END(BEYOND). NORMAL은 PlayableFighter의 B 열(o_b, skill_*_b, ult_b)을 쓰고,
 ## DETONATION·BEYOND는 *_det 슬롯 (BEYOND는 명시된 변화 — 쿨타임 감소·속도·대시·END — 만 다르고 기술은 DETONATION 그대로).
 ##
 ## 페이즈 전환 (STEP 4): 요청은 request_phase_step() 한 곳 — 수동(STYLE 키) / 자동(체력 비율, [임시] 60%·25%) 정책이 같은 길로
@@ -27,7 +27,8 @@ enum PhasePolicy { FOLLOW_CONTROL, MANUAL, AUTO }
 @export var skill_up_det: Attack
 @export var skill_neutral_det: Attack
 @export var skill_down_det: Attack
-## BEYOND ULT (END). DETONATION ULT은 비어 있다.
+## DETONATION ULT (RULE+) / BEYOND ULT (END).
+@export var ult_det: Attack
 @export var ult_beyond: Attack
 ## 전환 동작.
 @export var to_detonation: Attack
@@ -80,7 +81,7 @@ func slot_attack(slot: StringName, column: int) -> Attack:
 		&"down":
 			return skill_down_det
 		&"ult":
-			return ult_beyond if column == BossPhase.BEYOND else null
+			return ult_beyond if column == BossPhase.BEYOND else ult_det
 	return null
 
 
