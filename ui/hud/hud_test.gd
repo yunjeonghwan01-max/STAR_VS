@@ -25,7 +25,10 @@ func _run() -> void:
 	hud.player.global_position = Vector2(60.0, 640.0)
 	await process_frame
 	_check("사인 뒤의 캐릭터 → 사인 흐림", hud.get_node("PlyinSign").modulate.a < 1.0)
-	_check("시간 99에서 시작", hud._time_left > 98.0)
+	_check("기본 = 무한 시간", hud._time_left == INF)
+	for i in 5:
+		await process_frame
+	_check("무한이면 멈추지 않음", not paused and hud._time_left == INF)
 	hud._time_left = 0.05
 	for i in 10:
 		await process_frame

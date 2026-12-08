@@ -14,8 +14,8 @@ const BAR_H := 24.0
 
 @export var player: PlayableFighter
 @export var boss: PlayableFighter
-## 라운드 시간(초). 0이 되면 게임을 멈춘다 [임시: 시간 초과 판정은 디렉터가 정함].
-@export var round_time: float = 99.0
+## 라운드 시간(초). 0 이하 = 무한(∞ 표시, 디렉터 2026-12-08). 시간이 다 되면 게임을 멈춘다 [임시: 시간 초과 판정은 미정].
+@export var round_time: float = 0.0
 
 var _time_left: float
 @onready var _canvas: Control = $Canvas
@@ -27,12 +27,12 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	_time_left = round_time
+	_time_left = round_time if round_time > 0.0 else INF
 	_canvas.draw.connect(_draw_hud)
 
 
 func _process(delta: float) -> void:
-	if _time_left > 0.0:
+	if _time_left > 0.0 and _time_left != INF:
 		_time_left = maxf(_time_left - delta, 0.0)
 		if _time_left == 0.0:
 			get_tree().paused = true
@@ -63,7 +63,17 @@ func _draw_hud() -> void:
 		hex.append(c + Vector2.from_angle(-PI / 2.0 + k * PI / 3.0) * 44.0)
 	_canvas.draw_colored_polygon(hex, PLATE)
 	_canvas.draw_polyline(hex, Color.WHITE, 3.0)
-	_text(str(ceili(_time_left)), Vector2(c.x - 50.0, c.y + 14.0), 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 100.0)
+	if _time_left == INF:
+		# ∞: 기본 글꼴에 글리프가 없을 수 있어 렘니스케이트를 직접 그린다
+		var inf := PackedVector2Array()
+		for k in 41:
+			var t := k * TAU / 40.0
+			var d := 1.0 + sin(t) * sin(t)
+			inf.append(c + Vector2(cos(t), sin(t) * cos(t)) * 24.0 / d)
+		_canvas.draw_polyline(inf, Color(0, 0, 0, 0.85), 9.0)
+		_canvas.draw_polyline(inf, Color.WHITE, 4.0)
+	else:
+		_text(str(ceili(_time_left)), Vector2(c.x - 50.0, c.y + 14.0), 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 100.0)
 
 
 ## mirrored = 오른쪽(보스): 바는 바깥(화면 끝)에 붙어서 가운데 쪽부터 줄어든다.
