@@ -1113,3 +1113,15 @@
   - DETONATION에서도 이제 상대 SBS → RULE+가 나온다 — 랠리 밸런스(M5)에서 빈도 확인.
 - 판정:
 - 디렉터 메모:
+
+### #89 — 2026-12-09 — 전투 BGM 후보 3곡 + 결과 화면 패드 Y
+- 계기: 디렉터 — BGM 자유롭게 만들어 보기. 재도전/닫기를 패드 Y로 고를 수 있게.
+- 무엇을 바꿨나:
+  - ElevenLabs music_v2로 90초 연주곡 3곡(A 오케스트라 하이브리드 / B 신스웨이브×록 / C 합창·오르간) → `claude_comu/bgm/loop.py`로 이음매 없는 반복 OGG(`assets/temporary/audio/bgm_a/b/c.ogg`, 도입 4초 뒤부터 반복). 자세한 방법·프롬프트는 sound.md "BGM".
+  - `app/bgm.tscn/.gd` + `bgm_tuning.cfg`(volume_db -10, default_track 0): Main에서 재생, 버스 BGM, 정지 중에도 계속. 툴킷 `9`(`tool_bgm_next`) = 다음 후보 곡(재시작해도 유지).
+  - `result_screen.gd`: 메뉴가 떠 있으면 `player_attack`(패드 Y·키보드 Z)으로 선택된 버튼을 누름.
+  - 테스트: result_screen_test에 BGM 재생·반복 확인, 재도전을 player_attack 입력으로.
+- 검증: result_screen·toolkit·arena·hud·sfx 테스트 OK(헤드리스는 소리 장치가 없어 "재생 중" 상태만 확인). **소리는 들어보지 못함** — 반복 이음매 품질은 디렉터가 들어야 판단 가능.
+- 남은 것 / 주의: 세 곡 중 하나를 고르면 나머지는 지움. 이음매는 곡마다 1분 16초~1분 26초 지점에서 처음 지나감. 음량 -10dB는 추측.
+- 판정:
+- 디렉터 메모:

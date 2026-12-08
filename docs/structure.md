@@ -305,7 +305,8 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 ├── Hud (CanvasLayer, layer 2)               ui/hud/hud.tscn — 플레이어용 HUD (player/boss export = 아레나의 두 Fighter, hud_tuning.cfg: round_time, 0 = 무한 ∞)
 │   ├── Canvas (Control)                     체력·자세·이름·시간·%·모드를 _draw로
 │   └── PlyinSign / RaviaxSign (TextureRect) 사인 궁극기 통 (ui/hud/sign_fill.gdshader)
-├── ResultScreen (CanvasLayer, layer 3)      ui/menus/result_screen.tscn — 승패: 누가 쓰러지면 K.O → ko_hold초 뒤 정지 + 결과 + 재도전/닫기 (process_mode ALWAYS, result_screen_tuning.cfg)
+├── ResultScreen (CanvasLayer, layer 3)      ui/menus/result_screen.tscn — 승패: 누가 쓰러지면 K.O → ko_hold초 뒤 정지 + 결과 + 재도전/닫기 (패드 Y = player_attack로도 선택, process_mode ALWAYS, result_screen_tuning.cfg)
+├── Bgm (AudioStreamPlayer, bus BGM)         app/bgm.tscn — 전투 BGM. 후보 곡 tracks, 도입 loop_start초 뒤부터 반복, 툴킷 9로 곡 순환(재시작해도 유지), bgm_tuning.cfg: volume_db·default_track
 └── Toolkit (CanvasLayer)                     toolkit/toolkit.tscn
     └── DebugHud (Control)                    toolkit/debug_hud.gd
         └── InfoLabel (Label)

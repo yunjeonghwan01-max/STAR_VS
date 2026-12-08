@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://app/bgm.gd" id="1_bgm"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/bgm_a.ogg" id="2_a"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/bgm_b.ogg" id="3_b"]
+[ext_resource type="AudioStream" path="res://assets/temporary/audio/bgm_c.ogg" id="4_c"]
+
+[node name="Bgm" type="AudioStreamPlayer"]
+bus = &"BGM"
+script = ExtResource("1_bgm")
+tracks = Array[AudioStream]([ExtResource("2_a"), ExtResource("3_b"), ExtResource("4_c")])

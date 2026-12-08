@@ -46,6 +46,15 @@ func _on_died() -> void:
 	$Menu/Box/Retry.grab_focus()
 
 
+## 패드 Y(닌텐도 인쇄 — 게임의 O 버튼, player_attack)로도 선택된 버튼을 누른다 (디렉터 2026-12-08). 키보드 Z도 같음.
+func _unhandled_input(event: InputEvent) -> void:
+	if _menu.visible and event.is_action_pressed("player_attack"):
+		var focused := get_viewport().gui_get_focus_owner() as Button
+		if focused:
+			get_viewport().set_input_as_handled()
+			focused.pressed.emit()
+
+
 func _retry() -> void:
 	get_tree().paused = false
 	get_tree().reload_current_scene()

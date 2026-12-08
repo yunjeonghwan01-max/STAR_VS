@@ -1,6 +1,6 @@
 extends SceneTree
 
-## 승패 화면 자가검사: 보스가 쓰러지면 K.O → ko_hold 뒤 정지 + YOU WIN + 재도전 포커스, 재도전 = 새 판.
+## 승패 화면 자가검사: 보스가 쓰러지면 K.O → ko_hold 뒤 정지 + YOU WIN + 재도전 포커스(BGM은 계속), 패드 Y로 재도전 = 새 판.
 ## 실행: godot --path . --headless -s res://ui/menus/result_screen_test.gd
 
 var _ok := true
@@ -25,8 +25,14 @@ func _run() -> void:
 	_check("ko_hold 뒤 → 정지 + 메뉴", paused and screen.get_node("Menu").visible)
 	_check("보스 쓰러짐 = YOU WIN", screen.get_node("Menu/Box/Result").text == "YOU WIN")
 	_check("재도전에 포커스", screen.get_node("Menu/Box/Retry").has_focus())
+	var bgm := current_scene.get_node("Bgm") as AudioStreamPlayer
+	_check("BGM 재생 중 (BGM 버스, 정지 중에도)", bgm.playing and bgm.bus == &"BGM" and (bgm.stream as AudioStreamOggVorbis).loop)
 	var old := current_scene
-	screen.get_node("Menu/Box/Retry").pressed.emit()
+	# 패드 Y(= player_attack)로 선택된 재도전을 누른다
+	var press := InputEventAction.new()
+	press.action = &"player_attack"
+	press.pressed = true
+	root.push_input(press)
 	while current_scene == old or current_scene == null:
 		await process_frame
 	await process_frame
