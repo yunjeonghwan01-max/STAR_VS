@@ -2,8 +2,25 @@
 
 [ext_resource type="Script" uid="uid://1v42i2u64m44" path="res://app/main.gd" id="1_dmym1"]
 [ext_resource type="PackedScene" uid="uid://ccec0fumldw1y" path="res://toolkit/toolkit.tscn" id="2_x6rnu"]
+[ext_resource type="PackedScene" uid="uid://bwrjdms6th3k4" path="res://levels/arena/arena.tscn" id="3_arena"]
+[ext_resource type="PackedScene" path="res://ui/hud/hud.tscn" id="4_hud"]
+[ext_resource type="PackedScene" path="res://ui/menus/result_screen.tscn" id="5_result"]
+[ext_resource type="PackedScene" path="res://app/bgm.tscn" id="6_bgm"]
 
 [node name="Main" type="Node" unique_id=722765371]
 script = ExtResource("1_dmym1")
 
+[node name="Arena" parent="." unique_id=1707820290 instance=ExtResource("3_arena")]
+
+[node name="Hud" parent="." node_paths=PackedStringArray("player", "boss") instance=ExtResource("4_hud")]
+player = NodePath("../Arena/Actors/Player")
+boss = NodePath("../Arena/Actors/Boss")
+
+[node name="ResultScreen" parent="." node_paths=PackedStringArray("player", "boss") instance=ExtResource("5_result")]
+player = NodePath("../Arena/Actors/Player")
+boss = NodePath("../Arena/Actors/Boss")
+
+[node name="Bgm" parent="." instance=ExtResource("6_bgm")]
+
 [node name="Toolkit" parent="." unique_id=758752430 instance=ExtResource("2_x6rnu")]
+hud_color = Color(0, 0, 0, 1)

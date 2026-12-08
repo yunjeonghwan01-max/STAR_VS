@@ -1,0 +1,54 @@
+[gd_scene format=3 uid="uid://bwrjdms6th3k4"]
+
+[ext_resource type="Texture2D" uid="uid://ccc8u0an0v8hx" path="res://assets/temporary/backgrounds/bg_hall_v1.png" id="1_a7lof"]
+[ext_resource type="PackedScene" uid="uid://b3mbwagsbgpxb" path="res://actors/player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" uid="uid://desbeebw3ramr" path="res://actors/enemies/boss/boss.tscn" id="2_boss"]
+[ext_resource type="PackedScene" path="res://camera/shake_camera.tscn" id="3_camera"]
+
+[sub_resource type="RectangleShape2D" id="floor_shape"]
+size = Vector2(1280, 40)
+
+[sub_resource type="RectangleShape2D" id="wall_shape"]
+size = Vector2(40, 720)
+
+[node name="Arena" type="Node2D" unique_id=152232818]
+
+[node name="World" type="Node2D" parent="." unique_id=1940176051]
+z_index = -10
+
+[node name="Background" type="Sprite2D" parent="World" unique_id=1592862596]
+scale = Vector2(2, 2)
+texture = ExtResource("1_a7lof")
+centered = false
+
+[node name="Bounds" type="StaticBody2D" parent="World" unique_id=1604253425]
+
+[node name="Floor" type="CollisionShape2D" parent="World/Bounds" unique_id=1492256482]
+position = Vector2(640, 660)
+shape = SubResource("floor_shape")
+
+[node name="Ceiling" type="CollisionShape2D" parent="World/Bounds" unique_id=103136957]
+position = Vector2(640, -20)
+shape = SubResource("floor_shape")
+
+[node name="WallLeft" type="CollisionShape2D" parent="World/Bounds" unique_id=304157385]
+position = Vector2(-20, 360)
+shape = SubResource("wall_shape")
+
+[node name="WallRight" type="CollisionShape2D" parent="World/Bounds" unique_id=1461117663]
+position = Vector2(1300, 360)
+shape = SubResource("wall_shape")
+
+[node name="Actors" type="Node2D" parent="." unique_id=236961913]
+
+[node name="Player" parent="Actors" unique_id=497020561 instance=ExtResource("1_player")]
+position = Vector2(320, 640)
+
+[node name="Boss" parent="Actors" unique_id=863365608 instance=ExtResource("2_boss")]
+position = Vector2(960, 640)
+
+[node name="Projectiles" type="Node2D" parent="." unique_id=1867437248 groups=["projectile_container"]]
+
+[node name="Effects" type="Node2D" parent="." unique_id=1108754751 groups=["effect_container"]]
+
+[node name="ShakeCamera" parent="." unique_id=1876543210 instance=ExtResource("3_camera")]

@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://combat/effects/effect.gd" id="1_effect"]
+[ext_resource type="Texture2D" path="res://assets/temporary/effects/star-detonation-coat-fire.png" id="2_sheet"]
+
+[node name="DetonationCoatFire" type="Node2D"]
+script = ExtResource("1_effect")
+texture = ExtResource("2_sheet")
+offset = Vector2(-70, -62)
+hframes = 4
+vframes = 3
+frame_count = 12
+fps = 12.0
+loop = true

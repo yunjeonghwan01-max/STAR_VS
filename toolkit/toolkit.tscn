@@ -16,6 +16,6 @@ script = ExtResource("1_wgetk")
 [node name="InfoLabel" type="Label" parent="DebugHud" unique_id=348048304]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 16.0
+offset_top = 104.0
 offset_right = 56.0
-offset_bottom = 39.0
+offset_bottom = 127.0

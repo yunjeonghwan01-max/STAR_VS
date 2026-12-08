@@ -5,3 +5,7 @@
 # macOS Finder metadata
 .DS_Store
 addons/.DS_Store
+
+# Director <-> Claude exchange folder (reference art from other games must never be committed)
+claude_comu/
+.mcp/

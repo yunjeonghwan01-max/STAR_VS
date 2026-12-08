@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "star-beyond-coat-fire 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 70
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "star-beyond-coat-fire 1.png",
+   "frame": {
+    "x": 140,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 70
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "star-beyond-coat-fire 2.png",
+   "frame": {
+    "x": 280,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 70
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "star-beyond-coat-fire 3.png",
+   "frame": {
+    "x": 420,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 70
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "star-beyond-coat-fire 4.png",
+   "frame": {
+    "x": 0,
+    "y": 70,
+    "w": 140,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 70
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "star-beyond-coat-fire 5.png",
+   "frame": {
+    "x": 140,
+    "y": 70,
+    "w": 140,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 70
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "star-beyond-coat-fire 6.png",
+   "frame": {
+    "x": 280,
+    "y": 70,
+    "w": 140,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 70
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "star-beyond-coat-fire 7.png",
+   "frame": {
+    "x": 420,
+    "y": 70,
+    "w": 140,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 70
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "star-beyond-coat-fire 8.png",
+   "frame": {
+    "x": 0,
+    "y": 140,
+    "w": 140,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 70
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "star-beyond-coat-fire 9.png",
+   "frame": {
+    "x": 140,
+    "y": 140,
+    "w": 140,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 70
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "star-beyond-coat-fire 10.png",
+   "frame": {
+    "x": 280,
+    "y": 140,
+    "w": 140,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 70
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8857142857142857
+   },
+   "duration": 83
+  },
+  {
+   "filename": "star-beyond-coat-fire 11.png",
+   "frame": {
+    "x": 420,
+    "y": 140,
+    "w": 140,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 70
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.8857142857142857
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "PixelLab VFX Creator",
+  "image": "star-beyond-coat-fire.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 560,
+   "h": 210
+  },
+  "scale": "1",
+  "anchor": {
+   "kind": "origin",
+   "x": 70,
+   "y": 62
+  },
+  "frameTags": [
+   {
+    "name": "star-beyond-coat-fire",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ }
+}
