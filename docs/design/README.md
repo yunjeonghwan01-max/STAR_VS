@@ -14,7 +14,7 @@
 | [boss.md](boss.md) | 보스 RAVIAX, "폭발의 왕" | 디렉터 기획 + 구현 메모 |
 | [sound.md](sound.md) | 전투 사운드 방향·구조·소리 목록 (프롬프트·파일 경로) | 디렉터 방향 + AI 기록 |
 | [glossary.md](glossary.md) | 약칭 사전 (BZ, IF, style, Detonation…) | 공동 |
-| [roadmap.md](roadmap.md) | 3주 일정과 컷 우선순위 | 공동 |
+| [roadmap.md](roadmap.md) | 시연까지: 수렴 원칙 + 필수/증폭, 일정, 컷 순서 | 공동 |
 | [open_questions.md](open_questions.md) | 아직 정하지 않은 것 | 공동 |
 | [iteration_log.md](iteration_log.md) | 반복 기록. 무엇을 바꿨고, 마음에 들었는지 | AI가 기록, 디렉터가 판정 |
 | `refs/` | 컨셉 일러스트 (Godot import 제외) | 디렉터 |
