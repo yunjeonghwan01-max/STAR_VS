@@ -2,7 +2,7 @@ extends AudioStreamPlayer
 
 ## 전투 BGM (roadmap M6). 곡 앞 loop_start초(도입)는 한 번만, 그 뒤 곡 끝까지를 이음매 없이 반복한다
 ## (곡 파일 자체가 끝 → loop_start로 이어지게 만들어져 있음 — claude_comu/bgm/loop.py, docs/design/sound.md).
-## 후보 곡 비교: 툴킷 9 → 다음 곡. 고른 곡은 재시작·재도전해도 유지 (정적 변수).
+## 후보 곡 비교: 툴킷 M → 다음 곡. 고른 곡은 재시작·재도전해도 유지 (정적 변수).
 
 ## 후보 곡들 (A 오케스트라 / B 신스·록 / C 합창·오르간). 디렉터가 하나를 고르면 그 곡만 남긴다.
 @export var tracks: Array[AudioStream] = []
