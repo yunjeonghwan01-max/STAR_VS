@@ -1083,3 +1083,17 @@
 - 검증: 문서만. 코드·씬 변경 없음.
 - 판정:
 - 디렉터 메모:
+
+### #87 — 2026-12-08 — 게임 루프: K.O → 재도전 / 닫기 (roadmap M1)
+- 계기: 디렉터 — 승패가 나면 K.O 글자 → 그 뒤 UI, 선택지 재도전 / 닫기.
+- 무엇을 바꿨나:
+  - `ui/menus/result_screen.tscn/.gd` (+ `_tuning.cfg`, `_test.gd`): 두 Fighter의 `health.died`를 듣는다. 처음 쓰러진 순간 화면 가운데 큰 K.O(커졌다 줄어드는 등장) → `ko_hold` 1.5초(실제 시간) 동안 전투는 계속 흐름 → 게임 정지 + 결과(YOU WIN / YOU LOSE / 동시에 쓰러지면 DRAW) + 재도전·닫기 버튼(재도전에 포커스, 키보드·패드로 고름). 재도전 = 씬 다시 불러오기, 닫기 = 게임 종료.
+  - `app/main.tscn`: ResultScreen 인스턴스(player/boss = 아레나의 두 Fighter). `ui/menus/.gitkeep` 삭제.
+  - `docs/structure.md`: Main 트리·자가검사 목록.
+- 검증: result_screen_test OK(헤드리스), hud_test·arena_test·toolkit_test OK. 창 모드로 K.O 화면·메뉴 화면 캡처해 확인(어둡게 깔리는 막이 K.O를 덮던 것 수정). 플레이는 디렉터만 한다.
+- 남은 것 / 주의:
+  - 보스는 페이즈와 상관없이 HP 0이면 쓰러진다(NORMAL에서 한 번에 큰 피해를 받아도 KO). 실제 플레이에선 페이즈 전환이 먼저 온다.
+  - 글꼴은 기본 글꼴, 연출(시간 정지·백열)은 roadmap A3.
+  - 결과 화면에서 툴킷 일시정지 키(tool_pause)를 누르면 정지가 풀린다 — 개발용이라 그대로 둠.
+- 판정:
+- 디렉터 메모:
