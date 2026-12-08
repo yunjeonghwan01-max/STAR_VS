@@ -38,6 +38,8 @@ enum Mood { STALK, RAMPAGE, GLOAT }
 @export var route_continue := Vector3(0.55, 0.75, 0.9)
 ## 콤보 루트. 단계 = o / up / neutral / down / ult (페이즈 열은 slot_attack이 해석) / arc (맞힌 공격 캔슬 → ARC → 전환) / dash.
 ## "ult|up" = 앞의 것을 쓸 수 없으면 뒤의 것. 고른 기술의 단계부터 들어간다 (없으면 그 기술 하나).
+## ult(ADF) 단계는 상대가 SBS일 때만 고른다 — 결정타가 아무 때나 나오면 결정타로 안 보인다 (디렉터 2026-12-08).
+## 규칙(ADF는 자원만 있으면 쓸 수 있음)은 그대로, AI의 선택만. "arc", "ult" = 맞힌 기술을 ARC로 캔슬 → 전환 구간 첫 프레임에 궁극기.
 ## 기본값은 2026-12-06 묵직 템포·디렉터 수치로 측정해 끝까지 맞는 루트 (boss_ai_test 측정 출력).
 ## 구석 풀어주기: 콤보(루트)가 끝났을 때 상대 뒤 벽까지 corner_margin(픽셀) 안이면, release_frames 동안 공격 없이 뒤로 물러난다.
 @export var corner_margin := 140.0
@@ -78,7 +80,7 @@ enum Mood { STALK, RAMPAGE, GLOAT }
 @export var read_arc_learn_cap := 0.4
 ## GLOAT 보장 구간이 지난 뒤 반응 확률 배율 (허점이 진짜 허점이게).
 @export var gloat_reaction_scale := 0.3
-@export var route_normal := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "o", "up", "ult"])
+@export var route_normal := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "o", "up", "arc", "ult"])
 @export var route_detonation := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "up"])
 @export var route_beyond := PackedStringArray(["o", "o", "o", "neutral", "down", "arc", "ult|up"])
 
@@ -409,7 +411,7 @@ func _choose(boss: PlayableFighter, i: int, fresh := false) -> String:
 			ok = boss.arc_counter != null and i + 1 < _route.size() and _choose(boss, i + 1, true) != ""
 		elif not ok:
 			var a: Attack = _resolve(boss, step, fresh)
-			ok = a != null and a.cooldown_left == 0 and boss.ult >= a.ult_cost
+			ok = a != null and a.cooldown_left == 0 and boss.ult >= a.ult_cost and (step != "ult" or _target.state == Fighter.State.SBS)
 		if ok:
 			return step
 	return ""

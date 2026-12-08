@@ -316,6 +316,9 @@ size = Vector2(90, 170)
 [sub_resource type="RectangleShape2D" id="sn_full_shape"]
 size = Vector2(160, 150)
 
+[sub_resource type="RectangleShape2D" id="nv_hitbox_shape"]
+size = Vector2(120, 420)
+
 [sub_resource type="RectangleShape2D" id="sk_hitbox_shape"]
 size = Vector2(70, 90)
 
@@ -328,7 +331,7 @@ size = Vector2(1280, 225)
 [sub_resource type="CircleShape2D" id="sg_nova_hitbox_shape"]
 radius = 120.0
 
-[node name="Player" type="CharacterBody2D" unique_id=80013499 node_paths=PackedStringArray("o_a", "o_b", "skill_up_b", "skill_neutral_b", "skill_down_b", "skill_up_a", "skill_neutral_a", "skill_down_a", "ult_a", "style_ab", "style_ba", "rit_attack", "arc_counter", "sbs_effect")]
+[node name="Player" type="CharacterBody2D" unique_id=80013499 node_paths=PackedStringArray("o_a", "o_b", "skill_up_b", "skill_neutral_b", "skill_down_b", "skill_up_a", "skill_neutral_a", "skill_down_a", "ult_a", "ult_b", "style_ab", "style_ba", "rit_attack", "arc_counter", "sbs_effect")]
 collision_layer = 0
 script = ExtResource("1_script")
 human_by_default = true
@@ -341,6 +344,7 @@ skill_up_a = NodePath("Combat/SR")
 skill_neutral_a = NodePath("Combat/BZ")
 skill_down_a = NodePath("Combat/FL")
 ult_a = NodePath("Combat/SG")
+ult_b = NodePath("Combat/NV")
 style_ab = NodePath("Combat/AB")
 style_ba = NodePath("Combat/BA")
 rit_attack = NodePath("Combat/RIT")
@@ -720,6 +724,28 @@ script = ExtResource("c_hitbox")
 [node name="StartupVisual" type="Polygon2D" parent="Combat/SR" unique_id=1490684824]
 color = Color(1, 0.97, 0.8, 0.9)
 polygon = PackedVector2Array(30, -165, 34, -149, 50, -145, 34, -141, 30, -125, 26, -141, 10, -145, 26, -149)
+
+[node name="NV" type="Node2D" parent="Combat"]
+script = ExtResource("c_attack")
+allows_rit = false
+active_vfx = ExtResource("v_slash")
+active_sfx = ExtResource("s_sn_finish")
+
+[node name="Hitbox" type="Area2D" parent="Combat/NV"]
+position = Vector2(110, -210)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/NV/Hitbox"]
+shape = SubResource("nv_hitbox_shape")
+
+[node name="StartupVisual" parent="Combat/NV" instance=ExtResource("v_gather")]
+anchor = Vector2(5, -200)
+size = 1.4
+
+[node name="Visual" parent="Combat/NV" instance=ExtResource("v_beam")]
+rotation = -1.5707964
 
 [node name="SG" type="Node2D" parent="Combat" unique_id=923699048 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")

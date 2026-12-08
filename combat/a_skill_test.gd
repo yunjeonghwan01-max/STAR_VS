@@ -10,6 +10,7 @@ extends SceneTree
 ##   ULT 자원 - 준 피해·받은 피해로 참 (투사체 포함)
 ##   SG - 자원 없으면 안 나감, 시작할 때 다 씀, 명중 → 회전(맞은 상대 중심, 다단·고정) → 초신성으로 날림·자원 반환 없음,
 ##        빗나감 → 후속 없음·50%만 잃음, 선딜에 끊김 → 50% 반환 [임시]
+##   NV - (B 궁극기) 자원 다 씀, 선딜 동안 모으기 → 빛기둥(세로 판정·그림), 가드 중인 보스도 뚫고 피해·자세·띄움, 빗나가도 반환 없음
 ## RIT·보스 자동 반응은 끈다 (무작위 제거).
 ## 실행: godot --path . --headless -s res://combat/a_skill_test.gd
 
@@ -28,6 +29,7 @@ func _run() -> void:
 	await _test_fl()
 	await _test_sr()
 	await _test_sg()
+	await _test_nv()
 	_level.queue_free()
 	print("[ASkillTest] OK" if _ok else "[ASkillTest] FAIL")
 	quit(0 if _ok else 1)
@@ -323,6 +325,38 @@ func _test_sg() -> void:
 	_player.hurtbox.receive_hit(_boss.o.hitbox)
 	var expected: float = 50.0 + _boss.o.hitbox.damage * _player.ult_gain_taken
 	_check("SG 선딜에 끊김 → 자원 %.1f (= 50 반환 + 맞아서 %.1f)" % [_player.ult, expected - 50.0], _player.attack == null and is_equal_approx(_player.ult, expected))
+
+
+func _test_nv() -> void:
+	# 1. B 스타일 + 자원 가득 → ULT = NV, 시작할 때 다 씀. 보스는 뒤로 가드 중 (GUARD 모드)
+	await _setup(440.0)
+	_player.style = 1
+	_boss.test_behavior.mode = 3
+	await _frames(3)
+	var nv: Attack = _player.ult_b
+	_player.fill_ult()
+	var hp: int = _boss.health.hp
+	var posture: float = _boss.posture.posture
+	await _tap("player_ult")
+	_check("자원 가득 → ULT(B) = NV, 자원을 다 씀 (%.0f)" % _player.ult, nv != null and _player.attack == nv and _player.ult == 0.0)
+	await _frames(2)  # 그림은 첫 tick에서 켜진다
+	_check("NV 선딜: 머리 위 모으기", nv.startup_visual.visible and not nv.visual.visible)
+	await _until(func() -> bool: return nv.phase == Attack.Phase.ACTIVE, 60)
+	var box := (nv.hitbox.get_node(^"CollisionShape2D").shape as RectangleShape2D).size
+	_check("NV 판정: 빛기둥 (세로 %.0f > 가로 %.0f), 그림이 켜짐" % [box.y, box.x], box.y > box.x * 2.0 and nv.visual.visible)
+	await _until(func() -> bool: return _boss.health.hp < hp, 20)
+	_check("가드 중인 보스도 뚫음 (-%d HP, 자세 +%.0f 또는 SBS)" % [hp - _boss.health.hp, _boss.posture.posture - posture],
+		not _boss.last_guarded and hp - _boss.health.hp >= nv.hitbox.damage and (_boss.posture.posture - posture >= nv.hitbox.posture_damage or _boss.state == Fighter.State.SBS))
+	await _until(func() -> bool: return not _boss.is_on_floor(), 30)
+	_check("NV로 보스를 띄움", not _boss.is_on_floor())
+
+	# 2. 빗나감 → 자원 반환 없음
+	await _setup(1100.0)
+	_player.style = 1
+	_player.fill_ult()
+	_player.start_attack(_player.ult_b)
+	await _until(func() -> bool: return _player.state == Fighter.State.FREE, 120)
+	_check("NV 빗나감 → 자원 반환 없음 (%.0f)" % _player.ult, _player.ult == 0.0)
 
 
 func _projectiles(id: StringName) -> Array:

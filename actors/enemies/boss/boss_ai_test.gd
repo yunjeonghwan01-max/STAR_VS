@@ -97,11 +97,33 @@ func _run() -> void:
 	await _until(func() -> bool: return _boss.state == Fighter.State.HITSTUN or _boss.state == Fighter.State.GUARDSTUN, 60)
 	_check("플라인 공격 → 보스 피격 (가드 아님, 누름 %d)" % _boss.hold_direction, _boss.state == Fighter.State.HITSTUN and _boss.hold_direction == 0)
 
-	# 8. ADF(궁극기)에 SBS 조건 없음: 자원만 있으면 단계로 쓸 수 있다
+	# 8. AI는 ADF(궁극기) 단계를 상대 SBS일 때만 고른다 (디렉터 2026-12-08) — 규칙은 그대로, 선택만
 	await _round(300.0)
 	_boss.fill_ult()
 	_ai._route = PackedStringArray(["ult"])
-	_check("RULE: 상대 SBS 아니어도 쓸 수 있음", _ai._choose(_boss, 0) == "ult" and _player.state != Fighter.State.SBS)
+	_check("AI: 상대 SBS 아니면 RULE 안 고름", _ai._choose(_boss, 0) == "")
+	_ai.reset()
+	# BT로 SBS → ARC 캔슬 → 전환 구간 첫 프레임에 RULE
+	await _round(150.0)
+	_boss.fill_ult()
+	_player.posture.posture = _player.posture.max_posture - 1.0
+	_ai.route_continue = Vector3.ONE
+	_ai._go(_boss, PackedStringArray(["up", "arc", "ult"]), "테스트")
+	var arc_at := -1
+	var rule_at := -1
+	for i in 240:
+		if arc_at < 0 and _boss.state == Fighter.State.ARC:
+			arc_at = i
+		if rule_at < 0 and _boss.state == Fighter.State.ATTACK and _boss.attack.name == &"RULE":
+			rule_at = i
+			break
+		await _frames(1)
+	_check("BT → SBS → ARC → RULE (ARC %d, RULE %d)" % [arc_at, rule_at], arc_at >= 0 and rule_at > arc_at)
+	# ARC 캔슬은 양쪽을 arc_cancel_freeze만큼 멈추고(연출), 그 뒤 전환 구간 첫 프레임에 나간다
+	var earliest: int = _boss.arc_exit_from + _boss.arc_cancel_freeze
+	_check("RULE은 전환 구간 첫 프레임에 (%df, 기준 %d)" % [rule_at - arc_at, earliest], rule_at - arc_at <= earliest + 1)
+	await _until(func() -> bool: return _boss.attack == null or _boss.attack.name == &"RULEWave", 200)
+	_check("SBS 안에 RULE 직격 (플라인 %s)" % Fighter.State.keys()[_player.state], _player.health.hp < _player.health.max_hp - 60)
 	_ai.reset()
 
 	# 10. 구석: 벽 반동으로 보스가 밀려나며 O 연타가 이어지고, 루트가 끝나면 물러난다

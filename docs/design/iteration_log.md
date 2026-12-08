@@ -1052,3 +1052,21 @@
 - 남은 것 / 주의: 시간 초과 승패 규칙은 미정(제안: 체력 비율 → 자세).
 - 판정:
 - 디렉터 메모:
+
+### #85 — 2026-12-08 — NV(B 궁극기) + 보스 RULE은 SBS에서만
+- 계기: 디렉터 — (1) NV 지금 만들기. (2) RULE이 SBS가 아닌데도 나옴(연출 문제) → SBS 직후에만, BT 다음 ARC 캔슬 후 선입력만큼 빠르게. (3) RULE 충격파는 지금처럼 바닥에서 버텨야 막힘 — 디렉터가 다시 방어 실험.
+- 원인 (2): AI NORMAL 루트가 `… o up ult`로 끝나 상대 상태를 보지 않고 RULE까지 이어졌다. (3)의 "방어 불가처럼 느껴짐"은 BT 경직(70f, 템포에 따라 91f)·띄움 중에 RULE 선딜(90f)이 끝나 가드 자체가 안 되는 상태였을 가능성이 크다 — (2)로 함께 줄어든다. 충격파 판정·규칙은 그대로.
+- 무엇을 바꿨나:
+  - `player.tscn`: Combat/NV (Attack) + Hitbox(세로 120×420, 몸 앞 110px) + StartupVisual(GATHER, 머리 위) + Visual(BZ 광선 그림을 -90° 세운 빛기둥). `ult_b = NV`.
+  - `player_tuning.cfg` [Combat/NV], [Combat/NV/Hitbox]: 선딜 40·판정 10·후딜 36, 자원 100·반환 0, P3·피해 50·자세 80·경직 70·넉백 (300, -950)·히트스톱 18 [제안].
+  - `boss_ai.gd` `_choose`: ult 단계는 상대 SBS일 때만. `route_normal` = `… o up arc ult` (gd 기본값 + boss_tuning.cfg).
+  - 테스트: `a_skill_test` NV(자원·모으기·빛기둥 판정과 그림·가드 관통·띄움·빗나감 반환 없음), `boss_ai_test` 8번(SBS 아니면 RULE 안 고름 / BT → SBS → ARC → RULE 지연 = 정지 10f + 전환 6f / SBS 안에 직격).
+  - 문서: plyin.md NV 구현 메모, boss.md AI 규칙.
+- 검증: a_skill_test·boss_ai_test·arc_transition_test·style_test·combo_test·vfx_test·arena_test·hud_test OK. boss_arsenal_test(IF+Burst '불')·swap_test(COUNTER → 보스 ARC) 실패는 변경 전에도 같음(이번 변경과 무관). 런타임 프레임 진행으로 NV 모으기·빛기둥·보스 피격 화면 확인. 플레이는 디렉터만 한다.
+- 남은 것 / 주의:
+  - NV 수치는 전부 [제안]. 피해 50·자세 80이 SG보다 강한지 약한지 플레이로 판단 필요.
+  - NV는 공격 애니메이션이 없어 몸은 서 있는 그대로, 소리는 SN 마무리 소리 재사용.
+  - 실제 콤보에서 BT로 SBS가 나려면 플라인 자세가 이미 많이 차 있어야 한다(BT 자세 +35, 최대 227) → RULE은 드물게 나온다. 의도대로인지 플레이로 확인.
+  - BEYOND 루트의 END도 같은 규칙(상대 SBS일 때만)으로 바뀜 — 아니면 BT+로 마무리.
+- 판정:
+- 디렉터 메모:
