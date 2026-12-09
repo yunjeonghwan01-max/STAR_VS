@@ -25,6 +25,8 @@ func _run() -> void:
 	await _key(KEY_0)
 	_check("0 → 플라인 AI, 보스 사람", not _player.is_human() and _boss.is_human())
 	_check("HUD: 보스 [조작], 플라인 [AI …]", "[조작]" in _boss.debug_text() and "[AI APPROACH]" in _player.debug_text())
+	# 2–5는 보스 조작만 본다: AI 플라인이 다가와 때리면 보스가 경직·가드 경직이라 COUNTER가 안 나간다 (6에서 AI를 따로 본다)
+	_player.test_behavior.mode = 0  # PASSIVE
 
 	# 2. 보스 조작: O → O 연타 첫 타, 플라인은 O 입력에 반응하지 않음
 	await _tap("player_attack")

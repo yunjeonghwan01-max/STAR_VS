@@ -329,6 +329,7 @@ func _round(dist: float, player_x := 400.0) -> void:
 	await _frames(3)
 	_ai.reset()
 	_boss.rng.seed = 7
+	_player.rng.seed = 7  # 플라인 RIT 신호 시점도 무작위 — 고정 안 하면 재카운터 검사가 판마다 달라짐
 	_boss.test_behavior.mode = _boss.test_behavior.Mode.AI
 
 

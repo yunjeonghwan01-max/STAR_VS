@@ -35,6 +35,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_boss.test_behavior.mode = 0  # 테스트 행동 명시 (보스 기본은 AI — tuning이 트리에 들어갈 때 덮어쓰므로 여기서)
+	for f: Fighter in [_player, _boss]:
+		f.set_tempo(Vector4.ONE)  # 프레임 수를 세는 검사: 템포 배율 1.0 기준 (실제 배율은 tuning 파일, 검사는 tempo_test)
 	var o: Attack = _boss.get_node("Combat/O")
 	var bo: Attack = _player.get_node("Combat/BO")
 	var behavior: Node = _boss.get_node("TestBehavior")

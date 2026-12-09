@@ -159,6 +159,8 @@ func _setup(boss_first: bool) -> void:
 		_level.add_child(_boss)
 	root.add_child(_level)
 	_boss.test_behavior.mode = 0  # 테스트 행동 명시 (보스 기본은 AI)
+	for f: Fighter in [_player, _boss]:
+		f.set_tempo(Vector4.ONE)  # 프레임 수를 세는 검사: 템포 배율 1.0 기준 (실제 배율은 tuning 파일, 검사는 tempo_test)
 	# RIT 신호는 무작위 — 이 테스트는 RIT 이전 규칙만 본다 (RIT는 counter_test)
 	_player.rit_attack = null
 	_boss.rit_attack = null
