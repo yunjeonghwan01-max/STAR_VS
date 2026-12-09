@@ -49,6 +49,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	debug_hud.modulate = hud_color
+	debug_hud.visible = false  # 기본 꺼짐 (시연). tool_toggle_hud로 켬
 
 
 func _unhandled_input(event: InputEvent) -> void:
