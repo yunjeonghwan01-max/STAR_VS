@@ -9,7 +9,7 @@ func _enter_tree() -> void:
 
 
 func _update_animation() -> void:
-	if _play_hitstun_animation():
+	if _play_hitstun_animation() or _play_attack_pose():
 		return
 	var animation := &"idle"
 	if not is_on_floor():
@@ -17,7 +17,7 @@ func _update_animation() -> void:
 	elif state == State.DASH:
 		animation = &"run"  # 임시: 대시 애니메이션이 아직 없다 (색으로 구분)
 	elif state != State.FREE:
-		animation = &"idle"  # 임시: 공격 애니메이션이 아직 없다
+		animation = &"idle"  # ARC 자세·SBS·가드 등 전용 그림이 아직 없는 상태
 	elif velocity.x != 0.0 and _running:
 		animation = &"run"
 	elif velocity.x != 0.0:

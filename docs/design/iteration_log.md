@@ -1152,3 +1152,18 @@
 - 검증: run_all_tests 25/25 OK. 전체화면·HUD는 디렉터가 에디터 실행으로 확인 필요.
 - 판정:
 - 디렉터 메모:
+
+### #93 — 2026-12-09 — M2 공격 자세 1차 (임시본) 게임 연결
+- 계기: 로드맵 M2. 막대 인형 초안 승인("나쁘진 않네") → 생성 → 디렉터: "맘에 안 들긴 하는데 일단 움직이는 것만 보자".
+- 무엇을 바꿨나:
+  - 그림 7종 (`assets/temporary/STAR_PLAYER_{slash,cast,overhead,lunge}.png`, `STAR_ENEMY_{punch,slam,roar}.png`, 3×3 시트 윗줄 3장 = 준비/타격/마무리). animate_with_skeleton_v3 (side, south-west, seed 7), 관절은 경직 애니 때의 idle 관절에서 뼈 길이 고정·각도만 바꾼 막대 인형(`claude_comu/attack_pose_*.png`). 생성 14회.
+  - `Attack.pose`(StringName) + `Fighter._play_attack_pose()`: ATTACK 상태면 그 자세를 틀고 장을 공격 단계(선딜 0 / 판정 1 / 후딜 2)에 고정. 시간 재생이 아니라 템포·히트스톱·캔슬과 안 어긋남. 매 프레임 지금 상태에서 다시 고름(우선순위 경직 > 자세 > 이동/idle).
+  - 배정: 플라인 베기(BO1–4·SN1–4·ARC·ARCFinish) / 시전(AO·BZ·FL·SR·SG·SGSpin·SGNova·BA) / 내려치기(NV·SN5) / 돌진(LX·AB·SK·RIT). 보스 주먹(O 계열·BT 계열·AGD·AGD+·RITUpper·ARC·ARCFinish) / 내려찍기(IF·IF+·IF+Burst·AGD 낙하·폭발·RULE 계열·RIT) / 포효(ToDetonation·ToBeyond·END 계열).
+  - `combat/pose_test.gd`: 모든 Attack 자세 누락 0, 장 = 단계, 공격 중 피격 → hit, 끝나면 idle.
+- 검증: run_all_tests 26/26 OK. 발 기준선은 땅 딛는 장 ±2px. **게임 화면으로 본 적 없음** — 움직임은 디렉터가 봐야 함.
+- 남은 것 / 주의 (디렉터 불만족 상태, 임시본):
+  - 보스 그림 품질 낮음: 옆으로 돌리며 얼굴·수염이 어깨에 묻힘(주먹 2·3장), 내려찍기 1장 위쪽 잘림·2장 그림 부서짐, 포효 2장 머리 잘림.
+  - 플라인 내려치기 2장 머리·상체 뭉개짐.
+  - 다음: 플레이로 본 뒤 자세 다시 잡기(보스는 덜 돌리고 팔 높이 제한) 또는 다른 방향 검토.
+- 판정:
+- 디렉터 메모:

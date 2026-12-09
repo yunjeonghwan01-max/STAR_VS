@@ -27,6 +27,8 @@ signal finished(landed: bool)
 
 enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 
+## 공격 중 몸 자세: Fighter의 AnimationPlayer 애니메이션 이름 (3장 = 선딜 / 판정 / 후딜). 비어 있으면 자세 없음 — pose_test가 잡는다.
+@export var pose: StringName
 ## 선딜 (프레임, 1/60초).
 @export var startup: int = 5
 ## 판정이 켜져 있는 프레임 수.

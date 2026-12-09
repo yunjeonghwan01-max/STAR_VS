@@ -390,6 +390,21 @@ func _update_animation() -> void:
 	pass
 
 
+## ATTACK이면 그 기술의 자세(Attack.pose)를 틀고 true. 장 = 공격 단계(선딜 0 / 판정 1 / 후딜 2)로 고정 —
+## 시간으로 재생하지 않으므로 템포·히트스톱·캔슬과 어긋나지 않는다. 매 프레임 지금 상태에서 다시 고른다(남는 자세 없음).
+func _play_attack_pose() -> bool:
+	if state != State.ATTACK or attack == null or not animation_player.has_animation(attack.pose):
+		return false
+	var index := clampi(attack.phase - Attack.Phase.STARTUP, 0, 2)
+	if animation_player.assigned_animation != attack.pose:
+		animation_player.play(attack.pose)
+		animation_player.pause()
+		animation_player.seek(index, true)  # 바로 적용 — 안 하면 이전 애니메이션의 장이 남는다
+	elif animation_player.current_animation_position != index:
+		animation_player.seek(index, true)
+	return true
+
+
 ## HITSTUN이면 경직 애니메이션(땅 = hit, 공중·뜨는 중 = launch)을 틀고 true. 새로 맞을 때마다 처음부터.
 ## 하위 클래스의 _update_animation이 맨 앞에서 부른다. 그 애니메이션이 없는 씬이면 false.
 func _play_hitstun_animation(restart: bool = false) -> bool:
