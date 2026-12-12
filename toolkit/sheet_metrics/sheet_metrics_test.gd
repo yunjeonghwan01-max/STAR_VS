@@ -1,6 +1,6 @@
 extends SceneTree
 
-## sheet_metrics·sheet_cleanup 자가검사: 같은 그림은 차이 0, 절반 크기는 scale ≈ 0.5, 다듬기는 팔레트·발 위치·중심선 유지.
+## sheet_metrics·sheet_cleanup 자가검사: 같은 그림은 차이 0, 절반 크기는 scale ≈ 0.5, 다듬기는 팔레트·발 위치·중심선 유지, 외곽선 색 옮기기, 칸 안 이동.
 ## 실행: godot --path . --headless -s res://toolkit/sheet_metrics/sheet_metrics_test.gd
 
 const Metrics := preload("sheet_metrics.gd")
@@ -48,6 +48,20 @@ func _initialize() -> void:
 	var n := Metrics.measure(thin)
 	ok = _check("가로 0.5배: 폭 %d → %d" % [ref["w"], n["w"]], absi(n["w"] * 2 - ref["w"]) <= 2) and ok
 	ok = _check("가로 줄여도 중심선 그대로", absi(thin.get_used_rect().get_center().x - img.get_used_rect().get_center().x) <= 1) and ok
+
+	# 외곽선 옮기기: 원본은 흰 몸에 파란 선, 시트는 같은 흰 몸에 검은 선 → 파란 선이 된다
+	var blue := Color8(64, 91, 156)
+	var white := Color8(240, 240, 245)
+	var src := Image.create(30, 30, false, Image.FORMAT_RGBA8)
+	src.fill_rect(Rect2i(5, 5, 20, 20), blue)
+	src.fill_rect(Rect2i(6, 6, 18, 18), white)
+	var gen := src.duplicate() as Image
+	gen.fill_rect(Rect2i(5, 5, 20, 20), Color8(32, 32, 40))
+	gen.fill_rect(Rect2i(6, 6, 18, 18), white)
+	var n_changed := Cleanup.apply_outline(gen, Cleanup.learn_outline(src))
+	ok = _check("외곽선 검정 → 원본 파랑 (%d픽셀)" % n_changed, n_changed > 0 and gen.get_pixel(15, 5) == blue and gen.get_pixel(15, 15) == white) and ok
+	var moved := Cleanup.shift(img, Vector2i(3, -2))
+	ok = _check("칸 안 이동", moved.get_used_rect().position == img.get_used_rect().position + Vector2i(3, -2)) and ok
 
 	print("[SheetMetricsTest] %s" % ("통과" if ok else "실패"))
 	quit(0 if ok else 1)
