@@ -13,7 +13,10 @@ extends CharacterBody2D
 ##             (공중이어도 떨어지지 않음). 다음 pin 타격이 없으면 경직이 끝나는 대로 풀린다 — 시전이 끊겨도 같다
 ##   GUARDSTUN - 가드 경직. 밀려나기만 한다. 이 동안에도 계속 뒤를 누르고 있으면 다음 타격도 막는다
 ##   SBS     - 자세 격파 (Stance Break State). sbs_frames 동안 아무 행동 불가. 추가 피격은 피해·넉백만 받고
-##             SBS를 끊거나 늘리지 않는다. 끝나면 자세 게이지를 0으로 되돌리고 FREE
+##             SBS를 끊거나 늘리지 않는다 — 궁극기(P3 = ADF)만 예외: SBS를 끝내고 그 타격의 경직·다운을 그대로 건다.
+##             끝나면 자세 게이지를 0으로 되돌리고 FREE
+##   다운    - HITSTUN의 한 형태. Hitbox.down_frames(ADF 결정타)에 맞으면 그 시간 동안 무적 + 자세 게이지 잠김(0),
+##             RIT 신호 없음 → 결정타 뒤 콤보로 이어지지 않는다 (디렉터 2026-12-12). 끝나면 자세 0으로 FREE
 ## 히트스톱 중에는 아무것도 진행하지 않는다 (이동·중력·공격 구간·자세 회복·애니메이션 모두 정지).
 ##
 ## 뒤로 가드 (plyin.md "가드"): 피격 순간, 땅 위 + FREE(또는 GUARDSTUN) + 달리는 중 아님 + hold_direction이
@@ -195,6 +198,8 @@ var _attacks: Array[Attack] = []
 var _rit_lockout: int = 0
 ## 마지막 피격이 pin 타격이었다: HITSTUN 동안 제자리 고정.
 var _pinned := false
+## 지금 HITSTUN이 ADF 다운이다 (무적·자세 잠김).
+var _down := false
 ## 고정이 그 판정이 켜져 있는 동안만일 때(Hitbox.pin_while_active) 그 판정. 꺼지면 고정만 풀린다.
 var _pin_hitbox: HitboxComponent = null
 ## 궁극기 자원 (0 ~ ult_max).
@@ -327,7 +332,11 @@ func _physics_process(delta: float) -> void:
 	if state != State.HITSTUN:
 		rit_signal = 0
 		_rit_delay = -1
-	hurtbox.invincible = attack != null and attack.is_invincible()
+		if _down:
+			_down = false
+			posture.reset()
+			log_event("다운 끝 — 자세 게이지 0")
+	hurtbox.invincible = (attack != null and attack.is_invincible()) or _down
 
 	if _wall_push != 0.0:
 		move_and_collide(Vector2(_wall_push * delta, 0.0))
@@ -550,10 +559,15 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 		log_event("슈퍼아머로 버팀 ← %s (P%d ≤ 아머 P%d): -%d HP, 자세 +%.0f, 행동 유지" % [attacker, hitbox.attack_priority, attack.current_armor(), hitbox.damage, hitbox.posture_damage])
 		return
 	if state == State.SBS:
-		# SBS는 고정 시간: 추가 타격은 피해와 넉백만, 상태·남은 시간은 그대로
-		velocity = hitbox.get_knockback_velocity()
-		log_event("SBS 중 피격 ← %s: -%d HP (SBS 남은 %df 유지)" % [attacker, hitbox.damage, sbs_left])
-		return
+		if hitbox.attack_priority < 3:
+			# SBS는 고정 시간: 추가 타격은 피해와 넉백만, 상태·남은 시간은 그대로
+			velocity = hitbox.get_knockback_velocity()
+			log_event("SBS 중 피격 ← %s: -%d HP (SBS 남은 %df 유지)" % [attacker, hitbox.damage, sbs_left])
+			return
+		# 궁극기(ADF)가 SBS를 끝낸다 → 아래에서 그 타격의 경직·다운
+		log_event("SBS → %s에 끝남 (남은 %df)" % [hitbox.get_parent().name, sbs_left])
+		sbs_left = 0
+		posture.reset()
 	if state == State.DASH:
 		_end_dash()
 	if attack:
@@ -567,7 +581,12 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 		log_event("가드 ← %s: -%d HP, 자세 +%.0f, 가드 경직 %df" % [attacker, hitbox.guard_damage, hitbox.guard_posture_damage, hitbox.guardstun])
 	else:
 		state = State.HITSTUN
-		hitstun = roundi(hitbox.hitstun * (by.hitstun_scale if by else 1.0))
+		_down = hitbox.down_frames > 0
+		hitstun = hitbox.down_frames if _down else roundi(hitbox.hitstun * (by.hitstun_scale if by else 1.0))
+		if _down:
+			hurtbox.invincible = true  # 히트스톱 동안에도 (매 틱 갱신은 히트스톱 뒤)
+			posture.posture = 0.0
+			posture.locked = true  # 이 타격의 자세 피해로 SBS가 되지 않게 — 다운이 끝나면 reset
 		_pinned = hitbox.pin
 		_pin_hitbox = hitbox if hitbox.pin and hitbox.pin_while_active else null
 		velocity = Vector2.ZERO if _pinned else _juggle(hitbox.get_knockback_velocity())
@@ -575,9 +594,13 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 		if hitbox.burn_frames > 0:
 			burn_left = hitbox.burn_frames
 			burn_damage = hitbox.burn_damage
-		log_event("피격 ← %s %s: -%d HP, 자세 +%.0f, 경직 %df%s, 히트스톱 %df" % [attacker, hitbox.get_parent().name, hitbox.damage, hitbox.posture_damage, hitstun, " 고정" if _pinned else "", hitstop])
+		log_event("피격 ← %s %s: -%d HP, 자세 +%.0f, %s %df%s, 히트스톱 %df" % [attacker, hitbox.get_parent().name, hitbox.damage, hitbox.posture_damage, "무적 다운" if _down else "경직", hitstun, " 고정" if _pinned else "", hitstop])
 		_play_hitstun_animation(true)
-		_roll_rit_signal(hitbox)
+		if _down:
+			rit_signal = 0
+			_rit_delay = -1
+		else:
+			_roll_rit_signal(hitbox)
 
 
 ## 벽 반동: 땅에서 받은 수평 넉백이 벽에 막히면, 막힌 거리만큼 때린 쪽(근접 공격만, 투사체 아님)이 대신 밀려난다.
@@ -919,7 +942,7 @@ func debug_text() -> String:
 	if not cooling.is_empty():
 		line += "  쿨 " + " ".join(cooling)
 	if state == State.HITSTUN:
-		line += "  경직 %df%s" % [hitstun, " 고정" if _pinned else ""]
+		line += "  %s %df%s" % ["무적 다운" if _down else "경직", hitstun, " 고정" if _pinned else ""]
 	if rit_signal > 0:
 		line += "  ★RIT 신호 %df" % rit_signal
 	if burn_left > 0:
