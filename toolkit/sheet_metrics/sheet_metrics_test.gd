@@ -1,6 +1,6 @@
 extends SceneTree
 
-## sheet_metrics·sheet_cleanup 자가검사: 같은 그림은 차이 0, 절반 크기는 scale ≈ 0.5, 다듬기는 팔레트·발 위치 유지.
+## sheet_metrics·sheet_cleanup 자가검사: 같은 그림은 차이 0, 절반 크기는 scale ≈ 0.5, 다듬기는 팔레트·발 위치·중심선 유지.
 ## 실행: godot --path . --headless -s res://toolkit/sheet_metrics/sheet_metrics_test.gd
 
 const Metrics := preload("sheet_metrics.gd")
@@ -44,6 +44,10 @@ func _initialize() -> void:
 	var t := Metrics.measure(tall)
 	ok = _check("세로 1.1배: 키 %d → %d" % [ref["h"], t["h"]], absi(t["h"] - roundi(ref["h"] * 1.1)) <= 1) and ok
 	ok = _check("세로 늘려도 발 위치 그대로", _bottom(tall) == _bottom(roomy)) and ok
+	var thin := Cleanup.clean(img, palette, 1.0, 0.5, 20)
+	var n := Metrics.measure(thin)
+	ok = _check("가로 0.5배: 폭 %d → %d" % [ref["w"], n["w"]], absi(n["w"] * 2 - ref["w"]) <= 2) and ok
+	ok = _check("가로 줄여도 중심선 그대로", absi(thin.get_used_rect().get_center().x - img.get_used_rect().get_center().x) <= 1) and ok
 
 	print("[SheetMetricsTest] %s" % ("통과" if ok else "실패"))
 	quit(0 if ok else 1)
