@@ -315,7 +315,7 @@ func o_attack() -> Attack:
 	return slot_attack(&"o", _column())
 
 
-## COUNTER 키 하나: HITSTUN → RIT, FREE → ARC, 공격 중 → 공격을 캔슬하고 ARC, 그 외 불가.
+## COUNTER 키 하나: HITSTUN → RIT, FREE·가드 경직 → ARC, 공격 중 → 공격을 캔슬하고 ARC, 그 외 불가.
 ## 히트스톱 중 누른 입력만 잠깐 기억하는데, 누른 순간의 상태도 함께 기억해서 그 상태 그대로일 때만 쓴다
 ## (경직 중 누른 RIT가 경직이 끝난 뒤 ARC로 나가지 않게 — plyin.md "COUNTER").
 func _run_counter() -> void:
@@ -328,7 +328,7 @@ func _run_counter() -> void:
 		State.HITSTUN:
 			if start_rit():
 				_drop_older(_counter_seq)
-		State.FREE, State.ATTACK:
+		State.FREE, State.ATTACK, State.GUARDSTUN:
 			# COUNTER 전에 눌러 둔 입력은 ARC에서 나가지 않는다 (ARC 뒤에 새로 누른 입력만 전환에 씀)
 			if start_arc():
 				_drop_older(_counter_seq)
@@ -393,6 +393,12 @@ func _update_running(direction: float, delta: float) -> void:
 	elif _run_by_stick:
 		_running = false
 		_run_by_stick = false
+
+	# 땅 위에서 상대 반대쪽으로는 달리지 않는다: 뒤로 = 걷기 = 가드 (plyin.md "가드", 2026-12-12).
+	# 공중은 그대로 — 상대를 뛰어넘는 도중에 속도가 꺾이지 않게.
+	var foe := _opponent()
+	if _running and foe and is_on_floor() and signf(foe.global_position.x - global_position.x) == -_run_dir:
+		_running = false
 
 
 func is_running() -> bool:

@@ -30,7 +30,7 @@ extends CharacterBody2D
 ##         rit_miss_lockout 동안 RIT 불가 (연타 방지). allows_rit = false인 공격(RIT·ARC 타격)에 맞으면 신호 없음.
 ##   ARC - start_arc() → 카운터 자세(State.ARC): arc_startup 뒤 arc_window 동안 P2 이하 공격을 받아냄(COUNTERED,
 ##         피해 없음) → 상대를 arc_stun 동안 묶고 arc_counter 시작. 못 받으면 arc_recovery 뒤 FREE.
-##         FREE에서, 또는 공격 중 언제든 공격을 캔슬해서 쓸 수 있다 (ARC = 캔슬 겸 반격, 2026-12-05).
+##         FREE·가드 경직에서, 또는 공격 중 언제든 공격을 캔슬해서 쓸 수 있다 (ARC = 캔슬 겸 반격, 2026-12-05).
 ##         전환 (STEP 4.5): arc_exit_from ~ arc_exit_until 동안 start_attack()이 받아들여지면 ARC를 끝내고 그 기술로 넘어간다
 ##         (O·SKILL·ULT·스타일 전환 — 다음 기술의 쿨타임·자원·조건은 그대로 검사, 거절되면 ARC 그대로). 같은 틱의 타격은
 ##         CombatArbiter가 행동 결정보다 먼저 판정하므로 받아낸 타격이 있으면 반격이 이긴다(반격 중엔 캔슬 불가 — #33).
@@ -761,7 +761,7 @@ func interrupt_by_rit() -> void:
 		log_event("RIT에 공격이 끊김")
 
 
-## ARC 카운터 자세. FREE에서, 또는 공격 중이면 공격을 캔슬해서. 시작했으면 true.
+## ARC 카운터 자세. FREE·가드 경직에서(막고 받아치기, 2026-12-12), 또는 공격 중이면 공격을 캔슬해서. 시작했으면 true.
 func start_arc() -> bool:
 	if arc_counter == null:
 		return false
@@ -773,7 +773,7 @@ func start_arc() -> bool:
 		attack.stop()
 		attack = null
 		state = State.FREE
-	if state != State.FREE:
+	if state != State.FREE and state != State.GUARDSTUN:
 		return false
 	state = State.ARC
 	arc_frame = 0
