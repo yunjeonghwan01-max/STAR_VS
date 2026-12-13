@@ -87,6 +87,18 @@ func _run() -> void:
 	await _tap("player_counter")
 	await _until(func() -> bool: return _player.state != Fighter.State.GUARDSTUN, 30)  # 히트스톱 중 누른 입력은 히트스톱이 끝나야 나감
 	_check("가드 경직 중 COUNTER → ARC (%s)" % Fighter.State.keys()[_player.state], r.guarded and _player.state == Fighter.State.ARC)
+
+	# 5c. ARC 전환 구간에 뒤를 새로 누르면 ARC 끝 → 뒤로 걷기·가드. ARC 전부터 누르던 뒤로는 안 풀림
+	await _until(func() -> bool: return _player.can_leave_arc(), 30)
+	await _frames(2)
+	_check("ARC 전부터 누르던 뒤로는 ARC 유지 (%s)" % Fighter.State.keys()[_player.state], _player.state == Fighter.State.ARC)
+	Input.action_release("player_move_left")
+	await _frames(1)
+	Input.action_press("player_move_left")
+	var arc_x := _player.position.x
+	await _frames(3)
+	_check("ARC 전환 구간에 뒤를 새로 누르면 → 뒤로 걷기 (%s)" % Fighter.State.keys()[_player.state],
+		_player.state == Fighter.State.FREE and _player.position.x < arc_x and _player.can_guard_from(_boss.global_position.x))
 	Input.action_release("player_move_left")
 	await _until(func() -> bool: return _player.state == Fighter.State.FREE and _boss.state == Fighter.State.FREE, 300)
 

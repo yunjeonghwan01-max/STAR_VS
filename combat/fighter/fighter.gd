@@ -34,6 +34,7 @@ extends CharacterBody2D
 ##         전환 (STEP 4.5): arc_exit_from ~ arc_exit_until 동안 start_attack()이 받아들여지면 ARC를 끝내고 그 기술로 넘어간다
 ##         (O·SKILL·ULT·스타일 전환 — 다음 기술의 쿨타임·자원·조건은 그대로 검사, 거절되면 ARC 그대로). 같은 틱의 타격은
 ##         CombatArbiter가 행동 결정보다 먼저 판정하므로 받아낸 타격이 있으면 반격이 이긴다(반격 중엔 캔슬 불가 — #33).
+##         같은 구간에 땅 위에서 뒤(상대 반대쪽)를 새로 누르면 ARC를 끝내고 뒤로 걷기 = 가드 (_arc_guard_exit).
 ##         ARC → ARC 재시작, 헛침 후딜(전환 구간 뒤)에서의 이탈은 없다.
 ##         RIT 대응 전용이 아닌 평범한 대치용 반격기다 — 상대 RIT 신호를 보고 쓰면 재카운터가 될 뿐.
 ##         원거리(투사체) 공격을 받아내면 적 앞까지 순간이동한 뒤 같은 반격. 자원·쿨타임은 보류.
@@ -192,6 +193,8 @@ var last_event: String = ""
 ## RIT 신호가 남은 프레임. 0보다 크면 신호가 떠 있다 (상대도 본다).
 var rit_signal: int = 0
 var arc_frame: int = 0
+## ARC 중 뒤(상대 반대쪽)가 한 번 떼졌는가 — ARC 전부터 누르던 뒤로는 ARC가 풀리지 않게.
+var _arc_back_armed := false
 var rng := RandomNumberGenerator.new()
 var _rit_delay: int = -1
 var _attacks: Array[Attack] = []
@@ -304,6 +307,10 @@ func _physics_process(delta: float) -> void:
 			if arc_frame > arc_startup + arc_window + arc_recovery:
 				state = State.FREE
 				log_event("ARC 헛침 — 자세 풀림")
+			elif _arc_guard_exit():
+				state = State.FREE
+				log_event("ARC 전환 → 뒤로 걷기·가드 (%df째)" % arc_frame)
+				_control(delta)
 		State.GUARDSTUN:
 			_slide_to_stop(delta)
 			guardstun -= 1
@@ -517,10 +524,14 @@ func can_guard_from(attacker_x: float) -> bool:
 		return false
 	if state != State.FREE and state != State.GUARDSTUN:
 		return false
-	var away := -1 if attacker_x > global_position.x else 1
+	return get_hold_direction() == _away_from(attacker_x)
+
+
+## attacker_x에서 멀어지는 방향 (+1 / -1). 같은 x면 등 뒤.
+func _away_from(attacker_x: float) -> int:
 	if attacker_x == global_position.x:
-		away = -facing
-	return get_hold_direction() == away
+		return -facing
+	return -1 if attacker_x > global_position.x else 1
 
 
 func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) -> void:
@@ -777,6 +788,7 @@ func start_arc() -> bool:
 		return false
 	state = State.ARC
 	arc_frame = 0
+	_arc_back_armed = false
 	_spawn_effect(arc_entry_effect)
 	if combo_cancel and arc_cancel_freeze > 0:
 		_freeze_all(arc_cancel_freeze, ARC_TINT)
@@ -789,6 +801,18 @@ func start_arc() -> bool:
 ## ARC 자세에서 지금 다른 기술로 넘어갈 수 있는가 (전환 구간).
 func can_leave_arc() -> bool:
 	return state == State.ARC and arc_frame >= arc_exit_from and arc_frame <= arc_exit_until
+
+
+## 전환 구간에 땅 위에서 상대 반대쪽을 새로 누르면 연결기처럼 ARC를 끝내고 뒤로 걷기(가드)로 (디렉터 2026-12-13).
+## ARC 전부터 누르던 뒤는 한 번 떼야 센다 (COUNTER 전 선입력이 ARC에서 나가지 않는 규칙과 같음).
+func _arc_guard_exit() -> bool:
+	var foe := _opponent()
+	if foe == null:
+		return false
+	if get_hold_direction() != _away_from(foe.global_position.x):
+		_arc_back_armed = true
+		return false
+	return _arc_back_armed and can_leave_arc() and is_on_floor()
 
 
 ## ARC 자세가 지금 공격을 받아낼 수 있는가 (자세를 잡은 뒤 arc_window 동안).
