@@ -79,6 +79,8 @@ enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 ## 남은 프레임이 이만큼 이하일 때 누른 행동(공격·STYLE·대시)은 끝날 때까지 기억했다가 끝나자마자 낸다 (선입력 버퍼가 그동안 줄지 않음).
 ## 0이면 보통 선입력(input_buffer_frames)만. BZ 끝 → FL을 넉넉히 받으려고 (디렉터 2026-12-07).
 @export var end_buffer_frames: int = 0
+## true면 선딜·판정 동안 누른 행동을 맞힐 때까지 기억했다가 맞는 순간 캔슬로 낸다 (AO3 → BZ 선입력). 빗나가면 보통 선입력처럼 곧 버려진다.
+@export var hold_input_until_hit: bool = false
 ## true면 판정이 나온 뒤엔 맞히지 않아도 style 전환으로 캔슬된다 (A 스킬 FL·SR: 시전 직후 즉시 전환, combat_grammar.md 6). locked_after_startup이 우선.
 @export var style_cancel: bool = false
 ## style 전환 동작(AB / BA)이다.
@@ -218,6 +220,11 @@ func total_frames() -> int:
 ## 지금 끝부분 선입력 구간인가 (end_buffer_frames).
 func in_end_buffer() -> bool:
 	return end_buffer_frames > 0 and phase != Phase.NONE and total_frames() - frame < end_buffer_frames
+
+
+## 지금 누른 행동을 선입력 시간과 상관없이 기억하는가.
+func holds_input() -> bool:
+	return in_end_buffer() or (hold_input_until_hit and is_advancing())
 
 
 func is_advancing() -> bool:

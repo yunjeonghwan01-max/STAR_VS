@@ -253,8 +253,8 @@ func _test_sr() -> void:
 
 
 func _test_sg() -> void:
-	# 1. 궁극기 자원: AO 한 발 → 플라인은 준 피해 × ult_gain_dealt, 보스는 받은 피해 × ult_gain_taken
-	await _setup(560.0)
+	# 1. 궁극기 자원: AO 1타 → 플라인은 준 피해 × ult_gain_dealt, 보스는 받은 피해 × ult_gain_taken
+	await _setup(440.0)
 	var hp: int = _boss.health.hp
 	_player.start_attack(_player.o_a)
 	await _until(func() -> bool: return _boss.health.hp < hp, 60)
