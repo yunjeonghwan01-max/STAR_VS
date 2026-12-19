@@ -18,11 +18,11 @@ CELL = 168
 
 SCALE = 0.85             # 검 크기 (원본 128px → 109px)
 ANGLE = 57               # 똑바로 아래에서 앞으로 든 각도 (0 = 수직 아래, 90 = 수평)
-GRIP_AT = (88.0, 89.0)   # 검을 쥔 자리 (손가락 안)
+GRIP_AT = (101.0, 91.0)  # 검을 쥔 자리 (손가락 안)
 GRIP = 11                # 원본에서 별 중심부터 쥐는 자리까지 (px). 그 뒤의 끝자락은 손에 가려 그리지 않는다
 STAR = (64.5, 94.5)      # 원본의 별 중심
 
-SHOULDER, WRIST = (107.0, 46.0), (92.0, 84.0)  # 팔은 이 두 점을 잇는 직선
+SHOULDER, WRIST = (107.0, 46.0), (104.0, 85.0)  # 팔은 이 두 점을 잇는 직선
 SLEEVE, CUFF = (14, 20), (20, 29)              # 어깨에서 잰 속소매·소맷부리 구간 (px). 그 앞은 원본 겉소매에 가린다
 
 # 원본 idle에 있는 색만 쓴다
@@ -34,22 +34,21 @@ COLOURS = {k: tuple(bytes.fromhex(v)) + (255,) for k, v in {
 SLEEVE_RAMP = "QOKKKKOOHGDQ"
 CUFF_RAMP = "BTUbbbbUUTTEB"
 FOREARM_RAMP = "jsWWWspy"
-HAND_AT = (81, 82)
+HAND_AT = (95, 83)
 HAND = """
-.......jsWWWsy.
-......jsWWWWsy.
-......jWWWWWpy.
-.....jsWWWWWpy.
-....jsWWWWWspy.
-...jsWWWWWsWpy.
-..ysWWWWsWpjpy.
-.ysWWWsWpjWyph.
-.yWWpWpjWjWyh..
-.yppyWjWjWyph..
-..yysWjWjpyh...
-...ysWypyph....
-...hspyph......
-....hhh........
+.....jsWWWsy.
+.....jWWWWWpy
+....jsWWWWWpy
+...jsWWWWWWpy
+..yjWWWWWWWpy
+.ysWsWWWWWspy
+.yWWpsWWWsWph
+.yppysWsWpWjh
+..yysWjWjWjyh
+...ysWjWjWjh.
+...ysWjWpyh..
+....ypWpyh...
+.....yhhh....
 """.split()
 
 
@@ -82,8 +81,7 @@ def arm():
             else:
                 continue
             i = math.floor((back / width + 0.5) * len(ramp))
-            hem = 103 if ramp is SLEEVE_RAMP else 107  # 여기부터는 원본 겉소매가 앞에 온다
-            if 0 <= i < len(ramp) and x <= hem:
+            if 0 <= i < len(ramp):
                 key = ramp[i]
                 if ramp is CUFF_RAMP and along >= CUFF[1] - 1.1:
                     key = "B"  # 소맷부리 끝단
@@ -92,7 +90,7 @@ def arm():
                 elif ramp is FOREARM_RAMP and along < CUFF[1] + 1.6 and key in "Ws":
                     key = "l"  # 소매 그늘
                 out.putpixel((x, y), COLOURS[key])
-    for x, y in ((97, 67), (98, 67), (101, 70)):
+    for x, y in ((102, 69), (103, 69), (107, 72)):
         out.putpixel((x, y), COLOURS["W"])  # 소맷부리의 별무늬
     for y, row in enumerate(HAND):
         for x, key in enumerate(row):
@@ -134,9 +132,18 @@ def main(out=OUT):
     for i in range(9):
         at = (i % 3 * CELL, i // 3 * CELL)
         cell = sheet.crop((*at, at[0] + CELL, at[1] + CELL))
+        coat = cell.copy()
         erase_pocket_hand(cell)
         cell.alpha_composite(blade)
-        cell.alpha_composite(limb)
+        over = limb.copy()
+        for x in range(104, 118):  # 흰 겉소매는 팔 앞에 온다: 열마다 소매의 맨 아래까지 팔을 지우고, 바로 밑은 그늘
+            hem = max((y for y in range(56, 77) if coat.getpixel((x, y))[3] and min(coat.getpixel((x, y))[:3]) > 195), default=55)
+            for y in range(56, hem + 1):
+                over.putpixel((x, y), (0, 0, 0, 0))
+            red, _, blue, alpha = over.getpixel((x, hem + 1))
+            if alpha:
+                over.putpixel((x, hem + 1), COLOURS["y" if red > blue else "B"])
+        cell.alpha_composite(over)
         sheet.paste(cell, at)
     sheet.save(out)
     print("[OK]", out, sheet.size, "검", box)
