@@ -33,6 +33,23 @@ func _run(counter: Node) -> void:
 	ok = ok and counter.ticks > start + 2 and not paused
 	if not ok:
 		print("[ToolkitTest] 실패: ticks=%d start=%d paused=%s" % [counter.ticks, start, paused])
+	# V: 몸 그림 비교 — 후보가 모두 열리고, 한 바퀴 돌면 원래 그림
+	var level: Node = load("res://levels/arena/arena.tscn").instantiate()
+	root.add_child(level)
+	await _frames(3)
+	var toolkit: Node = root.get_node(^"Toolkit")
+	var attack: Attack = level.get_node("Actors/Player/Combat/" + toolkit.compare_attack)
+	var original := attack.body_sheet
+	var seen := []
+	for i in toolkit.compare_sheets.size() + 1:
+		_key(KEY_V)
+		await _frames(3)
+		seen.append(attack.body_sheet)
+	var problems: Array = toolkit.compare_sheets.map(func(clip: SheetClip) -> String: return clip.problem())
+	if seen != toolkit.compare_sheets + [original] or problems.any(func(text: String) -> bool: return text != ""):
+		ok = false
+		print("[ToolkitTest] 실패: 몸 그림 비교 %s %s" % [seen, problems])
+	level.queue_free()
 	print("[ToolkitTest] OK" if ok else "[ToolkitTest] FAIL")
 	quit(0 if ok else 1)
 

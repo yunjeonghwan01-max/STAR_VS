@@ -2,9 +2,28 @@
 
 [ext_resource type="Script" uid="uid://b3xacelwt57tr" path="res://toolkit/toolkit.gd" id="1_duuuy"]
 [ext_resource type="Script" uid="uid://do7fw5t4org7o" path="res://toolkit/debug_hud.gd" id="1_wgetk"]
+[ext_resource type="Script" path="res://combat/effects/sheet_clip.gd" id="clip"]
+[ext_resource type="JSON" path="res://assets/temporary/lab/plyin.bz.body.raw/release.json" id="bz_raw"]
+[ext_resource type="JSON" path="res://assets/temporary/lab/plyin.bz.body.flow/release.json" id="bz_flow"]
+
+[sub_resource type="Resource" id="clip_raw"]
+script = ExtResource("clip")
+release = ExtResource("bz_raw")
+startup = PackedStringArray("ready:fit")
+active = PackedStringArray("recoil:once", "fire:loop")
+recovery = PackedStringArray("finish:fit")
+
+[sub_resource type="Resource" id="clip_flow"]
+script = ExtResource("clip")
+release = ExtResource("bz_flow")
+startup = PackedStringArray("ready:fit")
+active = PackedStringArray("recoil:once", "fire:loop")
+recovery = PackedStringArray("finish:fit")
 
 [node name="Toolkit" type="CanvasLayer" unique_id=758752430]
 script = ExtResource("1_duuuy")
+compare_attack = &"BZ"
+compare_sheets = Array[ExtResource("clip")]([SubResource("clip_raw"), SubResource("clip_flow")])
 
 [node name="DebugHud" type="Control" parent="." unique_id=1706030576]
 layout_mode = 3
@@ -19,3 +38,10 @@ offset_left = 16.0
 offset_top = 104.0
 offset_right = 56.0
 offset_bottom = 127.0
+
+[node name="CompareLabel" type="Label" parent="."]
+visible = false
+offset_left = 16.0
+offset_top = 680.0
+offset_right = 200.0
+offset_bottom = 706.0

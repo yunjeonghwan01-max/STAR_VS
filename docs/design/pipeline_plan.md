@@ -155,6 +155,18 @@ VFX Studio의 `release.json`(schema 1)을 그대로 쓴다. ANIM LAB은 같은 �
 2. 게임의 `toolkit/lab_sync/Import_LAB.cmd`를 실행한다 (인자 없음 = 이미 연결된 것 전부 최신으로).
 3. 이전 버전으로: `Import_LAB.cmd <id> <채택 번호>`.
 
+### Pose to Pose 시험 (2026-12-19, BZ) [디렉터 판정 전]
+
+기존 키포즈는 그대로 두고 사이만 PixelLab으로 채운다.
+
+1. 키포즈 두 장을 첫 장·끝 장으로 고정해 `animate_image_pixminimax` 8장 생성 (224×204 = 1회). 프롬프트에는 몸의 움직임만 적고 빛·발사 같은 말은 쓰지 않는다.
+2. ANIM LAB `python scripts/inbetween.py characters/<이름>.json`: 원본 머리를 픽셀 그대로 얹고 팔레트·잘림을 검사한다.
+3. 쓸 장과 머무는 시간(`hold`)을 `exports/<id>.json`에 적고 내보낸다 → `Import_LAB.cmd`.
+4. 게임에서 `V`로 비교한다 (`toolkit.tscn`의 `compare_attack`·`compare_sheets`).
+
+타이밍 원칙: 몸의 중간 장은 힘을 모을 때와 마무리에만. 타격 순간은 키포즈로 바로 넘어가고 코트만 늦게 따라온다.
+조건: 키포즈가 온전해야 한다. 지금의 베기·시전 3장은 옷 장식이 무너져 있어 먼저 키포즈를 고쳐야 한다.
+
 ## 7. 디렉터 결정
 
 1. **BZ 높이** [확정 2026-12-19]: 판정을 빔에 맞춰 올린다 (중심이 지면 위 75 → 145px, 적용함). 크기는 그대로.

@@ -13,6 +13,7 @@ extends CanvasLayer
 ##   F8       보스 AI 기분 강제 순환 (STALK → RAMPAGE 폭주 → GLOAT 여유 → STALK) — AI 모드일 때
 ##   8        두 Fighter의 궁극기 자원(ULT)을 가득 채움 (SG 시험용)
 ##   M        BGM 후보 곡 순환 (후보가 여러 개일 때, 재시작해도 유지)
+##   V        몸 그림 비교: 플라인 기술 하나(compare_attack)의 LAB 몸 그림을 순환 (지금 것 → 후보들), 재시작하면 지금 것
 ##   7        템포 프리셋 순환 (파일값 → 묵직 → 아주 묵직) — 두 Fighter 모두, 재시작하면 파일값
 ##   0 / 패드 왼쪽 스틱 누르기   역할 바꾸기: 내가 보스를 조작하고 플라인은 AI (다시 누르면 원래대로, 재시작해도 유지)
 ##   5        재시작 / 패드 Minus 길게 누르기(restart_hold_time초)
@@ -25,6 +26,9 @@ extends CanvasLayer
 ## 템포 프리셋: 이름과 (경직, 히트스톱, 기술 속도, 에어본 슬로모션) 배율 — Fighter.get_tempo() 순서. 0번 = 각 tuning 파일 값.
 @export var tempo_preset_names: Array[String] = ["묵직", "아주 묵직"]
 @export var tempo_presets: Array[Vector4] = [Vector4(1.3, 1.6, 1.15, 0.8), Vector4(1.5, 2.0, 1.3, 0.65)]
+## 몸 그림 비교 (V): 이 기술의 body_sheet를 후보들과 바꿔 본다. 후보가 없으면 키가 꺼진다.
+@export var compare_attack: StringName
+@export var compare_sheets: Array[SheetClip]
 @export var hud_color: Color = Color.WHITE
 
 var _frame_advance := false
@@ -32,9 +36,12 @@ var _step_pending := false
 var _restart_hold_start := -1
 var _restart_fired := false
 var _tempo_index := 0
+var _compare_index := 0
+var _compare_original: SheetClip
 var _tempo_saved := {}  # Fighter → 파일값 (처음 바꿀 때 저장)
 
 @onready var debug_hud: Control = $DebugHud
+@onready var compare_label: Label = $CompareLabel
 
 
 func _enter_tree() -> void:
@@ -78,6 +85,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().call_group(&"boss_ai", &"cycle_mood")
 	elif event.is_action_pressed("tool_bgm_next"):
 		get_tree().call_group(&"bgm", &"next_track")
+	elif event.is_action_pressed("tool_compare_body"):
+		cycle_body()
 	elif event.is_action_pressed("tool_tempo_preset"):
 		cycle_tempo()
 	elif event.is_action_pressed("tool_swap_control"):
@@ -96,6 +105,22 @@ func cycle_tempo() -> void:
 		fighter.set_tempo(_tempo_saved[fighter] if _tempo_index == 0 else tempo_presets[_tempo_index - 1])
 		var t := fighter.get_tempo()
 		print("[Toolkit] 템포: %s — %s 경직 ×%.2f, 히트스톱 ×%.2f, 기술 속도 ×%.2f, 에어본 ×%.2f" % [tempo_label(), fighter.name, t.x, t.y, t.z, t.w])
+
+
+## 비교할 몸 그림을 다음 것으로. 기술을 쓰는 중이면 그 순간부터 바뀐다.
+func cycle_body() -> void:
+	if compare_sheets.is_empty():
+		return
+	for fighter: Fighter in get_tree().get_nodes_in_group(&"fighters"):
+		var attack := fighter.get_node_or_null("Combat/" + compare_attack) as Attack
+		if attack == null:
+			continue
+		if _compare_index == 0:
+			_compare_original = attack.body_sheet
+		_compare_index = (_compare_index + 1) % (compare_sheets.size() + 1)
+		attack.body_sheet = _compare_original if _compare_index == 0 else compare_sheets[_compare_index - 1]
+		compare_label.text = "%s %s" % [compare_attack, "ABCDEFGH"[_compare_index]]
+		compare_label.visible = true
 
 
 ## HUD·출력용 이름.
