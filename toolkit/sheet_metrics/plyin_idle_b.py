@@ -1,8 +1,8 @@
 """플라인 B 스타일 idle 시트: 기존 idle 9장에서 주머니에 넣은 손을 꺼내 빛의 검을 쥐여 준다. 생성권 0.
 
 실행 (저장소 루트): python toolkit/sheet_metrics/plyin_idle_b.py [결과 파일]
-쥐는 법은 디렉터 러프 기준: 팔뚝은 앞쪽 아래로 비스듬히, 손목에서 꺾여 손은 수직으로 늘어지고, 검은 손가락 쪽에서 바라보는 방향 아래로.
-그림은 왼쪽을 본다 (앞 = -x). 소매와 코트는 원본 그대로.
+팔꿈치는 펴서 어깨부터 손목까지 한 줄로 앞쪽 아래, 손가락이 검을 감싸고, 검은 바라보는 방향 아래로 (디렉터 2026-12-20).
+그림은 왼쪽을 본다 (앞 = -x). 코트는 원본 그대로.
 """
 import math
 import sys
@@ -18,57 +18,82 @@ CELL = 168
 
 SCALE = 0.85             # 검 크기 (원본 128px → 109px)
 ANGLE = 57               # 똑바로 아래에서 앞으로 든 각도 (0 = 수직 아래, 90 = 수평)
-GRIP_AT = (89.0, 83.5)   # 검을 쥔 자리 (손가락 안)
+GRIP_AT = (88.0, 89.0)   # 검을 쥔 자리 (손가락 안)
 GRIP = 11                # 원본에서 별 중심부터 쥐는 자리까지 (px). 그 뒤의 끝자락은 손에 가려 그리지 않는다
 STAR = (64.5, 94.5)      # 원본의 별 중심
 
-SLEEVE, WRIST = (102.0, 70.0), (91.5, 77.0)  # 팔뚝이 소매에서 나오는 곳, 손목
+SHOULDER, WRIST = (107.0, 46.0), (92.0, 84.0)  # 팔은 이 두 점을 잇는 직선
+SLEEVE, CUFF = (14, 20), (20, 29)              # 어깨에서 잰 속소매·소맷부리 구간 (px). 그 앞은 원본 겉소매에 가린다
 
 # 원본 idle에 있는 색만 쓴다
 COLOURS = {k: tuple(bytes.fromhex(v)) + (255,) for k, v in {
+    "K": "f6f3f1", "O": "dfdce2", "Q": "9291aa", "T": "5175b7", "U": "6a93d2", "b": "82abe2",
     "F": "2e446b", "B": "36457d", "E": "405b9c", "H": "cccad8", "G": "b8b7c9", "D": "a7a6bc",
     "W": "f4ddc7", "s": "e2c7ae", "p": "d8b79e", "l": "ccad94", "j": "a5877b", "y": "865f59", "h": "835246"}.items()}
-FOREARM_RAMP = "hsWWWspy"   # 위 가장자리 → 아래 가장자리
-HAND_AT = (85, 76)
+# 앞쪽 가장자리 → 등 쪽 가장자리
+SLEEVE_RAMP = "QOKKKKOOHGDQ"
+CUFF_RAMP = "BTUbbbbUUTTEB"
+FOREARM_RAMP = "jsWWWspy"
+HAND_AT = (81, 82)
 HAND = """
-..hsWWWWj..
-.hsWWWWWsj.
-hsWWWWWWWh.
-hsWsWWWWWh.
-hpypsWWWWsh
-hWWhsWWWWsh
-hsshpWWWWsh
-hpWWhsWWWph
-hjsshpWWWph
-.hWWhsWWsh.
-.jpsypssph.
-..hphsspph.
-...hhhhh...
+.......jsWWWsy.
+......jsWWWWsy.
+......jWWWWWpy.
+.....jsWWWWWpy.
+....jsWWWWWspy.
+...jsWWWWWsWpy.
+..ysWWWWsWpjpy.
+.ysWWWsWpjWyph.
+.yWWpWpjWjWyh..
+.yppyWjWjWyph..
+..yysWjWjpyh...
+...ysWypyph....
+...hspyph......
+....hhh........
 """.split()
 
 
 def erase_pocket_hand(cell):
-    """주머니에 넣은 손의 살색만 바지·코트 안쪽 그늘로 바꾼다."""
+    """주머니에 넣은 손의 살색과 굽은 소맷부리를 바지·코트 안쪽 그늘로 바꾼다."""
     px = cell.load()
-    for y in range(68, 81):
-        for x in range(93, 103):
+    for y in range(64, 81):
+        for x in range(93, 109):
             r, g, b, a = px[x, y]
-            if a and r > b + 12:
+            skin = r > b + 12 and x <= 102
+            cuff = b > r + 60 and b > 170 and y <= 77 and x >= 97
+            if a and (skin or cuff):
                 px[x, y] = COLOURS["H" if x < 95 else "G" if x < 96 else "D" if x < 97 else "F" if x < 98 else "B" if x < 100 or y > 75 else "E"]
 
 
 def arm():
     out = Image.new("RGBA", (CELL, CELL))
-    length = math.dist(SLEEVE, WRIST)
-    ux, uy = (WRIST[0] - SLEEVE[0]) / length, (WRIST[1] - SLEEVE[1]) / length
+    length = math.dist(SHOULDER, WRIST)
+    ux, uy = (WRIST[0] - SHOULDER[0]) / length, (WRIST[1] - SHOULDER[1]) / length
     for y in range(CELL):
         for x in range(CELL):
-            dx, dy = x + 0.5 - SLEEVE[0], y + 0.5 - SLEEVE[1]
-            along, down = dx * ux + dy * uy, dx * uy - dy * ux
-            i = math.floor(down + len(FOREARM_RAMP) / 2)
-            if 0 <= along < length + 2 and 0 <= i < len(FOREARM_RAMP):
-                key = FOREARM_RAMP[i]
-                out.putpixel((x, y), COLOURS["l" if along < 1.5 and key in "Ws" else key])  # 소매 바로 밑은 그늘
+            dx, dy = x + 0.5 - SHOULDER[0], y + 0.5 - SHOULDER[1]
+            along, back = dx * ux + dy * uy, dx * uy - dy * ux
+            if SLEEVE[0] <= along < SLEEVE[1]:
+                ramp, width = SLEEVE_RAMP, 12
+            elif CUFF[0] <= along < CUFF[1]:
+                ramp, width = CUFF_RAMP, 13
+            elif CUFF[1] <= along < length:
+                ramp, width = FOREARM_RAMP, 8 - 1.5 * (along - CUFF[1]) / (length - CUFF[1])
+            else:
+                continue
+            i = math.floor((back / width + 0.5) * len(ramp))
+            hem = 103 if ramp is SLEEVE_RAMP else 107  # 여기부터는 원본 겉소매가 앞에 온다
+            if 0 <= i < len(ramp) and x <= hem:
+                key = ramp[i]
+                if ramp is CUFF_RAMP and along >= CUFF[1] - 1.1:
+                    key = "B"  # 소맷부리 끝단
+                elif ramp is CUFF_RAMP and along < CUFF[0] + 1.1:
+                    key = "E"  # 접힌 윗단
+                elif ramp is FOREARM_RAMP and along < CUFF[1] + 1.6 and key in "Ws":
+                    key = "l"  # 소매 그늘
+                out.putpixel((x, y), COLOURS[key])
+    for x, y in ((97, 67), (98, 67), (101, 70)):
+        out.putpixel((x, y), COLOURS["W"])  # 소맷부리의 별무늬
     for y, row in enumerate(HAND):
         for x, key in enumerate(row):
             if key != ".":
