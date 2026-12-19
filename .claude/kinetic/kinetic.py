@@ -1,6 +1,6 @@
-"""star-forge helper: the mechanical steps between a generated drawing and a filmstrip of the real game.
+"""KINETIC tools of this project: the mechanical steps between a generated drawing and a filmstrip of the real game.
 
-python .claude/skills/star-forge/scripts/forge.py <command>       (run from anywhere; needs Pillow + numpy)
+python .claude/kinetic/kinetic.py <command>       (run from anywhere; needs Pillow + numpy)
   doctor                                   check the programs, the two LABs and the folders this pipeline needs
   fetch  <inbetween.json> <n> tag=job ...  download finished PixelLab jobs into <out>/raw/<tag>/0..n.png (n = frame_count)
   strip  <inbetween.json> tag ...          look at raw frames: one row per tag -> <out>/strip.png, plus numbers per frame
@@ -22,7 +22,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-GAME = Path(__file__).resolve().parents[4]
+GAME = Path(__file__).resolve().parents[2]
 ANIM = GAME.parent / "STAR_VS_Anim_Lab" / "STAR_Animation_Lab"
 VFX = GAME.parent / "STAR_VS_VFX_Lab"
 GODOT = Path(os.environ.get("GODOT_EXE", Path(os.environ.get("LOCALAPPDATA", "")) / "Godot" / "Godot.exe"))
@@ -203,7 +203,7 @@ def pack(name, title, segments, *options):
 def film(attack, *options):
     from PIL import Image, ImageDraw
     crop = next((tuple(map(int, o[5:].split(","))) for o in options if o.startswith("crop=")), None)
-    out = Path(tempfile.gettempdir()) / "star_forge_film" / attack
+    out = Path(tempfile.gettempdir()) / "kinetic_film" / attack
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     code, text = run(GODOT, "--path", GAME, "-s", "res://toolkit/capture_attack.gd", "--", out, attack,

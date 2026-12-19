@@ -155,10 +155,10 @@ VFX Studio의 `release.json`(schema 1)을 그대로 쓴다. ANIM LAB은 같은 �
 2. 게임의 `toolkit/lab_sync/Import_LAB.cmd`를 실행한다 (인자 없음 = 이미 연결된 것 전부 최신으로).
 3. 이전 버전으로: `Import_LAB.cmd <id> <채택 번호>`.
 
-### 기술 그림 공정: `star-forge` (임시 이름, 2026-12-19)
+### 기술 그림 공정: KINETIC (2026-12-19)
 
-애니메이션·이펙트·둘 다를 하나의 과정으로 다룬다. Claude용 상세 절차는 `.claude/skills/star-forge/`에 있고, 여기에는 디렉터가 볼 것만 적는다.
-부르는 법: `/star-forge 애니 BZ 다리가 갑작스러워` · `/star-forge 이펙트 LX 새로` · `/star-forge 둘다 SR 새로`. 그냥 말로 해도 된다.
+애니메이션·이펙트·둘 다를 하나의 과정으로 다룬다. 과정 자체는 모든 프로젝트에서 쓰는 공용 스킬(`~/.claude/skills/kinetic/`)이고, STAR에만 해당하는 내용은 `.claude/kinetic/profile.md`에 있다. 여기에는 디렉터가 볼 것만 적는다.
+부르는 법: `/kinetic 애니 BZ 다리가 갑작스러워` · `/kinetic 이펙트 LX 새로` · `/kinetic 둘다 SR 새로`. 그냥 말로 해도 된다.
 
 | 멈추는 곳 | 디렉터가 하는 일 | 애니 | 이펙트 | 둘다 |
 |---|---|:-:|:-:|:-:|
@@ -170,7 +170,7 @@ VFX Studio의 `release.json`(schema 1)을 그대로 쓴다. ANIM LAB은 같은 �
 | 6. 실전 | 싸우면서 `V`로 비교하고 글자 하나를 고르거나 걸리는 점을 말한다 | ● | ● | ● |
 
 고칠 때는 처음부터 하지 않고 걸리는 점에 맞는 단계로 바로 들어간다.
-기술마다 진행 상황은 `docs/design/forge/<기술>.md`에 남는다. 확인된 부분과 아직 아닌 부분은 스킬의 `SKILL.md` 7번 표에 있다.
+기술마다 진행 상황은 `docs/design/kinetic/<기술>.md`에 남는다. 확인된 부분과 아직 아닌 부분은 `.claude/kinetic/profile.md`의 Proof table에 있다.
 
 ## 7. 디렉터 결정
 

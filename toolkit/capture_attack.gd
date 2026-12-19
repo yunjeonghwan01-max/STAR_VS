@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## 기술 하나를 실제 아레나에서 쓰고 공격 프레임마다 화면을 저장한다 (창이 잠깐 뜸, 헤드리스 불가). V 비교 후보가 있으면 후보마다.
-## 보통 .claude/skills/star-forge/scripts/forge.py film이 부르고, 그 결과를 한 장의 그림 띠로 모은다.
+## 보통 .claude/kinetic/kinetic.py film이 부르고, 그 결과를 한 장의 그림 띠로 모은다.
 ## 실행: godot --path . -s res://toolkit/capture_attack.gd -- <결과 폴더> <기술 노드 이름> [boss] [air=픽셀] [gap=픽셀]
 ##   boss = 보스의 기술 / air = 시작 높이 / gap = 상대와의 거리 (기본 750, 맞히는 장면은 100 안팎)
 
