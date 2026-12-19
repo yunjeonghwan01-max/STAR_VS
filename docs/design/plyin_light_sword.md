@@ -15,13 +15,13 @@
 
 | 파일 | 용도 |
 |---|---|
-| [발광 없는 검신 원본](../../assets/temporary/plyin_light_sword/F_core.png) | PixelLab Pixel Art Workbench에서 발광 참고 이미지의 중심선을 기준으로 다시 그린 2색 픽셀 원본. 채택 전 |
+| [발광 없는 검신 원본](../../assets/temporary/plyin_light_sword/blade_core_v2.png) | PixelLab Pixel Art Workbench에서 발광 참고 이미지의 중심선을 기준으로 다시 그린 12색 픽셀 원본. 채택 전 |
 | [발광 참고 이미지](../../assets/temporary/plyin_light_sword/F.png) | 빛 번짐까지 합쳐진 이전 시안. 향후 발광 강도 참고용 |
 | [플라인과 크기 비교](../../assets/temporary/plyin_light_sword/light.png) | 맨 오른쪽의 가로 섬광이 가장 긴 검이 기준. 발광 포함 |
 
-![발광 없는 픽셀 원본](../../assets/temporary/plyin_light_sword/F_core.png)
+![발광 없는 픽셀 원본](../../assets/temporary/plyin_light_sword/blade_core_v2.png)
 
-좌상단 픽셀을 (0, 0)으로 센다. 발광 참고 이미지와 같은 97×207 px 캔버스이며 투명 여백을 포함한다. 검끝 (48, 21), 가로 섬광 (13, 145)~(83, 145), 끝자락 (48, 188). 실제 길이는 168 px, 직선부 폭은 5 px다. 흰색과 #71D2FF만 불투명하게 썼다. 밝은 배경에서는 하늘색 외곽이 보이는지 먼저 확인한다.
+좌상단 픽셀을 (0, 0)으로 센다. 발광 참고 이미지와 같은 97×207 px 캔버스이며 투명 여백을 포함한다. 검끝 (48, 21), 가로 섬광 (13, 145)~(83, 145), 끝자락 (48, 188). 실제 길이는 168 px, 직선부 폭은 9 px다. 흰 중심선에서 #71D2FF를 거쳐 푸른 가장자리까지 12색을 사용했다. 외부 발광은 포함하지 않았다. [이전 2색 버전과 밝은 배경 비교](../../assets/temporary/plyin_light_sword/blade_core_review.png)
 
 **파지 제안** — 두 손의 중간은 (48, 167), 검신 쪽 손은 (48, 158), 아래 손은 (48, 176)에서 시작한다. 실제 주먹 크기에 맞춰 조정한다. 손 사이에 짧은 빛줄기가 남고, 두 손 아래로 끝빛이 보여야 한다. 손가락 위를 흰 선이 관통하면 파지가 깨진다.
 
