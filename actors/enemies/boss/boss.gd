@@ -64,7 +64,9 @@ func _enter_tree() -> void:
 
 ## 임시: 경직 애니메이션만 있고 나머지는 idle (달리기·점프 시트는 아직 연결 안 함).
 func _update_animation() -> void:
-	if not _play_hitstun_animation() and animation_player.assigned_animation != &"idle":
+	if _play_hitstun_animation() or _play_attack_pose():
+		return
+	if animation_player.assigned_animation != &"idle":
 		animation_player.play(&"idle")
 
 

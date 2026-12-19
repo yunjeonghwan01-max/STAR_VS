@@ -248,6 +248,8 @@ func _setup() -> void:
 	_level.add_child(_boss)
 	root.add_child(_level)
 	_boss.test_behavior.mode = 0  # 테스트 행동 명시 (보스 기본은 AI)
+	for f: Fighter in [_player, _boss]:
+		f.set_tempo(Vector4.ONE)  # 프레임 수를 세는 검사: 템포 배율 1.0 기준 (실제 배율은 tuning 파일, 검사는 tempo_test)
 	_bo = _player.get_node("Combat/BO")
 	_o = _boss.get_node("Combat/O")
 	_o.chain_next = null  # O 한 방 기준 (보스 O 연타는 combo_test)

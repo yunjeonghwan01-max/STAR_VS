@@ -265,7 +265,8 @@ func _test_detonation() -> void:
 	await _frames(2)
 	_check("IF+ 닿음 → 등 뒤(오른쪽에서 왔으니 왼쪽)로 순간이동 (보스 %.0f < 플라인 %.0f)" % [_boss.position.x, _player.position.x], _boss.position.x < _player.position.x)
 	await _until(func() -> bool: return _player.burn_left > 0, 30)
-	await _frames(12)  # 히트스톱이 끝나야 떠오른다
+	# 히트스톱이 끝나야 떠오른다 (고정 프레임 대기는 히트스톱 수치가 바뀌면 1프레임 차로 깨졌다)
+	await _until(func() -> bool: return not _player.is_on_floor(), 30)
 	_check("IF+Burst: 띄움 + '불'", _player.burn_left > 0 and not _player.is_on_floor())
 	var hp: int = _player.health.hp
 	await _until(func() -> bool: return _player.health.hp < hp, 40)

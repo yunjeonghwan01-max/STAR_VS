@@ -37,7 +37,7 @@ static var swapped := false
 ## Plyin: A = 원거리 빛, B = 근거리 검. STYLE 키: A → AB(무적 전진 돌진) / B → BA(후퇴 + 밀치기).
 ## 스타일은 전환 동작이 시작되는 순간 바뀐다 [임시] — 전환이 끊겨도 되돌아가지 않는다.
 @export_range(0, 1) var style: int = 1
-## 슬롯 표. O(B)는 연타 첫 타 — 맞히면 chain_next로 이어진다. O(A)는 한 기술.
+## 슬롯 표. O는 연타 첫 타 — 맞히면 chain_next로 이어진다 (AO 3타 / BO 4타).
 @export var o_a: Attack
 @export var o_b: Attack
 ## 방향 커맨드 기술 (plyin.md "방향 커맨드").
@@ -65,7 +65,7 @@ var _stick_x := 0.0
 var _stick_running := false
 var _run_by_stick := false
 var _attack_buffer := 0
-## 버퍼에 든 기술: &"O"(B: 실행할 때 연타 다음 타를 고름) 또는 누른 순간 스타일·방향으로 정한 Attack.
+## 버퍼에 든 기술: &"O"(실행할 때 연타 다음 타를 고름) 또는 누른 순간 스타일·방향으로 정한 Attack.
 var _buffered: Variant = null
 ## 버퍼의 기술을 해석한 열(스타일·페이즈). 실행할 때 열이 다르면 버린다.
 var _buffered_column := 1
@@ -147,8 +147,8 @@ func _pre_tick() -> void:
 func _age_buffers() -> void:
 	_jump_buffer = maxi(_jump_buffer - 1, 0)
 	_counter_buffer = maxi(_counter_buffer - 1, 0)
-	if state == State.ATTACK and attack.in_end_buffer():
-		return  # 끝부분에 누른 행동은 끝날 때까지 기억 (Attack.end_buffer_frames)
+	if state == State.ATTACK and attack.holds_input():
+		return  # 끝부분에 누른 행동은 끝날 때까지, 맞히기 전에 누른 행동은 맞힐 때까지 기억 (Attack.end_buffer_frames / hold_input_until_hit)
 	_style_buffer = maxi(_style_buffer - 1, 0)
 	_dash_buffer = maxi(_dash_buffer - 1, 0)
 	if not is_changing_style():
@@ -174,7 +174,7 @@ func _read_input() -> void:
 
 
 ## 공격 입력 한 번 (사람·AI 공통): slot = o / up / neutral / down / ult. 누른 순간의 열(스타일·페이즈)로 기술을 정해 버퍼에 넣는다.
-## 연타가 있는 O는 실행할 때 다음 타를 고른다 (&"O"), 한 방짜리(AO)는 그 기술 그대로. 빈 슬롯은 버퍼를 비운다.
+## 연타가 있는 O는 실행할 때 다음 타를 고른다 (&"O"), 다음 타가 없는 O는 그 기술 그대로. 빈 슬롯은 버퍼를 비운다.
 func press_attack(slot: StringName) -> void:
 	var target := _target_column()
 	var next := slot_attack(slot, target)
@@ -206,7 +206,7 @@ func has_pending_press() -> bool:
 ## 버퍼의 행동을 시작해 본다. STYLE이 먼저다 — 같이 누른 공격은 전환이 끝난 뒤에 나간다 (전환 중엔 공격 버퍼가 줄지 않는다).
 ## 다른 스타일일 때 해석된 공격은 버린다 (전환 때문에 다른 기술로 바뀌어 나가지 않게).
 ## 스타일 전환도 다른 기술처럼 FREE·대시 중, 또는 맞힌 공격의 캔슬로만 시작된다.
-## O(B)는 지금 맞힌 공격의 연타 다음 타, 공격 중이 아니면 연타 첫 타. 공격 중의 O는 연타 다음 타로만 이어진다
+## O는 지금 맞힌 공격의 연타 다음 타, 공격 중이 아니면 연타 첫 타. 공격 중의 O는 연타 다음 타로만 이어진다
 ## (마지막 타 → 첫 타 무한 반복 방지). 시작했으면 버퍼를 비운다.
 func _try_buffered() -> void:
 	if _style_buffer > 0:
@@ -315,7 +315,7 @@ func o_attack() -> Attack:
 	return slot_attack(&"o", _column())
 
 
-## COUNTER 키 하나: HITSTUN → RIT, FREE → ARC, 공격 중 → 공격을 캔슬하고 ARC, 그 외 불가.
+## COUNTER 키 하나: HITSTUN → RIT, FREE·가드 경직 → ARC, 공격 중 → 공격을 캔슬하고 ARC, 그 외 불가.
 ## 히트스톱 중 누른 입력만 잠깐 기억하는데, 누른 순간의 상태도 함께 기억해서 그 상태 그대로일 때만 쓴다
 ## (경직 중 누른 RIT가 경직이 끝난 뒤 ARC로 나가지 않게 — plyin.md "COUNTER").
 func _run_counter() -> void:
@@ -328,7 +328,7 @@ func _run_counter() -> void:
 		State.HITSTUN:
 			if start_rit():
 				_drop_older(_counter_seq)
-		State.FREE, State.ATTACK:
+		State.FREE, State.ATTACK, State.GUARDSTUN:
 			# COUNTER 전에 눌러 둔 입력은 ARC에서 나가지 않는다 (ARC 뒤에 새로 누른 입력만 전환에 씀)
 			if start_arc():
 				_drop_older(_counter_seq)
@@ -393,6 +393,12 @@ func _update_running(direction: float, delta: float) -> void:
 	elif _run_by_stick:
 		_running = false
 		_run_by_stick = false
+
+	# 땅 위에서 상대 반대쪽으로는 달리지 않는다: 뒤로 = 걷기 = 가드 (plyin.md "가드", 2026-12-12).
+	# 공중은 그대로 — 상대를 뛰어넘는 도중에 속도가 꺾이지 않게.
+	var foe := _opponent()
+	if _running and foe and is_on_floor() and signf(foe.global_position.x - global_position.x) == -_run_dir:
+		_running = false
 
 
 func is_running() -> bool:

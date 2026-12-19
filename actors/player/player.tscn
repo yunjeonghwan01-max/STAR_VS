@@ -6,8 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://coaw5vt7tq0f5" path="res://assets/temporary/STAR_PLAYER_land.png" id="4_land"]
 [ext_resource type="Texture2D" uid="uid://c03rvmliilqer" path="res://assets/temporary/STAR_PLAYER_walk.png" id="5_walk"]
 [ext_resource type="Texture2D" uid="uid://ccbgm7mnrr1lc" path="res://assets/temporary/STAR_PLAYER_run.png" id="6_run"]
-[ext_resource type="Script" uid="uid://ctsj3c5psdarm" path="res://actors/player/abilities/ao/ao_ability.gd" id="a_ao"]
-[ext_resource type="PackedScene" path="res://actors/player/abilities/ao/ao_projectile.tscn" id="a_ao_shot"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/ao_line.tscn" id="v_ao_line"]
 [ext_resource type="Script" uid="uid://dqo1pb8duprxw" path="res://actors/player/abilities/fl/fl_ability.gd" id="a_fl"]
 [ext_resource type="PackedScene" path="res://actors/player/abilities/fl/fl_projectile.tscn" id="a_fl_shot"]
 [ext_resource type="Script" uid="uid://bnsej20dkiual" path="res://combat/attacks/follow_stage.gd" id="a_sg_stage"]
@@ -21,18 +20,22 @@
 [ext_resource type="Script" uid="uid://b286fhjkc7yy6" path="res://combat/fighter/test_behavior.gd" id="c_test"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/arc_entry.tscn" id="fx_arc"]
 [ext_resource type="PackedScene" path="res://combat/effects/arc_cancel_flash.tscn" id="fx_arc_cancel"]
-[ext_resource type="PackedScene" path="res://actors/player/effects/rit_parry.tscn" id="fx_rit_parry"]
-[ext_resource type="AudioStream" path="res://assets/temporary/audio/rit_reveal.wav" id="s_rit"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/arc_counter.tscn" id="fx_counter"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/hit_spark.tscn" id="fx_hit"]
 [ext_resource type="PackedScene" path="res://combat/effects/rit_signal.tscn" id="fx_rit"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/rit_parry.tscn" id="fx_rit_parry"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/sbs_stars.tscn" id="fx_sbs"]
 [ext_resource type="Texture2D" uid="uid://bk15jkmsiga63" path="res://assets/temporary/STAR_PLAYER_hit.png" id="hs_hit"]
 [ext_resource type="Texture2D" uid="uid://daptoga53ibxy" path="res://assets/temporary/STAR_PLAYER_launch.png" id="hs_launch"]
+[ext_resource type="Texture2D" uid="uid://cgdcoyghtti15" path="res://assets/temporary/STAR_PLAYER_cast.png" id="pose_cast"]
+[ext_resource type="Texture2D" uid="uid://cxlpeae7flgrr" path="res://assets/temporary/STAR_PLAYER_lunge.png" id="pose_lunge"]
+[ext_resource type="Texture2D" uid="uid://c77qhvpqqowki" path="res://assets/temporary/STAR_PLAYER_overhead.png" id="pose_overhead"]
+[ext_resource type="Texture2D" uid="uid://d01rgphjcg8hx" path="res://assets/temporary/STAR_PLAYER_slash.png" id="pose_slash"]
 [ext_resource type="AudioStream" uid="uid://foodq8dh5r0i" path="res://assets/temporary/audio/arc_cancel.wav" id="s_arc"]
 [ext_resource type="AudioStream" uid="uid://dfafdatdpohfu" path="res://assets/temporary/audio/dash.wav" id="s_dash"]
 [ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_hit_vary.tres" id="s_hit"]
 [ext_resource type="AudioStream" uid="uid://d1s4frb3x5opl" path="res://assets/temporary/audio/plyin_lx.wav" id="s_lx"]
+[ext_resource type="AudioStream" uid="uid://bpb1lg5yhsp8i" path="res://assets/temporary/audio/rit_reveal.wav" id="s_rit"]
 [ext_resource type="AudioStream" uid="uid://c3mupbkhpmeoj" path="res://assets/temporary/audio/plyin_sk.wav" id="s_sk"]
 [ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_slash_light_vary.tres" id="s_slash"]
 [ext_resource type="AudioStream" path="res://assets/temporary/audio/plyin_slash_strong_vary.tres" id="s_slash_strong"]
@@ -40,6 +43,10 @@
 [ext_resource type="Script" uid="uid://b21fwp2nabkrt" path="res://combat/effects/state_aura.gd" id="v_aura"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/beam.tscn" id="v_beam"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/beam_gather.tscn" id="v_gather"]
+[ext_resource type="Script" path="res://combat/effects/sheet_clip.gd" id="v_sheet_clip"]
+[ext_resource type="Script" path="res://combat/effects/sheet_vfx.gd" id="v_sheet_vfx"]
+[ext_resource type="JSON" path="res://assets/temporary/lab/plyin.bz/release.json" id="lab_bz"]
+[ext_resource type="JSON" path="res://assets/temporary/lab/plyin.bz.body/release.json" id="lab_bz_body"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/guard_spark.tscn" id="v_guard"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/impact.tscn" id="v_impact"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/muzzle.tscn" id="v_muzzle"]
@@ -63,6 +70,35 @@ tracks/0/keys = {
 "transitions": PackedFloat32Array(1),
 "update": 1,
 "values": [0]
+}
+
+[sub_resource type="Animation" id="anim_pose_cast"]
+resource_name = "cast"
+length = 3.0
+step = 1.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visual/Sprite2D:texture")
+tracks/0/interp = 0
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("pose_cast")]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visual/Sprite2D:frame")
+tracks/1/interp = 0
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1, 2),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [0, 1, 2]
 }
 
 [sub_resource type="Animation" id="anim_hit"]
@@ -211,6 +247,64 @@ tracks/1/keys = {
 "values": [0, 1, 2]
 }
 
+[sub_resource type="Animation" id="anim_pose_lunge"]
+resource_name = "lunge"
+length = 3.0
+step = 1.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visual/Sprite2D:texture")
+tracks/0/interp = 0
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("pose_lunge")]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visual/Sprite2D:frame")
+tracks/1/interp = 0
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1, 2),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [0, 1, 2]
+}
+
+[sub_resource type="Animation" id="anim_pose_overhead"]
+resource_name = "overhead"
+length = 3.0
+step = 1.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visual/Sprite2D:texture")
+tracks/0/interp = 0
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("pose_overhead")]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visual/Sprite2D:frame")
+tracks/1/interp = 0
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1, 2),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [0, 1, 2]
+}
+
 [sub_resource type="Animation" id="anim_run_loop"]
 resource_name = "run"
 length = 0.63
@@ -239,6 +333,35 @@ tracks/1/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 1,
 "values": [0, 1, 2, 3, 4, 5, 6, 7, 8]
+}
+
+[sub_resource type="Animation" id="anim_pose_slash"]
+resource_name = "slash"
+length = 3.0
+step = 1.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visual/Sprite2D:texture")
+tracks/0/interp = 0
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("pose_slash")]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visual/Sprite2D:frame")
+tracks/1/interp = 0
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1, 2),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [0, 1, 2]
 }
 
 [sub_resource type="Animation" id="anim_run"]
@@ -274,12 +397,16 @@ tracks/1/keys = {
 [sub_resource type="AnimationLibrary" id="anim_library"]
 _data = {
 &"RESET": SubResource("Animation_bop6h"),
+&"cast": SubResource("anim_pose_cast"),
 &"hit": SubResource("anim_hit"),
 &"idle": SubResource("anim_idle"),
 &"jump": SubResource("Animation_15y17"),
 &"land": SubResource("anim_land"),
 &"launch": SubResource("anim_launch"),
+&"lunge": SubResource("anim_pose_lunge"),
+&"overhead": SubResource("anim_pose_overhead"),
 &"run": SubResource("anim_run_loop"),
+&"slash": SubResource("anim_pose_slash"),
 &"walk": SubResource("anim_run")
 }
 
@@ -291,6 +418,15 @@ size = Vector2(48, 150)
 
 [sub_resource type="RectangleShape2D" id="bo_hitbox_shape"]
 size = Vector2(70, 60)
+
+[sub_resource type="RectangleShape2D" id="ao_hitbox_shape"]
+size = Vector2(100, 70)
+
+[sub_resource type="RectangleShape2D" id="ao_line_shape"]
+size = Vector2(240, 40)
+
+[sub_resource type="RectangleShape2D" id="ao_star_shape"]
+size = Vector2(150, 150)
 
 [sub_resource type="RectangleShape2D" id="rit_hitbox_shape"]
 size = Vector2(70, 50)
@@ -316,9 +452,6 @@ size = Vector2(90, 170)
 [sub_resource type="RectangleShape2D" id="sn_full_shape"]
 size = Vector2(160, 150)
 
-[sub_resource type="RectangleShape2D" id="nv_hitbox_shape"]
-size = Vector2(120, 420)
-
 [sub_resource type="RectangleShape2D" id="sk_hitbox_shape"]
 size = Vector2(70, 90)
 
@@ -327,6 +460,23 @@ size = Vector2(120, 120)
 
 [sub_resource type="RectangleShape2D" id="bz_hitbox_shape"]
 size = Vector2(1280, 225)
+
+[sub_resource type="Resource" id="bz_body_sheet"]
+script = ExtResource("v_sheet_clip")
+release = ExtResource("lab_bz_body")
+startup = PackedStringArray("ready:fit")
+active = PackedStringArray("fire:fit")
+recovery = PackedStringArray("finish:fit")
+
+[sub_resource type="Resource" id="bz_beam_sheet"]
+script = ExtResource("v_sheet_clip")
+release = ExtResource("lab_bz")
+startup = PackedStringArray("charge:fit")
+active = PackedStringArray("open:once", "emit:loop", "shrink:end")
+recovery = PackedStringArray("trail:once")
+
+[sub_resource type="RectangleShape2D" id="nv_hitbox_shape"]
+size = Vector2(120, 420)
 
 [sub_resource type="CircleShape2D" id="sg_nova_hitbox_shape"]
 radius = 120.0
@@ -411,6 +561,7 @@ shape = SubResource("hurtbox_shape")
 
 [node name="BO" type="Node2D" parent="Combat" unique_id=744510892 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
+pose = &"slash"
 chain_next = NodePath("../BO2")
 active_vfx = ExtResource("v_slash")
 active_sfx = ExtResource("s_slash")
@@ -426,6 +577,7 @@ shape = SubResource("bo_hitbox_shape")
 
 [node name="RIT" type="Node2D" parent="Combat" unique_id=1413154816]
 script = ExtResource("c_attack")
+pose = &"lunge"
 invincible_startup = true
 allows_rit = false
 guardable = false
@@ -445,6 +597,7 @@ polygon = PackedVector2Array(30, 0, 50, -170, 60, -40, 75, -190, 85, -40, 100, -
 
 [node name="ARC" type="Node2D" parent="Combat" unique_id=1515511476 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
+pose = &"slash"
 follow_up = NodePath("../ARCFinish")
 allows_rit = false
 
@@ -463,6 +616,7 @@ polygon = PackedVector2Array(0, -200, 21, -126, 88, -163, 51, -96, 125, -75, 51,
 
 [node name="ARCFinish" type="Node2D" parent="Combat" unique_id=1148303255]
 script = ExtResource("c_attack")
+pose = &"slash"
 allows_rit = false
 
 [node name="Hitbox" type="Area2D" parent="Combat/ARCFinish" unique_id=2012844854]
@@ -490,6 +644,7 @@ polygon = PackedVector2Array(90, -120, 97, -87, 130, -80, 97, -73, 90, -40, 83, 
 
 [node name="BO2" type="Node2D" parent="Combat" unique_id=164970522 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
+pose = &"slash"
 chain_next = NodePath("../BO3")
 active_vfx = ExtResource("v_slash_rise")
 active_sfx = ExtResource("s_slash_strong")
@@ -505,6 +660,7 @@ shape = SubResource("bo_hitbox_shape")
 
 [node name="BO3" type="Node2D" parent="Combat" unique_id=171712952 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
+pose = &"slash"
 chain_next = NodePath("../BO4")
 active_vfx = ExtResource("v_slash")
 active_sfx = ExtResource("s_slash")
@@ -520,6 +676,7 @@ shape = SubResource("bo_hitbox_shape")
 
 [node name="BO4" type="Node2D" parent="Combat" unique_id=1267484499]
 script = ExtResource("c_attack")
+pose = &"slash"
 active_vfx = ExtResource("v_slash_rise")
 active_sfx = ExtResource("s_slash_strong")
 
@@ -534,6 +691,7 @@ shape = SubResource("lx_hitbox_shape")
 
 [node name="LX" type="Node2D" parent="Combat" unique_id=1175005716]
 script = ExtResource("c_attack")
+pose = &"lunge"
 active_sfx = ExtResource("s_lx")
 
 [node name="Hitbox" type="Area2D" parent="Combat/LX" unique_id=2049255236]
@@ -551,6 +709,7 @@ polygon = PackedVector2Array(0, -160, 70, -150, 110, -80, 90, -20, 40, -10, 80, 
 
 [node name="SN" type="Node2D" parent="Combat" unique_id=685459184 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
+pose = &"slash"
 follow_up = NodePath("../SN2")
 active_vfx = ExtResource("v_slash")
 active_sfx = ExtResource("s_slash")
@@ -566,6 +725,7 @@ shape = SubResource("sn_hitbox_shape")
 
 [node name="SN2" type="Node2D" parent="Combat" unique_id=432871055 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
+pose = &"slash"
 follow_up = NodePath("../SN3")
 active_vfx = ExtResource("v_slash_rise")
 active_sfx = ExtResource("s_slash_strong")
@@ -581,6 +741,7 @@ shape = SubResource("sn_hitbox_shape")
 
 [node name="SN3" type="Node2D" parent="Combat" unique_id=2100107590 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
+pose = &"slash"
 follow_up = NodePath("../SN4")
 active_vfx = ExtResource("v_slash")
 active_sfx = ExtResource("s_slash")
@@ -596,6 +757,7 @@ shape = SubResource("sn_cross_shape")
 
 [node name="SN4" type="Node2D" parent="Combat" unique_id=406761030 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
+pose = &"slash"
 follow_up = NodePath("../SN5")
 active_vfx = ExtResource("v_slash_rise")
 active_sfx = ExtResource("s_slash_strong")
@@ -611,6 +773,7 @@ shape = SubResource("sn_rise_shape")
 
 [node name="SN5" type="Node2D" parent="Combat" unique_id=766930710]
 script = ExtResource("c_attack")
+pose = &"overhead"
 active_vfx = ExtResource("v_slash_full")
 active_sfx = ExtResource("s_sn_finish")
 
@@ -625,6 +788,7 @@ shape = SubResource("sn_full_shape")
 
 [node name="SK" type="Node2D" parent="Combat" unique_id=370201705 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
+pose = &"lunge"
 chain_next = NodePath("../BO")
 active_vfx = ExtResource("v_slash_rise")
 active_sfx = ExtResource("s_sk")
@@ -638,19 +802,53 @@ script = ExtResource("c_hitbox")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/SK/Hitbox" unique_id=2088963907]
 shape = SubResource("sk_hitbox_shape")
 
-[node name="AO" type="Node2D" parent="Combat" unique_id=2143264801]
-script = ExtResource("a_ao")
-projectile = ExtResource("a_ao_shot")
+[node name="AO" type="Node2D" parent="Combat" unique_id=2143264801 node_paths=PackedStringArray("chain_next")]
+script = ExtResource("c_attack")
+pose = &"cast"
+chain_next = NodePath("../AO2")
 active_vfx = ExtResource("v_muzzle")
 
 [node name="Hitbox" type="Area2D" parent="Combat/AO" unique_id=1310074539]
-position = Vector2(40, -100)
+position = Vector2(90, -95)
 collision_layer = 0
 collision_mask = 4
 script = ExtResource("c_hitbox")
 
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/AO/Hitbox"]
+shape = SubResource("ao_hitbox_shape")
+
+[node name="AO2" type="Node2D" parent="Combat" node_paths=PackedStringArray("chain_next")]
+script = ExtResource("c_attack")
+pose = &"cast"
+chain_next = NodePath("../AO3")
+active_vfx = ExtResource("v_ao_line")
+
+[node name="Hitbox" type="Area2D" parent="Combat/AO2"]
+position = Vector2(150, -95)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/AO2/Hitbox"]
+shape = SubResource("ao_line_shape")
+
+[node name="AO3" type="Node2D" parent="Combat"]
+script = ExtResource("c_attack")
+pose = &"slash"
+active_vfx = ExtResource("v_impact")
+
+[node name="Hitbox" type="Area2D" parent="Combat/AO3"]
+position = Vector2(115, -90)
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("c_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/AO3/Hitbox"]
+shape = SubResource("ao_star_shape")
+
 [node name="AB" type="Node2D" parent="Combat" unique_id=1461290709]
 script = ExtResource("c_attack")
+pose = &"lunge"
 invincible_startup = true
 is_style_change = true
 
@@ -665,6 +863,7 @@ polygon = PackedVector2Array(-160, -110, -20, -125, 20, -80, -20, -35, -160, -50
 
 [node name="BA" type="Node2D" parent="Combat" unique_id=1371499893]
 script = ExtResource("c_attack")
+pose = &"cast"
 allows_rit = false
 is_style_change = true
 
@@ -683,9 +882,11 @@ polygon = PackedVector2Array(45, -150, 58, -95, 100, -80, 58, -65, 45, -10, 32, 
 
 [node name="BZ" type="Node2D" parent="Combat" unique_id=1351425400]
 script = ExtResource("c_attack")
+pose = &"cast"
+body_sheet = SubResource("bz_body_sheet")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BZ" unique_id=734067465]
-position = Vector2(670, -75)
+position = Vector2(670, -145)
 collision_layer = 0
 collision_mask = 4
 script = ExtResource("c_hitbox")
@@ -693,13 +894,19 @@ script = ExtResource("c_hitbox")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/BZ/Hitbox" unique_id=1416933812]
 shape = SubResource("bz_hitbox_shape")
 
-[node name="Visual" parent="Combat/BZ" unique_id=795425564 instance=ExtResource("v_beam")]
-
-[node name="StartupVisual" parent="Combat/BZ" unique_id=423946139 instance=ExtResource("v_gather")]
+[node name="Beam" type="Node2D" parent="Combat/BZ" unique_id=795425564]
+position = Vector2(18, 0)
+scale = Vector2(0.966, 0.966)
+script = ExtResource("v_sheet_vfx")
+sheet = SubResource("bz_beam_sheet")
+follow_point = &"muzzle"
+stretch_from = 600
+reach = 1310.0
 
 [node name="FL" type="Node2D" parent="Combat" unique_id=562863735]
 script = ExtResource("a_fl")
 projectile = ExtResource("a_fl_shot")
+pose = &"cast"
 
 [node name="Hitbox" type="Area2D" parent="Combat/FL" unique_id=1443287010]
 position = Vector2(45, -105)
@@ -714,6 +921,7 @@ polygon = PackedVector2Array(45, -125, 49, -109, 65, -105, 49, -101, 45, -85, 41
 [node name="SR" type="Node2D" parent="Combat" unique_id=2061193785]
 script = ExtResource("a_sr")
 star = ExtResource("a_sr_star")
+pose = &"cast"
 
 [node name="Hitbox" type="Area2D" parent="Combat/SR" unique_id=1148212260]
 position = Vector2(-30, -120)
@@ -725,30 +933,32 @@ script = ExtResource("c_hitbox")
 color = Color(1, 0.97, 0.8, 0.9)
 polygon = PackedVector2Array(30, -165, 34, -149, 50, -145, 34, -141, 30, -125, 26, -141, 10, -145, 26, -149)
 
-[node name="NV" type="Node2D" parent="Combat"]
+[node name="NV" type="Node2D" parent="Combat" unique_id=486740127]
 script = ExtResource("c_attack")
+pose = &"overhead"
 allows_rit = false
 active_vfx = ExtResource("v_slash")
 active_sfx = ExtResource("s_sn_finish")
 
-[node name="Hitbox" type="Area2D" parent="Combat/NV"]
+[node name="Hitbox" type="Area2D" parent="Combat/NV" unique_id=222055872]
 position = Vector2(110, -210)
 collision_layer = 0
 collision_mask = 4
 script = ExtResource("c_hitbox")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/NV/Hitbox"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/NV/Hitbox" unique_id=897715528]
 shape = SubResource("nv_hitbox_shape")
 
-[node name="StartupVisual" parent="Combat/NV" instance=ExtResource("v_gather")]
-anchor = Vector2(5, -200)
+[node name="StartupVisual" parent="Combat/NV" unique_id=1608057230 instance=ExtResource("v_gather")]
 size = 1.4
+anchor = Vector2(5, -200)
 
-[node name="Visual" parent="Combat/NV" instance=ExtResource("v_beam")]
+[node name="Visual" parent="Combat/NV" unique_id=415681932 instance=ExtResource("v_beam")]
 rotation = -1.5707964
 
 [node name="SG" type="Node2D" parent="Combat" unique_id=923699048 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")
+pose = &"cast"
 follow_up = NodePath("../SGSpin")
 allows_rit = false
 follow_up_needs_hit = true
@@ -773,6 +983,7 @@ polygon = PackedVector2Array(220, -240, 256.4, -140.2, 362.7, -136.4, 279, -70.8
 [node name="SGSpin" type="Node2D" parent="Combat" unique_id=1171589937 node_paths=PackedStringArray("first", "follow_up")]
 script = ExtResource("a_sg_stage")
 first = NodePath("../SG")
+pose = &"cast"
 follow_up = NodePath("../SGNova")
 allows_rit = false
 
@@ -792,6 +1003,7 @@ polygon = PackedVector2Array(0, -150, 36.4, -50.2, 142.7, -46.4, 59, 19.2, 88.2,
 [node name="SGNova" type="Node2D" parent="Combat" unique_id=723354099 node_paths=PackedStringArray("first")]
 script = ExtResource("a_sg_stage")
 first = NodePath("../SG")
+pose = &"cast"
 allows_rit = false
 
 [node name="Hitbox" type="Area2D" parent="Combat/SGNova" unique_id=328808252]

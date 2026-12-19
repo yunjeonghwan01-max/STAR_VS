@@ -62,11 +62,11 @@ func _run() -> void:
 	r = await _boss_attack_on_player(400.0, 280.0, "player_move_left")
 	_check("보스가 왼쪽 → 왼쪽 누르면 피격", not r.guarded and r.state == Fighter.State.HITSTUN)
 
-	# 4. 공중 / 뒤로 달리기 / 공격 중에는 가드 불가
+	# 4. 공중 / 공격 중에는 가드 불가. 뒤로는 달리지 않으므로(걷기) 두 번 눌러도 가드
 	r = await _boss_attack_on_player(470.0, 520.0, "player_move_left", "jump")
 	_check("공중에서 뒤를 눌러도 피격 (공중: %s)" % r.airborne, r.airborne and not r.guarded)
 	r = await _boss_attack_on_player(440.0, 520.0, "player_move_left", "run")
-	_check("뒤로 달리는 중엔 피격 (달리기: %s)" % r.running, r.running and not r.guarded)
+	_check("뒤로 두 번 눌러도 걷기 → 가드 (달리기: %s)" % r.running, not r.running and r.guarded)
 	r = await _boss_attack_on_player(470.0, 520.0, "player_move_left", "attack")
 	_check("공격 중엔 뒤를 눌러도 피격", not r.guarded and r.state == Fighter.State.HITSTUN)
 
@@ -81,6 +81,26 @@ func _run() -> void:
 	_check("가드 경직 중 추가 타격도 가드", _player.hurtbox.receive_hit(extra) == HurtboxComponent.Result.GUARDED)
 	Input.action_release("player_move_left")
 	await _until(func() -> bool: return _player.state == Fighter.State.FREE)
+
+	# 5b. 가드 경직 중 COUNTER → ARC (막고 받아치기)
+	r = await _boss_attack_on_player(470.0, 520.0, "player_move_left", "", true)
+	await _tap("player_counter")
+	await _until(func() -> bool: return _player.state != Fighter.State.GUARDSTUN, 30)  # 히트스톱 중 누른 입력은 히트스톱이 끝나야 나감
+	_check("가드 경직 중 COUNTER → ARC (%s)" % Fighter.State.keys()[_player.state], r.guarded and _player.state == Fighter.State.ARC)
+
+	# 5c. ARC 전환 구간에 뒤를 새로 누르면 ARC 끝 → 뒤로 걷기·가드. ARC 전부터 누르던 뒤로는 안 풀림
+	await _until(func() -> bool: return _player.can_leave_arc(), 30)
+	await _frames(2)
+	_check("ARC 전부터 누르던 뒤로는 ARC 유지 (%s)" % Fighter.State.keys()[_player.state], _player.state == Fighter.State.ARC)
+	Input.action_release("player_move_left")
+	await _frames(1)
+	Input.action_press("player_move_left")
+	var arc_x := _player.position.x
+	await _frames(3)
+	_check("ARC 전환 구간에 뒤를 새로 누르면 → 뒤로 걷기 (%s)" % Fighter.State.keys()[_player.state],
+		_player.state == Fighter.State.FREE and _player.position.x < arc_x and _player.can_guard_from(_boss.global_position.x))
+	Input.action_release("player_move_left")
+	await _until(func() -> bool: return _player.state == Fighter.State.FREE and _boss.state == Fighter.State.FREE, 300)
 
 	# 6. 자세 게이지: 회복 지연 뒤 서서히 감소, 0 아래로 안 내려감
 	var p: PostureComponent = _boss.posture

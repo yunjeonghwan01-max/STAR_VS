@@ -27,6 +27,10 @@ signal finished(landed: bool)
 
 enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 
+## 공격 중 몸 자세: Fighter의 AnimationPlayer 애니메이션 이름 (3장 = 선딜 / 판정 / 후딜). 비어 있으면 자세 없음 — pose_test가 잡는다.
+@export var pose: StringName
+## LAB에서 만든 몸 그림 (여러 장, 칸 크기 자유). 있으면 pose의 3장 대신 이걸 단계에 맞춰 보여준다. 비어 있거나 그 단계 그림이 없으면 pose.
+@export var body_sheet: SheetClip
 ## 선딜 (프레임, 1/60초).
 @export var startup: int = 5
 ## 판정이 켜져 있는 프레임 수.
@@ -77,6 +81,8 @@ enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 ## 남은 프레임이 이만큼 이하일 때 누른 행동(공격·STYLE·대시)은 끝날 때까지 기억했다가 끝나자마자 낸다 (선입력 버퍼가 그동안 줄지 않음).
 ## 0이면 보통 선입력(input_buffer_frames)만. BZ 끝 → FL을 넉넉히 받으려고 (디렉터 2026-12-07).
 @export var end_buffer_frames: int = 0
+## true면 선딜·판정 동안 누른 행동을 맞힐 때까지 기억했다가 맞는 순간 캔슬로 낸다 (AO3 → BZ 선입력). 빗나가면 보통 선입력처럼 곧 버려진다.
+@export var hold_input_until_hit: bool = false
 ## true면 판정이 나온 뒤엔 맞히지 않아도 style 전환으로 캔슬된다 (A 스킬 FL·SR: 시전 직후 즉시 전환, combat_grammar.md 6). locked_after_startup이 우선.
 @export var style_cancel: bool = false
 ## style 전환 동작(AB / BA)이다.
@@ -114,6 +120,8 @@ func _ready() -> void:
 	if startup_visual:
 		startup_visual.visible = false
 	hitbox.hit_landed.connect(_on_hit_landed)
+	if body_sheet and body_sheet.problem() != "":
+		push_error("[SheetClip] %s 몸 그림: %s" % [name, body_sheet.problem()])
 
 
 func _on_hit_landed(hurtbox: HurtboxComponent, result: HurtboxComponent.Result) -> void:
@@ -213,9 +221,33 @@ func total_frames() -> int:
 	return startup + active_frames + recovery
 
 
+## 지금 단계가 시작된 뒤 지난 프레임 (단계의 첫 프레임 = 0). 그림(SheetClip)이 이걸로 장을 고른다.
+func phase_frame() -> int:
+	var before := 0
+	if phase == Phase.ACTIVE:
+		before = startup
+	elif phase == Phase.RECOVERY:
+		before = startup + active_frames
+	return maxi(frame - before - 1, 0)
+
+
+## 지금 단계의 길이 (프레임).
+func phase_length() -> int:
+	match phase:
+		Phase.STARTUP: return startup
+		Phase.ACTIVE: return active_frames
+		Phase.RECOVERY: return recovery
+	return 0
+
+
 ## 지금 끝부분 선입력 구간인가 (end_buffer_frames).
 func in_end_buffer() -> bool:
 	return end_buffer_frames > 0 and phase != Phase.NONE and total_frames() - frame < end_buffer_frames
+
+
+## 지금 누른 행동을 선입력 시간과 상관없이 기억하는가.
+func holds_input() -> bool:
+	return in_end_buffer() or (hold_input_until_hit and is_advancing())
 
 
 func is_advancing() -> bool:

@@ -1,6 +1,6 @@
 # STAR_VS 기획 문서 (docs/design)
 
-**12월 21일 학교 시연용 Vertical Slice. 보스전 딱 하나.**
+**학교 시연용(1월 초로 연기, 날짜 미정) Vertical Slice. 보스전 딱 하나.**
 평타 수준의 작품은 사양이다. 만든 사람이 어떤 아티스트인지가 보여야 한다.
 
 ## 문서 목록
@@ -15,6 +15,7 @@
 | [sound.md](sound.md) | 전투 사운드 방향·구조·소리 목록 (프롬프트·파일 경로) | 디렉터 방향 + AI 기록 |
 | [glossary.md](glossary.md) | 약칭 사전 (BZ, IF, style, Detonation…) | 공동 |
 | [roadmap.md](roadmap.md) | 시연까지: 수렴 원칙 + 필수/증폭, 일정, 컷 순서 | 공동 |
+| [pipeline_plan.md](pipeline_plan.md) | GAME ↔ VFX LAB ↔ ANIM LAB 통합 계획과 개발 사이클 | 공동 |
 | [open_questions.md](open_questions.md) | 아직 정하지 않은 것 | 공동 |
 | [iteration_log.md](iteration_log.md) | 반복 기록. 무엇을 바꿨고, 마음에 들었는지 | AI가 기록, 디렉터가 판정 |
 | `refs/` | 컨셉 일러스트 (Godot import 제외) | 디렉터 |

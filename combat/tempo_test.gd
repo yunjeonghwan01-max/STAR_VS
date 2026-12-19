@@ -21,6 +21,7 @@ func _run() -> void:
 		fighter.rit_chance_full_hp = 0.0
 		fighter.rit_chance_low_hp = 0.0
 		fighter.test_behavior.mode = 0
+		fighter.set_tempo(Vector4.ONE)  # 배율 1.0에서 출발 (파일 템포는 바뀔 수 있음)
 	await _frames(3)
 
 	# 경직·히트스톱: 보스 O가 플라인을 맞힌 순간의 값 (배율 1.0 / 1.5)

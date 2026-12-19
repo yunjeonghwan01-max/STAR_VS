@@ -153,6 +153,8 @@ func control(boss: PlayableFighter) -> void:
 	if boss.state != Fighter.State.FREE:
 		_hold = 0  # 맞았거나 대시 중이었다 — 풀리면 새로 정함
 		return
+	if _mood == Mood.GLOAT and _target_winding_ult():
+		_set_mood(Mood.STALK, "상대 궁극기 선딜 — 여유 끝")
 	if _mood == Mood.GLOAT:
 		_gloat(boss)
 	elif _route.is_empty():
@@ -220,6 +222,8 @@ func _stalk(boss: PlayableFighter) -> void:
 	boss.velocity.x = 0.0
 	var dist := absf(_target.global_position.x - boss.global_position.x)
 	_hold -= 1
+	if _intent != Intent.NONE and _target_winding_ult() and not _why.begins_with("궁극기 선딜"):
+		_hold = 0  # 상대가 궁극기를 모은다 — 바로 끊으러
 	if _intent == Intent.WALK and (dist <= o_range or _target.state == Fighter.State.SBS or _mood == Mood.RAMPAGE):
 		_hold = 0  # 다가갔다 / 상황 급변 — 다시 정함
 	if _hold <= 0:
@@ -249,7 +253,18 @@ func _decide(boss: PlayableFighter, dist: float) -> void:
 		elif boss.rng.randf() < rampage_chance[phase]:
 			_enter_rampage(boss, "결정 기회")
 	var rampage := _mood == Mood.RAMPAGE
-	if not rampage and _intent != Intent.WAIT and boss.rng.randf() < pause_chance[phase]:
+	if _target_winding_ult():
+		# ADF는 SBS가 아니면 막혀야 한다: 선딜을 보면 멈칫 없이 끊으러 간다 (디렉터 2026-12-12)
+		if dist <= o_range:
+			_attack(boss, "o", "궁극기 선딜 → 끊기")
+		elif dist <= if_range and _can_use(boss, &"neutral", dist):
+			_attack(boss, "neutral", "궁극기 선딜 → 돌진으로 끊기")
+		elif boss.dash_cooldown_left == 0:
+			boss.press_dash(boss.facing)
+			_intend(Intent.DASH, 1, "궁극기 선딜 → 대시")
+		else:
+			_intend(Intent.WALK, 1, "궁극기 선딜 → 접근")
+	elif not rampage and _intent != Intent.WAIT and boss.rng.randf() < pause_chance[phase]:
 		_intend(Intent.WAIT, int(pause_frames[phase]), "멈칫 — 노려봄")
 	elif t.state == Fighter.State.SBS and _can_use(boss, &"ult", dist):
 		_attack(boss, "ult", "상대 SBS → 궁극기")
@@ -273,6 +288,11 @@ func _decide(boss: PlayableFighter, dist: float) -> void:
 		_intend(Intent.DASH, 1, "대시 접근")
 	else:
 		_intend(Intent.WALK, 1 if rampage else boss.rng.randi_range(walk_hold.x, walk_hold.y), "접근")
+
+
+## 상대가 궁극기(ult_cost가 있는 기술) 선딜 중.
+func _target_winding_ult() -> bool:
+	return _target.state == Fighter.State.ATTACK and _target.attack.ult_cost > 0.0 and _target.attack.phase == Attack.Phase.STARTUP
 
 
 func _intend(intent: Intent, hold: int, why: String) -> void:

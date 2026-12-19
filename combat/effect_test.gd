@@ -41,8 +41,10 @@ func _run() -> void:
 	await _until(func() -> bool: return boss.state == Fighter.State.FREE and player.state == Fighter.State.FREE, 120)
 	player.position = Vector2(400, 638)
 	boss.position = Vector2(520, 638)
-	Input.action_press(&"player_move_left")  # 플라인은 사람 조작: 보스 반대쪽(뒤)을 누르면 가드
 	boss.start_attack(boss.o)
+	# 플라인은 사람 조작: 보스 반대쪽(뒤)을 누르면 가드. 선딜 내내 누르면 걸어서 사거리 밖으로 빠지므로 판정 직전에만 누른다
+	await _until(func() -> bool: return boss.o.frame >= boss.o.startup - 2, 40)
+	Input.action_press(&"player_move_left")
 	await _until(func() -> bool: return player.state == Fighter.State.GUARDSTUN, 40)
 	await _frames(1)
 	_check("가드엔 별 없음", effects.get_child_count() == 0)

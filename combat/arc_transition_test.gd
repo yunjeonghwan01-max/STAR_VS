@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## STEP 4.5 ARC 확장 자가검사 (실제 아레나). ARC 자세 → O·SKILL·ULT(·스타일) 전환.
-##   플라인(사람): 중립 ARC → O, 공격 → ARC → 기술, O → COUNTER만이면 O 재발동 없음, 공격 판정 잔류 없음, AO 탄은 그대로,
+##   플라인(사람): 중립 ARC → O, 공격 → ARC → 기술, O → COUNTER만이면 O 재발동 없음, 공격 판정 잔류 없음, FL 빛줄기는 그대로,
 ##     전환 거절(쿨타임·자원)이면 ARC 타이밍 그대로, 헛침 후딜에선 전환 없음, ARC → ARC 재시작 없음, SBS에서 ARC 없음,
 ##     같은 틱 받아냄 + 전환 → 반격이 이김(기술 쿨타임 안 씀), 빗나감 + 전환 → 기술, Fighter 처리 순서를 바꿔도 같음
 ##   보스(역할 바꾸기): ARC 전환도 페이즈 슬롯대로(NORMAL BT, DETONATION IF+, DETONATION ULT RULE+),
@@ -66,16 +66,16 @@ func _test_plyin_exit() -> void:
 	left_at = await _arc_exit_frame()
 	_check("헛친 BO → ARC → SN (%d프레임째)" % left_at, _player.attack == _player.skill_neutral_b)
 
-	# AO 탄은 ARC로 끊어도 그대로 날아감
+	# FL 빛줄기는 ARC로 끊어도 그대로 날아감
 	await _setup(1100.0)
 	_player.style = 0
-	await _tap(&"player_attack")
+	await _skill(&"down")
 	await _until(func() -> bool: return _level.get_node(^"Projectiles").get_child_count() > 0, 30)
 	await _tap(&"player_counter")
 	var shot: Node2D = _level.get_node(^"Projectiles").get_child(0)
 	var x := shot.global_position.x
 	await _frames(5)
-	_check("AO → ARC: 탄은 계속 날아감 (%.0f → %.0f)" % [x, shot.global_position.x], _player.state == Fighter.State.ARC and is_instance_valid(shot) and shot.global_position.x > x)
+	_check("FL → ARC: 빛줄기는 계속 날아감 (%.0f → %.0f)" % [x, shot.global_position.x], _player.state == Fighter.State.ARC and is_instance_valid(shot) and shot.global_position.x > x)
 	# A 스타일 ARC → STYLE(AB) 전환도 같은 길
 	await _tap(&"player_style")
 	await _arc_exit_frame()

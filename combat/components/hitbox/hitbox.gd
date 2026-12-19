@@ -39,6 +39,8 @@ const INACTIVE_COLOR := Color(1.0, 0.4, 0.3, 0.12)
 ## '불'(지속 피해, 보스 IF+·BT+): 맞은(가드 아님) 상대에게 burn_frames 동안 burn_damage씩 불이 붙는다 (Fighter). 0이면 없음.
 @export var burn_frames: int = 0
 @export var burn_damage: int = 0
+## ADF 결정타 다운: 맞은(가드 아님) 상대는 hitstun 대신 이 시간(프레임, 템포 배율 없음) 동안 무적 다운 — 추가 콤보 불가 (Fighter). 0이면 없음.
+@export var down_frames: int = 0
 
 ## 켜져 있는 동안만 판정한다. monitoring과 달리 피격 콜백 안에서 꺼도 그 즉시 꺼진다.
 var active := false:

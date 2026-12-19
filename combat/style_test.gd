@@ -2,7 +2,7 @@ extends SceneTree
 
 ## STEP 3 스타일 전환 자가검사: BA(뒷걸음 + 밀치기) / AB(무적 전진 돌진), 전환으로 자원·제한이 초기화되지 않음,
 ## STYLE + 공격 동시 입력(전환 먼저, 공격은 바뀐 스타일), 전환 전에 눌린 공격은 다른 기술로 바뀌어 나가지 않음,
-## 전환 중 피격, AO 거리 비례 피해, A에서 쏜 AO가 AB 후 B 기술 중에 맞아도 AO로 판정됨, HUD 스타일 표시.
+## 전환 중 피격, A에서 쏜 FL이 AB 후 B 기술 중에 맞아도 FL로 판정됨, HUD 스타일 표시.
 ## RIT·보스 자동 반응은 끈다 (무작위 제거).
 ## 실행: godot --path . --headless -s res://combat/style_test.gd
 
@@ -144,18 +144,15 @@ func _run() -> void:
 	result = _player.hurtbox.receive_hit(_boss.o.hitbox)
 	_check("BA 중 피격 → 경직, 전환 동작 끊김, 스타일 A 유지", result == HurtboxComponent.Result.HIT and _player.state == Fighter.State.HITSTUN and _player.attack == null and _player.style == 0 and not _player.style_ba.hitbox.active)
 
-	# 7. AO: 멀리서 맞힐수록 셈 (가까이 200px / 멀리 700px)
-	var near := await _ao_damage(600.0)
-	var far := await _ao_damage(1100.0)
-	_check("AO 거리 비례: 가까이 -%d < 멀리 -%d" % [near, far], near > 0 and far > near)
-
-	# 8. A에서 쏜 AO가 AB 뒤 B 기술(SN) 중에 맞아도: 쏜 사람 = 플라인, 기술 = AO, AO의 피해 규칙
+	# 7. A에서 쏜 FL이 AB 뒤 B 기술(SN) 중에 맞아도: 쏜 사람 = 플라인, 기술 = FL, FL의 피해
 	await _setup(1700.0, 0)
+	var fl: Attack = _player.skill_down_a
+	fl.speed = 1200.0  # SN이 시작된 뒤에 닿도록 늦춤
 	var hits := []
 	_boss.hurtbox.hit_received.connect(func(hitbox: HitboxComponent, _r: HurtboxComponent.Result) -> void:
 		var shot := hitbox.get_parent() as Projectile  # 탄은 맞히면 사라지므로 그 순간에 기록한다
 		hits.append([String(shot.skill_id) if shot else "?", String(_player.attack.name) if _player.attack else "-", _player.style, hitbox.damage, hitbox.get_attacker()]))
-	await _tap("player_attack")
+	_player.start_attack(fl)
 	await _until(func() -> bool: return _player.state == Fighter.State.FREE)
 	await _tap("player_style")
 	await _until(func() -> bool: return _player.state == Fighter.State.FREE)
@@ -163,14 +160,13 @@ func _run() -> void:
 	_player.start_attack(sn)
 	await _until(func() -> bool: return not hits.is_empty(), 60)
 	if hits.is_empty():
-		_check("AO가 보스에 닿음", false)
+		_check("FL이 보스에 닿음", false)
 	else:
-		var ao: Attack = _player.o_a
-		_check("B 기술(%s, 스타일 %s) 중 맞은 것은 AO 탄: 기술 %s, 쏜 사람 %s, 피해 %d > 기본 %d" % [hits[0][1], "AB"[hits[0][2]], hits[0][0], hits[0][4].name, hits[0][3], ao.hitbox.damage],
-			hits[0][0] == "AO" and hits[0][4] == _player and hits[0][1].begins_with("SN") and hits[0][2] == 1 and hits[0][3] > ao.hitbox.damage)
-		_check("AO 적중이 SN을 '맞힌 공격'으로 만들지 않음 (캔슬 안 열림)", not sn.landed)
+		_check("B 기술(%s, 스타일 %s) 중 맞은 것은 FL 빛줄기: 기술 %s, 쏜 사람 %s, 피해 %d = %d" % [hits[0][1], "AB"[hits[0][2]], hits[0][0], hits[0][4].name, hits[0][3], fl.hitbox.damage],
+			hits[0][0] == "FL" and hits[0][4] == _player and hits[0][1].begins_with("SN") and hits[0][2] == 1 and hits[0][3] == fl.hitbox.damage)
+		_check("FL 적중이 SN을 '맞힌 공격'으로 만들지 않음 (캔슬 안 열림)", not sn.landed)
 
-	# 9. 헛친 A 스킬(FL·SR)은 판정이 나온 뒤 STYLE로 즉시 전환 가능, 다른 스킬로는 여전히 캔슬 불가 (BZ는 한번 쏘면 끝까지 — a_skill_test)
+	# 8. 헛친 A 스킬(FL·SR)은 판정이 나온 뒤 STYLE로 즉시 전환 가능, 다른 스킬로는 여전히 캔슬 불가 (BZ는 한번 쏘면 끝까지 — a_skill_test)
 	for id in ["FL", "SR"]:
 		await _setup(2600.0, 0)
 		var skill: Attack = _player.get_node("Combat/" + id)
@@ -186,15 +182,6 @@ func _run() -> void:
 	_level.queue_free()
 	print("[StyleTest] OK" if _ok else "[StyleTest] FAIL")
 	quit(0 if _ok else 1)
-
-
-## A 스타일에서 AO 한 발로 보스가 받은 피해.
-func _ao_damage(boss_x: float) -> int:
-	await _setup(boss_x, 0)
-	var hp: int = _boss.health.hp
-	await _tap("player_attack")
-	await _until(func() -> bool: return _boss.health.hp < hp, 90)
-	return hp - _boss.health.hp
 
 
 func _setup(boss_x: float, style: int) -> void:

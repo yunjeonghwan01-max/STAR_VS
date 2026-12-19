@@ -1,11 +1,9 @@
 [gd_scene format=3 uid="uid://bst4ci1merbqn"]
 
 [ext_resource type="Script" uid="uid://d0k3lbw3k81t0" path="res://app/bgm.gd" id="1_bgm"]
-[ext_resource type="AudioStream" uid="uid://0xixcu3qdukp" path="res://assets/temporary/audio/bgm_a.ogg" id="2_a"]
-[ext_resource type="AudioStream" uid="uid://6gc7agn7solw" path="res://assets/temporary/audio/bgm_b.ogg" id="3_b"]
-[ext_resource type="AudioStream" uid="uid://cxj7ah2jd02bf" path="res://assets/temporary/audio/bgm_c.ogg" id="4_c"]
+[ext_resource type="AudioStream" path="res://assets/audio/bgm_battle.ogg" id="2_battle"]
 
 [node name="Bgm" type="AudioStreamPlayer" unique_id=1021829881]
 bus = &"BGM"
 script = ExtResource("1_bgm")
-tracks = Array[AudioStream]([ExtResource("2_a"), ExtResource("3_b"), ExtResource("4_c")])
+tracks = Array[AudioStream]([ExtResource("2_battle")])

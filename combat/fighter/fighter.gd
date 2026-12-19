@@ -13,7 +13,10 @@ extends CharacterBody2D
 ##             (공중이어도 떨어지지 않음). 다음 pin 타격이 없으면 경직이 끝나는 대로 풀린다 — 시전이 끊겨도 같다
 ##   GUARDSTUN - 가드 경직. 밀려나기만 한다. 이 동안에도 계속 뒤를 누르고 있으면 다음 타격도 막는다
 ##   SBS     - 자세 격파 (Stance Break State). sbs_frames 동안 아무 행동 불가. 추가 피격은 피해·넉백만 받고
-##             SBS를 끊거나 늘리지 않는다. 끝나면 자세 게이지를 0으로 되돌리고 FREE
+##             SBS를 끊거나 늘리지 않는다 — 궁극기(P3 = ADF)만 예외: SBS를 끝내고 그 타격의 경직·다운을 그대로 건다.
+##             끝나면 자세 게이지를 0으로 되돌리고 FREE
+##   다운    - HITSTUN의 한 형태. Hitbox.down_frames(ADF 결정타)에 맞으면 그 시간 동안 무적 + 자세 게이지 잠김(0),
+##             RIT 신호 없음 → 결정타 뒤 콤보로 이어지지 않는다 (디렉터 2026-12-12). 끝나면 자세 0으로 FREE
 ## 히트스톱 중에는 아무것도 진행하지 않는다 (이동·중력·공격 구간·자세 회복·애니메이션 모두 정지).
 ##
 ## 뒤로 가드 (plyin.md "가드"): 피격 순간, 땅 위 + FREE(또는 GUARDSTUN) + 달리는 중 아님 + hold_direction이
@@ -27,10 +30,11 @@ extends CharacterBody2D
 ##         rit_miss_lockout 동안 RIT 불가 (연타 방지). allows_rit = false인 공격(RIT·ARC 타격)에 맞으면 신호 없음.
 ##   ARC - start_arc() → 카운터 자세(State.ARC): arc_startup 뒤 arc_window 동안 P2 이하 공격을 받아냄(COUNTERED,
 ##         피해 없음) → 상대를 arc_stun 동안 묶고 arc_counter 시작. 못 받으면 arc_recovery 뒤 FREE.
-##         FREE에서, 또는 공격 중 언제든 공격을 캔슬해서 쓸 수 있다 (ARC = 캔슬 겸 반격, 2026-12-05).
+##         FREE·가드 경직에서, 또는 공격 중 언제든 공격을 캔슬해서 쓸 수 있다 (ARC = 캔슬 겸 반격, 2026-12-05).
 ##         전환 (STEP 4.5): arc_exit_from ~ arc_exit_until 동안 start_attack()이 받아들여지면 ARC를 끝내고 그 기술로 넘어간다
 ##         (O·SKILL·ULT·스타일 전환 — 다음 기술의 쿨타임·자원·조건은 그대로 검사, 거절되면 ARC 그대로). 같은 틱의 타격은
 ##         CombatArbiter가 행동 결정보다 먼저 판정하므로 받아낸 타격이 있으면 반격이 이긴다(반격 중엔 캔슬 불가 — #33).
+##         같은 구간에 땅 위에서 뒤(상대 반대쪽)를 새로 누르면 ARC를 끝내고 뒤로 걷기 = 가드 (_arc_guard_exit).
 ##         ARC → ARC 재시작, 헛침 후딜(전환 구간 뒤)에서의 이탈은 없다.
 ##         RIT 대응 전용이 아닌 평범한 대치용 반격기다 — 상대 RIT 신호를 보고 쓰면 재카운터가 될 뿐.
 ##         원거리(투사체) 공격을 받아내면 적 앞까지 순간이동한 뒤 같은 반격. 자원·쿨타임은 보류.
@@ -169,6 +173,9 @@ var _wall_push := 0.0
 var state: State = State.FREE
 ## +1 오른쪽, -1 왼쪽. Visual.scale.x와 같다.
 var facing: int = 1
+## LAB 몸 그림이 바꾸는 Sprite2D 설정. 걸기 전 값을 _body_before에 두고 되돌린다.
+const BODY_SHEET_PROPERTIES: Array[StringName] = [&"hframes", &"vframes", &"region_enabled", &"region_rect", &"region_filter_clip_enabled", &"centered", &"flip_h", &"offset", &"position", &"texture_filter"]
+var _body_before := {}
 var attack: Attack = null
 var hitstun: int = 0
 var hitstop: int = 0
@@ -189,12 +196,16 @@ var last_event: String = ""
 ## RIT 신호가 남은 프레임. 0보다 크면 신호가 떠 있다 (상대도 본다).
 var rit_signal: int = 0
 var arc_frame: int = 0
+## ARC 중 뒤(상대 반대쪽)가 한 번 떼졌는가 — ARC 전부터 누르던 뒤로는 ARC가 풀리지 않게.
+var _arc_back_armed := false
 var rng := RandomNumberGenerator.new()
 var _rit_delay: int = -1
 var _attacks: Array[Attack] = []
 var _rit_lockout: int = 0
 ## 마지막 피격이 pin 타격이었다: HITSTUN 동안 제자리 고정.
 var _pinned := false
+## 지금 HITSTUN이 ADF 다운이다 (무적·자세 잠김).
+var _down := false
 ## 고정이 그 판정이 켜져 있는 동안만일 때(Hitbox.pin_while_active) 그 판정. 꺼지면 고정만 풀린다.
 var _pin_hitbox: HitboxComponent = null
 ## 궁극기 자원 (0 ~ ult_max).
@@ -206,6 +217,7 @@ var burn_damage: int = 0
 var vfx_heat: int = 0
 
 @onready var visual: Node2D = $Visual
+@onready var body_sprite: Sprite2D = get_node_or_null(^"Visual/Sprite2D")
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var pushbox: Area2D = $Pushbox
 @onready var health: HealthComponent = $Combat/Health
@@ -299,6 +311,10 @@ func _physics_process(delta: float) -> void:
 			if arc_frame > arc_startup + arc_window + arc_recovery:
 				state = State.FREE
 				log_event("ARC 헛침 — 자세 풀림")
+			elif _arc_guard_exit():
+				state = State.FREE
+				log_event("ARC 전환 → 뒤로 걷기·가드 (%df째)" % arc_frame)
+				_control(delta)
 		State.GUARDSTUN:
 			_slide_to_stop(delta)
 			guardstun -= 1
@@ -327,7 +343,11 @@ func _physics_process(delta: float) -> void:
 	if state != State.HITSTUN:
 		rit_signal = 0
 		_rit_delay = -1
-	hurtbox.invincible = attack != null and attack.is_invincible()
+		if _down:
+			_down = false
+			posture.reset()
+			log_event("다운 끝 — 자세 게이지 0")
+	hurtbox.invincible = (attack != null and attack.is_invincible()) or _down
 
 	if _wall_push != 0.0:
 		move_and_collide(Vector2(_wall_push * delta, 0.0))
@@ -390,11 +410,58 @@ func _update_animation() -> void:
 	pass
 
 
+## ATTACK이면 그 기술의 자세(Attack.pose)를 틀고 true. 장 = 공격 단계(선딜 0 / 판정 1 / 후딜 2)로 고정 —
+## 시간으로 재생하지 않으므로 템포·히트스톱·캔슬과 어긋나지 않는다. 매 프레임 지금 상태에서 다시 고른다(남는 자세 없음).
+func _play_attack_pose() -> bool:
+	if state != State.ATTACK or attack == null or not animation_player.has_animation(attack.pose):
+		_drop_body_sheet()
+		return false
+	if _show_body_sheet():
+		return true
+	_drop_body_sheet()
+	var index := clampi(attack.phase - Attack.Phase.STARTUP, 0, 2)
+	if animation_player.assigned_animation != attack.pose:
+		animation_player.play(attack.pose)
+		animation_player.pause()
+		animation_player.seek(index, true)  # 바로 적용 — 안 하면 이전 애니메이션의 장이 남는다
+	elif animation_player.current_animation_position != index:
+		animation_player.seek(index, true)
+	return true
+
+
+## 기술에 LAB 몸 그림(Attack.body_sheet)이 있으면 같은 Sprite2D에 걸고 true. 보스 색·잔상이 이 노드를 보므로 새 노드를 겹치지 않는다.
+func _show_body_sheet() -> bool:
+	var frame := attack.body_sheet.frame_of(attack, true) if attack.body_sheet else -1
+	if frame < 0:
+		return false
+	if animation_player.assigned_animation != attack.pose:
+		_drop_body_sheet()
+		animation_player.play(attack.pose)
+		animation_player.pause()  # 멈춰 둔 pose 위에 덮는다 — 끝나면 이 애니메이션에서 원래대로 이어진다
+		animation_player.seek(0.0, true)
+	if _body_before.is_empty():
+		for property in BODY_SHEET_PROPERTIES:
+			_body_before[property] = body_sprite.get(property)
+	attack.body_sheet.apply(body_sprite, 0, frame)
+	return true
+
+
+## LAB 몸 그림이 걸려 있으면 원래 시트 설정으로 되돌린다 (그림·장은 AnimationPlayer가 다시 쓴다).
+func _drop_body_sheet() -> void:
+	if _body_before.is_empty():
+		return
+	for property: StringName in _body_before:
+		body_sprite.set(property, _body_before[property])
+	_body_before.clear()
+	animation_player.seek(animation_player.current_animation_position, true)
+
+
 ## HITSTUN이면 경직 애니메이션(땅 = hit, 공중·뜨는 중 = launch)을 틀고 true. 새로 맞을 때마다 처음부터.
 ## 하위 클래스의 _update_animation이 맨 앞에서 부른다. 그 애니메이션이 없는 씬이면 false.
 func _play_hitstun_animation(restart: bool = false) -> bool:
 	if state != State.HITSTUN:
 		return false
+	_drop_body_sheet()
 	var animation := &"hit" if is_on_floor() and velocity.y >= 0.0 else &"launch"
 	if not animation_player.has_animation(animation):
 		return false
@@ -493,10 +560,14 @@ func can_guard_from(attacker_x: float) -> bool:
 		return false
 	if state != State.FREE and state != State.GUARDSTUN:
 		return false
-	var away := -1 if attacker_x > global_position.x else 1
+	return get_hold_direction() == _away_from(attacker_x)
+
+
+## attacker_x에서 멀어지는 방향 (+1 / -1). 같은 x면 등 뒤.
+func _away_from(attacker_x: float) -> int:
 	if attacker_x == global_position.x:
-		away = -facing
-	return get_hold_direction() == away
+		return -facing
+	return -1 if attacker_x > global_position.x else 1
 
 
 func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) -> void:
@@ -535,10 +606,15 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 		log_event("슈퍼아머로 버팀 ← %s (P%d ≤ 아머 P%d): -%d HP, 자세 +%.0f, 행동 유지" % [attacker, hitbox.attack_priority, attack.current_armor(), hitbox.damage, hitbox.posture_damage])
 		return
 	if state == State.SBS:
-		# SBS는 고정 시간: 추가 타격은 피해와 넉백만, 상태·남은 시간은 그대로
-		velocity = hitbox.get_knockback_velocity()
-		log_event("SBS 중 피격 ← %s: -%d HP (SBS 남은 %df 유지)" % [attacker, hitbox.damage, sbs_left])
-		return
+		if hitbox.attack_priority < 3:
+			# SBS는 고정 시간: 추가 타격은 피해와 넉백만, 상태·남은 시간은 그대로
+			velocity = hitbox.get_knockback_velocity()
+			log_event("SBS 중 피격 ← %s: -%d HP (SBS 남은 %df 유지)" % [attacker, hitbox.damage, sbs_left])
+			return
+		# 궁극기(ADF)가 SBS를 끝낸다 → 아래에서 그 타격의 경직·다운
+		log_event("SBS → %s에 끝남 (남은 %df)" % [hitbox.get_parent().name, sbs_left])
+		sbs_left = 0
+		posture.reset()
 	if state == State.DASH:
 		_end_dash()
 	if attack:
@@ -552,7 +628,12 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 		log_event("가드 ← %s: -%d HP, 자세 +%.0f, 가드 경직 %df" % [attacker, hitbox.guard_damage, hitbox.guard_posture_damage, hitbox.guardstun])
 	else:
 		state = State.HITSTUN
-		hitstun = roundi(hitbox.hitstun * (by.hitstun_scale if by else 1.0))
+		_down = hitbox.down_frames > 0
+		hitstun = hitbox.down_frames if _down else roundi(hitbox.hitstun * (by.hitstun_scale if by else 1.0))
+		if _down:
+			hurtbox.invincible = true  # 히트스톱 동안에도 (매 틱 갱신은 히트스톱 뒤)
+			posture.posture = 0.0
+			posture.locked = true  # 이 타격의 자세 피해로 SBS가 되지 않게 — 다운이 끝나면 reset
 		_pinned = hitbox.pin
 		_pin_hitbox = hitbox if hitbox.pin and hitbox.pin_while_active else null
 		velocity = Vector2.ZERO if _pinned else _juggle(hitbox.get_knockback_velocity())
@@ -560,9 +641,13 @@ func _on_hit_received(hitbox: HitboxComponent, result: HurtboxComponent.Result) 
 		if hitbox.burn_frames > 0:
 			burn_left = hitbox.burn_frames
 			burn_damage = hitbox.burn_damage
-		log_event("피격 ← %s %s: -%d HP, 자세 +%.0f, 경직 %df%s, 히트스톱 %df" % [attacker, hitbox.get_parent().name, hitbox.damage, hitbox.posture_damage, hitstun, " 고정" if _pinned else "", hitstop])
+		log_event("피격 ← %s %s: -%d HP, 자세 +%.0f, %s %df%s, 히트스톱 %df" % [attacker, hitbox.get_parent().name, hitbox.damage, hitbox.posture_damage, "무적 다운" if _down else "경직", hitstun, " 고정" if _pinned else "", hitstop])
 		_play_hitstun_animation(true)
-		_roll_rit_signal(hitbox)
+		if _down:
+			rit_signal = 0
+			_rit_delay = -1
+		else:
+			_roll_rit_signal(hitbox)
 
 
 ## 벽 반동: 땅에서 받은 수평 넉백이 벽에 막히면, 막힌 거리만큼 때린 쪽(근접 공격만, 투사체 아님)이 대신 밀려난다.
@@ -723,7 +808,7 @@ func interrupt_by_rit() -> void:
 		log_event("RIT에 공격이 끊김")
 
 
-## ARC 카운터 자세. FREE에서, 또는 공격 중이면 공격을 캔슬해서. 시작했으면 true.
+## ARC 카운터 자세. FREE·가드 경직에서(막고 받아치기, 2026-12-12), 또는 공격 중이면 공격을 캔슬해서. 시작했으면 true.
 func start_arc() -> bool:
 	if arc_counter == null:
 		return false
@@ -735,10 +820,11 @@ func start_arc() -> bool:
 		attack.stop()
 		attack = null
 		state = State.FREE
-	if state != State.FREE:
+	if state != State.FREE and state != State.GUARDSTUN:
 		return false
 	state = State.ARC
 	arc_frame = 0
+	_arc_back_armed = false
 	_spawn_effect(arc_entry_effect)
 	if combo_cancel and arc_cancel_freeze > 0:
 		_freeze_all(arc_cancel_freeze, ARC_TINT)
@@ -751,6 +837,18 @@ func start_arc() -> bool:
 ## ARC 자세에서 지금 다른 기술로 넘어갈 수 있는가 (전환 구간).
 func can_leave_arc() -> bool:
 	return state == State.ARC and arc_frame >= arc_exit_from and arc_frame <= arc_exit_until
+
+
+## 전환 구간에 땅 위에서 상대 반대쪽을 새로 누르면 연결기처럼 ARC를 끝내고 뒤로 걷기(가드)로 (디렉터 2026-12-13).
+## ARC 전부터 누르던 뒤는 한 번 떼야 센다 (COUNTER 전 선입력이 ARC에서 나가지 않는 규칙과 같음).
+func _arc_guard_exit() -> bool:
+	var foe := _opponent()
+	if foe == null:
+		return false
+	if get_hold_direction() != _away_from(foe.global_position.x):
+		_arc_back_armed = true
+		return false
+	return _arc_back_armed and can_leave_arc() and is_on_floor()
 
 
 ## ARC 자세가 지금 공격을 받아낼 수 있는가 (자세를 잡은 뒤 arc_window 동안).
@@ -904,7 +1002,7 @@ func debug_text() -> String:
 	if not cooling.is_empty():
 		line += "  쿨 " + " ".join(cooling)
 	if state == State.HITSTUN:
-		line += "  경직 %df%s" % [hitstun, " 고정" if _pinned else ""]
+		line += "  %s %df%s" % ["무적 다운" if _down else "경직", hitstun, " 고정" if _pinned else ""]
 	if rit_signal > 0:
 		line += "  ★RIT 신호 %df" % rit_signal
 	if burn_left > 0:

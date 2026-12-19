@@ -4,7 +4,7 @@ extends AudioStreamPlayer
 ## (곡 파일 자체가 끝 → loop_start로 이어지게 만들어져 있음 — claude_comu/bgm/loop.py, docs/design/sound.md).
 ## 후보 곡 비교: 툴킷 M → 다음 곡. 고른 곡은 재시작·재도전해도 유지 (정적 변수).
 
-## 후보 곡들 (A 오케스트라 / B 신스·록 / C 합창·오르간). 디렉터가 하나를 고르면 그 곡만 남긴다.
+## 곡 목록. 지금은 디렉터가 고른 C 합창·오르간 하나(2026-12-09). 새 후보를 비교할 때 여기에 더하고 M으로 순환.
 @export var tracks: Array[AudioStream] = []
 ## 처음 트는 곡 번호.
 @export var default_track: int = 0
