@@ -2,7 +2,7 @@ extends SceneTree
 
 ## 생성 시트(GPT·PixelLab 등)를 확정 원본 그림과 숫자로 비교한다. 게임 코드가 아닌 에셋 파이프라인 도구.
 ## 실행: godot --path . --headless -s res://toolkit/sheet_metrics/sheet_metrics.gd -- <기준.png> <열x행> <시트.png> <열x행> [결과.csv]
-##   예: ... -- res://assets/characters/player/STAR_PLAYER_idle.png 3x3 res://assets/temporary/STAR_PLAYER_overhead_gpt_test.png 6x1
+##   예: ... -- res://assets/characters/player/STAR_PLAYER_idle.png 3x3 res://assets/temporary/STAR_PLAYER_overhead.png 3x3
 ## 기준은 첫 칸만 쓴다. 시트는 칸마다 한 줄. 배경은 투명, 투명 채널이 없으면 왼쪽 위 픽셀 색을 배경으로 본다.
 ##
 ## 지표 (기준 대비 비율은 1.00이 같음):

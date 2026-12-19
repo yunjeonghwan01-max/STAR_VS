@@ -1,0 +1,144 @@
+{
+ "schema": 1,
+ "release_id": "fixture",
+ "effect_id": "test.sheet",
+ "revision": "v1",
+ "effect": {
+  "fps": 60,
+  "frames": 16,
+  "alpha": "straight",
+  "blend": "normal",
+  "sampling": "nearest",
+  "segments": [
+   {
+    "id": "charge",
+    "label": "charge",
+    "start": 0,
+    "end": 4
+   },
+   {
+    "id": "open",
+    "label": "open",
+    "start": 4,
+    "end": 6
+   },
+   {
+    "id": "emit",
+    "label": "emit",
+    "start": 6,
+    "end": 10
+   },
+   {
+    "id": "shrink",
+    "label": "shrink",
+    "start": 10,
+    "end": 13
+   },
+   {
+    "id": "trail",
+    "label": "trail",
+    "start": 13,
+    "end": 16
+   }
+  ],
+  "grid": [
+   4,
+   2
+  ],
+  "cell": [
+   8,
+   10
+  ],
+  "pivot": [
+   3,
+   9
+  ],
+  "faces": "left",
+  "points": {
+   "muzzle": [
+    [
+     1,
+     4
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ]
+   ]
+  },
+  "layers": [
+   {
+    "id": "main",
+    "blend": "normal",
+    "pages": [
+     "main_0.png",
+     "main_1.png"
+    ]
+   },
+   {
+    "id": "glow",
+    "blend": "add",
+    "pages": [
+     "glow_0.png",
+     "glow_1.png"
+    ]
+   }
+  ]
+ }
+}

@@ -29,6 +29,8 @@ enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 
 ## 공격 중 몸 자세: Fighter의 AnimationPlayer 애니메이션 이름 (3장 = 선딜 / 판정 / 후딜). 비어 있으면 자세 없음 — pose_test가 잡는다.
 @export var pose: StringName
+## LAB에서 만든 몸 그림 (여러 장, 칸 크기 자유). 있으면 pose의 3장 대신 이걸 단계에 맞춰 보여준다. 비어 있거나 그 단계 그림이 없으면 pose.
+@export var body_sheet: SheetClip
 ## 선딜 (프레임, 1/60초).
 @export var startup: int = 5
 ## 판정이 켜져 있는 프레임 수.
@@ -118,6 +120,8 @@ func _ready() -> void:
 	if startup_visual:
 		startup_visual.visible = false
 	hitbox.hit_landed.connect(_on_hit_landed)
+	if body_sheet and body_sheet.problem() != "":
+		push_error("[SheetClip] %s 몸 그림: %s" % [name, body_sheet.problem()])
 
 
 func _on_hit_landed(hurtbox: HurtboxComponent, result: HurtboxComponent.Result) -> void:
@@ -215,6 +219,25 @@ func stop() -> void:
 
 func total_frames() -> int:
 	return startup + active_frames + recovery
+
+
+## 지금 단계가 시작된 뒤 지난 프레임 (단계의 첫 프레임 = 0). 그림(SheetClip)이 이걸로 장을 고른다.
+func phase_frame() -> int:
+	var before := 0
+	if phase == Phase.ACTIVE:
+		before = startup
+	elif phase == Phase.RECOVERY:
+		before = startup + active_frames
+	return maxi(frame - before - 1, 0)
+
+
+## 지금 단계의 길이 (프레임).
+func phase_length() -> int:
+	match phase:
+		Phase.STARTUP: return startup
+		Phase.ACTIVE: return active_frames
+		Phase.RECOVERY: return recovery
+	return 0
 
 
 ## 지금 끝부분 선입력 구간인가 (end_buffer_frames).

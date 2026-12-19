@@ -867,7 +867,7 @@ script = ExtResource("c_attack")
 pose = &"cast"
 
 [node name="Hitbox" type="Area2D" parent="Combat/BZ" unique_id=734067465]
-position = Vector2(670, -75)
+position = Vector2(670, -145)
 collision_layer = 0
 collision_mask = 4
 script = ExtResource("c_hitbox")
@@ -878,6 +878,7 @@ shape = SubResource("bz_hitbox_shape")
 [node name="Visual" parent="Combat/BZ" unique_id=795425564 instance=ExtResource("v_beam")]
 
 [node name="StartupVisual" parent="Combat/BZ" unique_id=423946139 instance=ExtResource("v_gather")]
+anchor = Vector2(40, -145)
 
 [node name="FL" type="Node2D" parent="Combat" unique_id=562863735]
 script = ExtResource("a_fl")

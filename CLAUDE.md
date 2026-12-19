@@ -8,7 +8,7 @@ Shared development workflow, approval/risk policy, reporting format, vibe-workfl
 
 ## Project overview
 
-**STAR_VS** (working title) is a 2D action **boss-fight Vertical Slice** built in Godot 4.7, to be demonstrated at school. Deadline: **2026-12-21**. Scope: **exactly one boss fight** — Plyin (the player, a being of light) vs. the King of Explosions (the boss, name TBD).
+**STAR_VS** (working title) is a 2D action **boss-fight Vertical Slice** built in Godot 4.7, to be demonstrated at school. Deadline: **early January 2027** (postponed from 2026-12-21; exact date TBD). Scope: **exactly one boss fight** — Plyin (the player, a being of light) vs. the King of Explosions (the boss, name TBD).
 
 The goal is not an average, "decent" game: the creator's own artistic identity must be visible in it. The creator works as **director and playtester** through natural language; Claude handles code, scenes, art (PixelLab), and audio (ElevenLabs).
 

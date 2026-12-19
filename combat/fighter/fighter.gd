@@ -173,6 +173,9 @@ var _wall_push := 0.0
 var state: State = State.FREE
 ## +1 오른쪽, -1 왼쪽. Visual.scale.x와 같다.
 var facing: int = 1
+## LAB 몸 그림이 바꾸는 Sprite2D 설정. 걸기 전 값을 _body_before에 두고 되돌린다.
+const BODY_SHEET_PROPERTIES: Array[StringName] = [&"hframes", &"vframes", &"region_enabled", &"region_rect", &"region_filter_clip_enabled", &"centered", &"flip_h", &"offset", &"position", &"texture_filter"]
+var _body_before := {}
 var attack: Attack = null
 var hitstun: int = 0
 var hitstop: int = 0
@@ -214,6 +217,7 @@ var burn_damage: int = 0
 var vfx_heat: int = 0
 
 @onready var visual: Node2D = $Visual
+@onready var body_sprite: Sprite2D = get_node_or_null(^"Visual/Sprite2D")
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var pushbox: Area2D = $Pushbox
 @onready var health: HealthComponent = $Combat/Health
@@ -410,7 +414,11 @@ func _update_animation() -> void:
 ## 시간으로 재생하지 않으므로 템포·히트스톱·캔슬과 어긋나지 않는다. 매 프레임 지금 상태에서 다시 고른다(남는 자세 없음).
 func _play_attack_pose() -> bool:
 	if state != State.ATTACK or attack == null or not animation_player.has_animation(attack.pose):
+		_drop_body_sheet()
 		return false
+	if _show_body_sheet():
+		return true
+	_drop_body_sheet()
 	var index := clampi(attack.phase - Attack.Phase.STARTUP, 0, 2)
 	if animation_player.assigned_animation != attack.pose:
 		animation_player.play(attack.pose)
@@ -421,11 +429,39 @@ func _play_attack_pose() -> bool:
 	return true
 
 
+## 기술에 LAB 몸 그림(Attack.body_sheet)이 있으면 같은 Sprite2D에 걸고 true. 보스 색·잔상이 이 노드를 보므로 새 노드를 겹치지 않는다.
+func _show_body_sheet() -> bool:
+	var frame := attack.body_sheet.frame_of(attack, true) if attack.body_sheet else -1
+	if frame < 0:
+		return false
+	if animation_player.assigned_animation != attack.pose:
+		_drop_body_sheet()
+		animation_player.play(attack.pose)
+		animation_player.pause()  # 멈춰 둔 pose 위에 덮는다 — 끝나면 이 애니메이션에서 원래대로 이어진다
+		animation_player.seek(0.0, true)
+	if _body_before.is_empty():
+		for property in BODY_SHEET_PROPERTIES:
+			_body_before[property] = body_sprite.get(property)
+	attack.body_sheet.apply(body_sprite, 0, frame)
+	return true
+
+
+## LAB 몸 그림이 걸려 있으면 원래 시트 설정으로 되돌린다 (그림·장은 AnimationPlayer가 다시 쓴다).
+func _drop_body_sheet() -> void:
+	if _body_before.is_empty():
+		return
+	for property: StringName in _body_before:
+		body_sprite.set(property, _body_before[property])
+	_body_before.clear()
+	animation_player.seek(animation_player.current_animation_position, true)
+
+
 ## HITSTUN이면 경직 애니메이션(땅 = hit, 공중·뜨는 중 = launch)을 틀고 true. 새로 맞을 때마다 처음부터.
 ## 하위 클래스의 _update_animation이 맨 앞에서 부른다. 그 애니메이션이 없는 씬이면 false.
 func _play_hitstun_animation(restart: bool = false) -> bool:
 	if state != State.HITSTUN:
 		return false
+	_drop_body_sheet()
 	var animation := &"hit" if is_on_floor() and velocity.y >= 0.0 else &"launch"
 	if not animation_player.has_animation(animation):
 		return false
