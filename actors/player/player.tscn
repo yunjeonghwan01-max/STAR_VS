@@ -465,7 +465,7 @@ size = Vector2(1280, 225)
 script = ExtResource("v_sheet_clip")
 release = ExtResource("lab_bz_body")
 startup = PackedStringArray("ready:fit")
-active = PackedStringArray("fire:loop")
+active = PackedStringArray("fire:fit")
 recovery = PackedStringArray("finish:fit")
 
 [sub_resource type="Resource" id="bz_beam_sheet"]

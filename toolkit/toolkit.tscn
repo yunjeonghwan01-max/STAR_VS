@@ -2,36 +2,10 @@
 
 [ext_resource type="Script" uid="uid://b3xacelwt57tr" path="res://toolkit/toolkit.gd" id="1_duuuy"]
 [ext_resource type="Script" uid="uid://do7fw5t4org7o" path="res://toolkit/debug_hud.gd" id="1_wgetk"]
-[ext_resource type="Script" path="res://combat/effects/sheet_clip.gd" id="clip"]
-[ext_resource type="JSON" path="res://assets/temporary/lab/plyin.bz.body.raw/release.json" id="bz_raw"]
-[ext_resource type="JSON" path="res://assets/temporary/lab/plyin.bz.body.flow/release.json" id="bz_flow"]
-[ext_resource type="JSON" path="res://assets/temporary/lab/plyin.bz.body.fade/release.json" id="bz_fade"]
-
-[sub_resource type="Resource" id="clip_raw"]
-script = ExtResource("clip")
-release = ExtResource("bz_raw")
-startup = PackedStringArray("ready:fit")
-active = PackedStringArray("recoil:once", "fire:loop")
-recovery = PackedStringArray("finish:fit")
-
-[sub_resource type="Resource" id="clip_flow"]
-script = ExtResource("clip")
-release = ExtResource("bz_flow")
-startup = PackedStringArray("ready:fit")
-active = PackedStringArray("recoil:once", "fire:loop")
-recovery = PackedStringArray("finish:fit")
-
-[sub_resource type="Resource" id="clip_fade"]
-script = ExtResource("clip")
-release = ExtResource("bz_fade")
-startup = PackedStringArray("ready:fit")
-active = PackedStringArray("fire:fit")
-recovery = PackedStringArray("finish:fit")
 
 [node name="Toolkit" type="CanvasLayer" unique_id=758752430]
 script = ExtResource("1_duuuy")
 compare_attack = &"BZ"
-compare_sheets = Array[ExtResource("clip")]([SubResource("clip_raw"), SubResource("clip_flow"), SubResource("clip_fade")])
 
 [node name="DebugHud" type="Control" parent="." unique_id=1706030576]
 layout_mode = 3
