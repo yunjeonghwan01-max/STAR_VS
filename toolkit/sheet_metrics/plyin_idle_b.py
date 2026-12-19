@@ -64,14 +64,25 @@ def erase_pocket_hand(cell):
                 px[x, y] = COLOURS["H" if x < 95 else "G" if x < 96 else "D" if x < 97 else "F" if x < 98 else "B" if x < 100 or y > 75 else "E"]
 
 
-def arm():
+def axis(a, b):
+    length = math.dist(a, b)
+    return length, (b[0] - a[0]) / length, (b[1] - a[1]) / length
+
+
+def arm(shoulder=SHOULDER, wrist=WRIST, elbow=None, hand=True):
+    """elbow를 주면 속소매는 위팔, 소맷부리와 팔뚝은 아래팔을 따라간다 (ANIM LAB의 JoInT 시안이 쓴다)."""
     out = Image.new("RGBA", (CELL, CELL))
-    length = math.dist(SHOULDER, WRIST)
-    ux, uy = (WRIST[0] - SHOULDER[0]) / length, (WRIST[1] - SHOULDER[1]) / length
+    elbow = elbow or wrist
+    upper, ux, uy = axis(shoulder, elbow)
+    lower, lx, ly = axis(elbow, wrist) if elbow != wrist else (0.0, ux, uy)
+    length = upper + lower
     for y in range(CELL):
         for x in range(CELL):
-            dx, dy = x + 0.5 - SHOULDER[0], y + 0.5 - SHOULDER[1]
+            dx, dy = x + 0.5 - shoulder[0], y + 0.5 - shoulder[1]
             along, back = dx * ux + dy * uy, dx * uy - dy * ux
+            if lower and not SLEEVE[0] <= along < SLEEVE[1]:
+                dx, dy = x + 0.5 - elbow[0], y + 0.5 - elbow[1]
+                along, back = upper + dx * lx + dy * ly, dx * ly - dy * lx
             if SLEEVE[0] <= along < SLEEVE[1]:
                 ramp, width = SLEEVE_RAMP, 12
             elif CUFF[0] <= along < CUFF[1]:
@@ -90,6 +101,8 @@ def arm():
                 elif ramp is FOREARM_RAMP and along < CUFF[1] + 1.6 and key in "Ws":
                     key = "l"  # 소매 그늘
                 out.putpixel((x, y), COLOURS[key])
+    if not hand:
+        return out
     for x, y in ((102, 69), (103, 69), (107, 72)):
         out.putpixel((x, y), COLOURS["W"])  # 소맷부리의 별무늬
     for y, row in enumerate(HAND):
@@ -99,19 +112,21 @@ def arm():
     return out
 
 
-def sword():
+def sword(grip_at=GRIP_AT, angle=ANGLE):
     """검 한 자루를 칸 크기로. 손 뒤로 나가는 끝자락은 뺀다."""
     source = Image.open(SWORD).convert("RGBA").load()
     n = 6
-    ux, uy = -math.sin(math.radians(ANGLE)), math.cos(math.radians(ANGLE))  # 검끝 방향
+    ux, uy = -math.sin(math.radians(angle)), math.cos(math.radians(angle))  # 검끝 방향
     out = Image.new("RGBA", (CELL, CELL))
     for y in range(CELL):
         for x in range(CELL):
             total = [0.0] * 4
             core = 0
             for i in range(n * n):
-                dx, dy = x + (i % n + 0.5) / n - GRIP_AT[0], y + (i // n + 0.5) / n - GRIP_AT[1]
+                dx, dy = x + (i % n + 0.5) / n - grip_at[0], y + (i // n + 0.5) / n - grip_at[1]
                 along, side = (dx * ux + dy * uy) / SCALE, (dx * uy - dy * ux) / SCALE
+                if not i and (abs(side) > 66 or not -66 < along < 130):
+                    break  # 검에서 먼 칸은 건너뛴다
                 sx, sy = math.floor(STAR[0] + side), math.floor(STAR[1] + GRIP - along)
                 if 0 <= sx < 128 and 0 <= sy < 128 and (along > 0 or abs(side) > 8):
                     r, g, b, a = source[sx, sy]

@@ -29,6 +29,7 @@ Run from the GAME root in Git Bash with
 | environment check | `python $K doctor` | no `MISS` |
 | pose preview | `(cd $ANIM && python scripts/keypose.py sticks characters/<c>.json)` | `[OK]`, `<out>/sticks.gif` + `sticks.png` |
 | key pose | `(cd $ANIM && python scripts/keypose.py build characters/<c>.json)`, free, 3 s | `[OK]`, `<out>/review.png`, `keys/<POSE>.png` |
+| director poses Plyin by hand | `$ANIM/run_joint.cmd` (Blender doll, JoInT tab), free, 1 s a draft | `output/plyin_joint/pose_NNN.json` + `.png`; check: `python scripts/joint_preview.py characters/plyin_joint.json` → `[OK]` |
 | in-between | PixelLab `animate_image_pixminimax` (skill's `references/pixellab.md`), view `side`, direction `south-west` | |
 | ↳ download | `python $K fetch $ANIM/characters/<ib>.json <frame_count> <tag>=<job_id>` | `OK <tag>` |
 | ↳ judge | `python $K strip $ANIM/characters/<ib>.json <tag> ...` | look at `<out>/strip.png` |
