@@ -9,11 +9,15 @@ extends Vfx
 
 @export var sheet: SheetClip
 @export var follow_point: StringName
+## 그림이 판정보다 짧을 때 먼 쪽만 늘린다 (광선): 시트 칸의 이 x(px)부터 칸 끝까지를 기술 원점에서 앞으로 reach(px)까지 펼친다. 0 = 안 늘림.
+@export var stretch_from: int = 0
+@export var reach: float = 0.0
 
 ## 지금 보이는 시트 프레임. 안 보이면 -1.
 var frame := -1
 var _attack: Attack
 var _sprites: Array[Sprite2D] = []
+var _far: Array[Sprite2D] = []  # 늘린 먼 쪽 (레이어마다 하나, stretch_from이 있을 때만)
 var _base: Vector2
 var _size: Vector2
 
@@ -26,6 +30,8 @@ func _ready() -> void:
 	var problem := sheet.problem() if sheet else "sheet가 비어 있음"
 	if problem == "" and sheet.is_phased() and _attack == null:
 		problem = "단계 연결은 Attack의 자식일 때만 됨"
+	if problem == "" and stretch_from > 0 and (_attack == null or sheet.effect.get("faces", "right") == "left" or stretch_from >= int(sheet.effect.cell[0])):
+		problem = "stretch_from은 기술에 붙은 오른쪽 보는 시트에서 칸 안쪽만 됨"
 	if problem != "":
 		push_error("[SheetVfx] %s: %s" % [get_path(), problem])
 		visible = false
@@ -39,6 +45,10 @@ func _ready() -> void:
 			sprite.material = add
 		add_child(sprite)
 		_sprites.append(sprite)
+		if stretch_from > 0:
+			var far := sprite.duplicate() as Sprite2D
+			add_child(far)
+			_far.append(far)
 	if _attack:
 		duration = 0.0
 		_follow_attack()
@@ -72,6 +82,7 @@ func _follow_attack() -> void:
 	position = Vector2(at.x * facing, at.y)
 	scale = Vector2(_size.x * facing, _size.y)
 	_show(next)
+	_stretch((reach - at.x) / _size.x)
 
 
 func _show(next: int) -> void:
@@ -80,3 +91,18 @@ func _show(next: int) -> void:
 	frame = next
 	for i in _sprites.size():
 		sheet.apply(_sprites[i], i, next)
+
+
+## 먼 쪽 조각을 앞으로 end(시트 px, pivot 기준)까지 편다. 발사점이 움직여도 끝은 판정 끝에 남는다.
+func _stretch(end: float) -> void:
+	for i in _far.size():
+		var near := _sprites[i]
+		var far := _far[i]
+		var cell := Rect2(near.region_rect.position, Vector2(sheet.effect.cell[0], sheet.effect.cell[1]))
+		sheet.apply(far, i, frame)
+		near.region_rect = Rect2(cell.position, Vector2(stretch_from, cell.size.y))
+		far.region_rect = Rect2(cell.position + Vector2(stretch_from, 0), Vector2(cell.size.x - stretch_from, cell.size.y))
+		var from := sheet.offset.x + stretch_from - float(sheet.effect.pivot[0])
+		far.offset.x = 0.0
+		far.position.x = from
+		far.scale.x = maxf((end - from) / far.region_rect.size.x, 0.0)

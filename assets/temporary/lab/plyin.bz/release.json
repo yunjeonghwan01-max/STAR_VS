@@ -1,0 +1,125 @@
+{
+	"schema": 1.0,
+	"release_id": "20261219-205317-85c1",
+	"name": "후보 1",
+	"title": "PLYIN · BZ V5 · 5색",
+	"effect_id": "plyin.bz",
+	"revision": "v5-5c",
+	"source_digest": "791619dfb6f93c3102ffafa576d638f08b4fe255d8545d5de33d3217504b6f43",
+	"color_model": "star.look.v2",
+	"look": {
+		"schema": 1.0,
+		"color_model": "star.look.v2",
+		"effect_id": "plyin.bz",
+		"revision": "v5-5c",
+		"source_digest": "791619dfb6f93c3102ffafa576d638f08b4fe255d8545d5de33d3217504b6f43",
+		"global": {
+			"hue_deg": 0.0,
+			"saturation": 1.0,
+			"gain": 1.0,
+			"opacity": 1.0
+		},
+		"targets": {
+			"white": {
+				"color": "#FAFCFF",
+				"gain": 1.0,
+				"opacity": 1.0
+			},
+			"pale": {
+				"color": "#97FBFF",
+				"gain": 1.0,
+				"opacity": 1.0
+			},
+			"cyan": {
+				"color": "#00DFFF",
+				"gain": 1.0,
+				"opacity": 1.0
+			},
+			"blue": {
+				"color": "#89FFF9",
+				"gain": 1.0,
+				"opacity": 1.0
+			},
+			"navy": {
+				"color": "#CAFFF2",
+				"gain": 1.0,
+				"opacity": 1.0
+			}
+		}
+	},
+	"effect": {
+		"fps": 60.0,
+		"frames": 64.0,
+		"alpha": "straight",
+		"blend": "normal",
+		"sampling": "nearest",
+		"segments": [
+			{
+				"id": "charge",
+				"label": "응축",
+				"start": 0.0,
+				"end": 12.0
+			},
+			{
+				"id": "open",
+				"label": "개방",
+				"start": 12.0,
+				"end": 15.0
+			},
+			{
+				"id": "emit",
+				"label": "방출",
+				"start": 15.0,
+				"end": 50.0
+			},
+			{
+				"id": "shrink",
+				"label": "수축",
+				"start": 50.0,
+				"end": 56.0
+			},
+			{
+				"id": "trail",
+				"label": "잔광",
+				"start": 56.0,
+				"end": 64.0
+			}
+		],
+		"grid": [
+			4.0,
+			8.0
+		],
+		"cell": [
+			1024.0,
+			448.0
+		],
+		"pivot": [
+			144.0,
+			224.0
+		],
+		"layers": [
+			{
+				"id": "composite",
+				"blend": "normal",
+				"pages": [
+					"composite_0.png",
+					"composite_1.png"
+				]
+			}
+		]
+	},
+	"files": {
+		"composite_0.png": "29028844d728f59fce50972ad7bb02bb92217cfa7dbd0540fd2be529bfe02bfd",
+		"composite_1.png": "ce0c9baf63432c4a7b35798f5c7c42697c2962bdc12fc0b3fc696146376f4b0a"
+	},
+	"made_with": {
+		"godot": "4.7.1-stable (official)",
+		"renderer": "gl_compatibility",
+		"gpu": "NVIDIA GeForce RTX 5060"
+	},
+	"created": "2026-12-19 20:53:18",
+	"check": {
+		"sheet_frames": 12.0,
+		"sheet_max_error_255": 1.0
+	}
+}

@@ -42,9 +42,9 @@ func _test_bz() -> void:
 	bz.orient(1)
 	var shape := bz.hitbox.get_node(^"CollisionShape2D") as CollisionShape2D
 	var hit_rect := Rect2(bz.hitbox.position - shape.shape.size / 2.0, shape.shape.size)
-	var beam := bz.visual as ShapeVfx
-	var drawn := beam.reach() if beam else Rect2()
-	_check("BZ 광선 그림 = 판정 %s (그림 %s)" % [hit_rect, drawn], beam != null and beam.shape == ShapeVfx.Shape.BEAM and hit_rect.is_equal_approx(drawn))
+	var beam := bz.get_node(^"Beam") as SheetVfx
+	var drawn := _beam_rows(beam)
+	_check("BZ 광선 그림 높이 ≈ 판정 %s (그림 위 %.0f, 아래 %.0f)" % [hit_rect, drawn.x, drawn.y], absf(drawn.x - hit_rect.position.y) < 20.0 and absf(drawn.y - hit_rect.end.y) < 20.0)
 	_check("BZ 높이 = 플라인 키(150)의 1.5배, 길이 = 맵 가로(1280)", is_equal_approx(hit_rect.size.y, 225.0) and is_equal_approx(hit_rect.size.x, 1280.0))
 
 	# 2. 중립 SKILL(A) → BZ. 맵 오른쪽 끝 가까이(800px 밖)의 보스도 맞고, 공중에서 맞아도 그 자리에 고정
@@ -55,6 +55,11 @@ func _test_bz() -> void:
 	_boss.position.y = 560.0
 	_boss.velocity = Vector2.ZERO
 	await _until(func() -> bool: return _boss.health.hp < hp, 10)
+	await _drawn()
+	var far: Sprite2D = beam._far[0]
+	var end := far.to_global(Vector2(far.region_rect.size.x, 0)).x - _player.global_position.x
+	_check("BZ 광선 그림 끝 = 판정 끝 (%.1f / %.1f)" % [end, hit_rect.end.x], beam.visible and absf(end - hit_rect.end.x) < 1.0)
+	_check("BZ 몸 = LAB 발사 그림 (%s)" % _player.body_sprite.texture.resource_path, "plyin.bz.body" in _player.body_sprite.texture.resource_path)
 	var pinned_at := _boss.position
 	var moved := 0.0
 	var hits := 0
@@ -79,7 +84,8 @@ func _test_bz() -> void:
 	await _frames(bz.startup - 4)
 	_check("BZ 모으는 중(%d프레임째) ARC → 취소" % bz.frame, _player.start_arc() and _player.attack == null)
 	await _frames(10)
-	_check("선딜에 취소된 BZ는 광선 안 나감", not bz.hitbox.active and not bz.visual.visible)
+	await _drawn()
+	_check("선딜에 취소된 BZ는 광선 안 나감", not bz.hitbox.active and not (bz.get_node(^"Beam") as SheetVfx).visible)
 
 	await _setup(1000.0)
 	bz = _player.skill_neutral_a
@@ -136,9 +142,43 @@ func _test_bz() -> void:
 	await _until(func() -> bool: return _boss.health.hp < hp)
 	await _until(func() -> bool: return _player.hitstop == 0)
 	_player.hurtbox.receive_hit(_boss.o.hitbox)
-	_check("BZ 시전자 피격 → 광선 꺼짐", _player.attack != bz and not bz.hitbox.active and not bz.visual.visible)
+	await _drawn()
+	_check("BZ 시전자 피격 → 광선 꺼짐", _player.attack != bz and not bz.hitbox.active and not (bz.get_node(^"Beam") as SheetVfx).visible)
 	await _until(func() -> bool: return _boss.state == Fighter.State.FREE, roundi(bz.hitbox.hitstun * _player.hitstun_scale) + 10)
 	_check("BZ 시전자 피격 → 보스 풀림 (%s)" % Fighter.State.keys()[_boss.state], _boss.state == Fighter.State.FREE)
+
+
+## 방출 구간 그림에서 광선 몸통의 위·아래 (플라인 발 기준 px). 삐져나온 빛줄기는 빼려고 중앙값을 쓴다.
+func _beam_rows(beam: SheetVfx) -> Vector2:
+	if beam.sheet.problem() != "":
+		return Vector2.ZERO
+	var effect := beam.sheet.effect
+	var body := (beam.get_parent() as Attack).body_sheet
+	var center: float = body.point(beam.follow_point, 1).y + beam.position.y
+	var cell := Vector2i(int(effect.cell[0]), int(effect.cell[1]))
+	var per_page := int(effect.grid[0]) * int(effect.grid[1])
+	var tops: Array[float] = []
+	var bottoms: Array[float] = []
+	var page: Image = null
+	var opened := -1
+	for frame in range(20, 48, 4):
+		if frame / per_page != opened:
+			opened = frame / per_page
+			page = (beam.sheet._pages[0][opened] as Texture2D).get_image()
+		var corner := Vector2i(frame % per_page % int(effect.grid[0]), frame % per_page / int(effect.grid[0])) * cell
+		for x in [600, 800, 1000]:
+			var rows := range(cell.y).filter(func(y: int) -> bool: return page.get_pixel(corner.x + x, corner.y + y).a > 0.5)
+			tops.append(rows[0])
+			bottoms.append(rows[-1])
+	tops.sort()
+	bottoms.sort()
+	return Vector2(tops[tops.size() / 2] - effect.pivot[1], bottoms[bottoms.size() / 2] - effect.pivot[1]) * beam.scale.y + Vector2.ONE * center
+
+
+## 그림(_process)이 지금 상태를 반영할 때까지.
+func _drawn() -> void:
+	await process_frame
+	await process_frame
 
 
 func _test_fl() -> void:

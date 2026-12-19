@@ -43,6 +43,10 @@
 [ext_resource type="Script" uid="uid://b21fwp2nabkrt" path="res://combat/effects/state_aura.gd" id="v_aura"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/beam.tscn" id="v_beam"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/beam_gather.tscn" id="v_gather"]
+[ext_resource type="Script" path="res://combat/effects/sheet_clip.gd" id="v_sheet_clip"]
+[ext_resource type="Script" path="res://combat/effects/sheet_vfx.gd" id="v_sheet_vfx"]
+[ext_resource type="JSON" path="res://assets/temporary/lab/plyin.bz/release.json" id="lab_bz"]
+[ext_resource type="JSON" path="res://assets/temporary/lab/plyin.bz.body/release.json" id="lab_bz_body"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/guard_spark.tscn" id="v_guard"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/impact.tscn" id="v_impact"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/muzzle.tscn" id="v_muzzle"]
@@ -457,6 +461,20 @@ size = Vector2(120, 120)
 [sub_resource type="RectangleShape2D" id="bz_hitbox_shape"]
 size = Vector2(1280, 225)
 
+[sub_resource type="Resource" id="bz_body_sheet"]
+script = ExtResource("v_sheet_clip")
+release = ExtResource("lab_bz_body")
+startup = PackedStringArray("ready:fit")
+active = PackedStringArray("fire:loop")
+recovery = PackedStringArray("finish:fit")
+
+[sub_resource type="Resource" id="bz_beam_sheet"]
+script = ExtResource("v_sheet_clip")
+release = ExtResource("lab_bz")
+startup = PackedStringArray("charge:fit")
+active = PackedStringArray("open:once", "emit:loop", "shrink:end")
+recovery = PackedStringArray("trail:once")
+
 [sub_resource type="RectangleShape2D" id="nv_hitbox_shape"]
 size = Vector2(120, 420)
 
@@ -865,6 +883,7 @@ polygon = PackedVector2Array(45, -150, 58, -95, 100, -80, 58, -65, 45, -10, 32, 
 [node name="BZ" type="Node2D" parent="Combat" unique_id=1351425400]
 script = ExtResource("c_attack")
 pose = &"cast"
+body_sheet = SubResource("bz_body_sheet")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BZ" unique_id=734067465]
 position = Vector2(670, -145)
@@ -875,10 +894,14 @@ script = ExtResource("c_hitbox")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/BZ/Hitbox" unique_id=1416933812]
 shape = SubResource("bz_hitbox_shape")
 
-[node name="Visual" parent="Combat/BZ" unique_id=795425564 instance=ExtResource("v_beam")]
-
-[node name="StartupVisual" parent="Combat/BZ" unique_id=423946139 instance=ExtResource("v_gather")]
-anchor = Vector2(40, -145)
+[node name="Beam" type="Node2D" parent="Combat/BZ" unique_id=795425564]
+position = Vector2(18, 0)
+scale = Vector2(0.966, 0.966)
+script = ExtResource("v_sheet_vfx")
+sheet = SubResource("bz_beam_sheet")
+follow_point = &"muzzle"
+stretch_from = 600
+reach = 1310.0
 
 [node name="FL" type="Node2D" parent="Combat" unique_id=562863735]
 script = ExtResource("a_fl")

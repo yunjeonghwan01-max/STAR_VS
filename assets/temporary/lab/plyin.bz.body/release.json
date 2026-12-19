@@ -1,0 +1,106 @@
+{
+	"schema": 1.0,
+	"kind": "body",
+	"release_id": "20261219-205626-f9a2",
+	"name": "leg + active loop v1",
+	"title": "PLYIN · BZ 몸",
+	"effect_id": "plyin.bz.body",
+	"revision": "v1",
+	"effect": {
+		"fps": 10.0,
+		"frames": 10.0,
+		"alpha": "straight",
+		"blend": "normal",
+		"sampling": "nearest",
+		"segments": [
+			{
+				"id": "ready",
+				"label": "준비",
+				"start": 0.0,
+				"end": 1.0
+			},
+			{
+				"id": "fire",
+				"label": "발사",
+				"start": 1.0,
+				"end": 9.0
+			},
+			{
+				"id": "finish",
+				"label": "마무리",
+				"start": 9.0,
+				"end": 10.0
+			}
+		],
+		"grid": [
+			4.0,
+			3.0
+		],
+		"cell": [
+			224.0,
+			204.0
+		],
+		"pivot": [
+			113.0,
+			196.0
+		],
+		"faces": "left",
+		"points": {
+			"muzzle": [
+				[
+					61.0,
+					64.0
+				],
+				[
+					98.0,
+					51.0
+				],
+				[
+					98.0,
+					51.0
+				],
+				[
+					98.0,
+					50.0
+				],
+				[
+					98.0,
+					50.0
+				],
+				[
+					98.0,
+					50.0
+				],
+				[
+					98.0,
+					50.0
+				],
+				[
+					98.0,
+					51.0
+				],
+				[
+					98.0,
+					51.0
+				],
+				[
+					98.0,
+					51.0
+				]
+			]
+		},
+		"layers": [
+			{
+				"id": "body",
+				"blend": "normal",
+				"pages": [
+					"body_0.png"
+				]
+			}
+		]
+	},
+	"files": {
+		"body_0.png": "592d3a472c41dfe6e16c4627fe20bbc272854e857be888ad901ea5bab638f1ff"
+	},
+	"created": "2026-12-19 20:56:26"
+}
