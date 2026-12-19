@@ -13,7 +13,17 @@
 
 ## 2. 검토할 원본
 
-**최신 [검신 비례 비교](../../assets/temporary/plyin_light_sword/blade_profile_review.png)** — 이전 9 px 검신은 두껍고 허리가 곧다는 피드백으로 보류했다. 새 시안은 파지점과 전체 길이를 유지했다. 아래 네 안 모두 미채택이다.
+### 푸른 중심점 검신의 가장자리 보정
+
+[보정 전후 비교](../../assets/temporary/plyin_light_sword/blade_aa_review.png) · [128×128 PNG](../../assets/temporary/plyin_light_sword/blade_prism_aa_128.png) · [기존 캔버스 PNG](../../assets/temporary/plyin_light_sword/blade_prism_aa.png)
+
+검신의 폭을 연속적으로 계산하고 양쪽 윤곽의 픽셀 점유율을 알파로 표현했다. 흰 중심선은 유지하고 외부 발광은 제외했다. 두 파일 모두 미채택이며 원본 크기로 볼 때 알파를 유지한다.
+
+- 128×128 버전은 검의 전체 길이를 128 px로 가정한 비교용이다. 교차점 (64, 94), 파지 중간 제안 (64, 111). 위아래 여백이 없다.
+- 기존 97×207 캔버스 버전은 길이 168 px, 교차점 (48, 145), 파지 중간 (48, 167)을 유지한다.
+- 정지 원본에 적용한 보정이다. 회전 중 생기는 계단이나 떨림은 별도로 확인해야 한다.
+
+### 이전 [검신 비례 비교](../../assets/temporary/plyin_light_sword/blade_profile_review.png)** — 이전 9 px 검신은 두껍고 허리가 곧다는 피드백으로 보류했다. 새 시안은 파지점과 전체 길이를 유지했다. 아래 네 안 모두 미채택이다.
 
 - [긴 쐐기](../../assets/temporary/plyin_light_sword/blade_taper.png) — 검끝에서 손 방향으로 폭이 3→5→7 px로 서서히 넓어진다.
 - [푸른 중심점](../../assets/temporary/plyin_light_sword/blade_prism.png) — 검신의 폭이 조금 일찍 넓어지고 가로 섬광 중심에 작은 푸른 점이 있다.
