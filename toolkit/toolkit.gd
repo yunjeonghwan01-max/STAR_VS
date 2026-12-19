@@ -13,7 +13,7 @@ extends CanvasLayer
 ##   F8       보스 AI 기분 강제 순환 (STALK → RAMPAGE 폭주 → GLOAT 여유 → STALK) — AI 모드일 때
 ##   8        두 Fighter의 궁극기 자원(ULT)을 가득 채움 (SG 시험용)
 ##   M        BGM 후보 곡 순환 (후보가 여러 개일 때, 재시작해도 유지)
-##   V        몸 그림 비교: 플라인 기술 하나(compare_attack)의 LAB 몸 그림을 순환 (지금 것 → 후보들), 재시작하면 지금 것
+##   V        그림 비교: 기술 하나(compare_attack)의 LAB 몸 그림·이펙트를 순환 (지금 것 → 후보들), 재시작하면 지금 것
 ##   7        템포 프리셋 순환 (파일값 → 묵직 → 아주 묵직) — 두 Fighter 모두, 재시작하면 파일값
 ##   0 / 패드 왼쪽 스틱 누르기   역할 바꾸기: 내가 보스를 조작하고 플라인은 AI (다시 누르면 원래대로, 재시작해도 유지)
 ##   5        재시작 / 패드 Minus 길게 누르기(restart_hold_time초)
@@ -26,9 +26,11 @@ extends CanvasLayer
 ## 템포 프리셋: 이름과 (경직, 히트스톱, 기술 속도, 에어본 슬로모션) 배율 — Fighter.get_tempo() 순서. 0번 = 각 tuning 파일 값.
 @export var tempo_preset_names: Array[String] = ["묵직", "아주 묵직"]
 @export var tempo_presets: Array[Vector4] = [Vector4(1.3, 1.6, 1.15, 0.8), Vector4(1.5, 2.0, 1.3, 0.65)]
-## 몸 그림 비교 (V): 이 기술의 body_sheet를 후보들과 바꿔 본다. 후보가 없으면 키가 꺼진다.
+## 그림 비교 (V): 이 기술의 몸 그림(body_sheet)과 이펙트(자식 SheetVfx의 sheet)를 후보들과 바꿔 본다. 두 목록의 같은 번호가 한 후보.
+## 비운 칸(null)이나 짧은 목록은 지금 것 그대로. 둘 다 비면 키가 꺼진다.
 @export var compare_attack: StringName
 @export var compare_sheets: Array[SheetClip]
+@export var compare_effects: Array[SheetClip]
 @export var hud_color: Color = Color.WHITE
 
 var _frame_advance := false
@@ -37,7 +39,7 @@ var _restart_hold_start := -1
 var _restart_fired := false
 var _tempo_index := 0
 var _compare_index := 0
-var _compare_original: SheetClip
+var _compare_original := {}  # Attack·SheetVfx → 원래 그림
 var _tempo_saved := {}  # Fighter → 파일값 (처음 바꿀 때 저장)
 
 @onready var debug_hud: Control = $DebugHud
@@ -107,20 +109,33 @@ func cycle_tempo() -> void:
 		print("[Toolkit] 템포: %s — %s 경직 ×%.2f, 히트스톱 ×%.2f, 기술 속도 ×%.2f, 에어본 ×%.2f" % [tempo_label(), fighter.name, t.x, t.y, t.z, t.w])
 
 
-## 비교할 몸 그림을 다음 것으로. 기술을 쓰는 중이면 그 순간부터 바뀐다.
+## 비교할 그림을 다음 후보로. 기술을 쓰는 중이면 그 순간부터 바뀐다.
 func cycle_body() -> void:
-	if compare_sheets.is_empty():
+	var count := maxi(compare_sheets.size(), compare_effects.size())
+	if count == 0:
 		return
+	_compare_index = (_compare_index + 1) % (count + 1)
 	for fighter: Fighter in get_tree().get_nodes_in_group(&"fighters"):
 		var attack := fighter.get_node_or_null("Combat/" + compare_attack) as Attack
 		if attack == null:
 			continue
-		if _compare_index == 0:
-			_compare_original = attack.body_sheet
-		_compare_index = (_compare_index + 1) % (compare_sheets.size() + 1)
-		attack.body_sheet = _compare_original if _compare_index == 0 else compare_sheets[_compare_index - 1]
+		var body := _candidate(compare_sheets, attack, attack.body_sheet)
+		if body != attack.body_sheet:
+			attack.body_sheet = body
+		for fx in attack.get_children().filter(func(node: Node) -> bool: return node is SheetVfx):
+			var effect := _candidate(compare_effects, fx, fx.sheet)
+			if effect != fx.sheet:
+				fx.swap(effect)
 		compare_label.text = "%s %s" % [compare_attack, "ABCDEFGH"[_compare_index]]
 		compare_label.visible = true
+
+
+## 지금 번호의 후보. 없으면 owner의 원래 그림 (처음 볼 때 current로 기억한다).
+func _candidate(list: Array[SheetClip], owner_node: Node, current: SheetClip) -> SheetClip:
+	if not _compare_original.has(owner_node):
+		_compare_original[owner_node] = current
+	var chosen: SheetClip = list[_compare_index - 1] if _compare_index > 0 and _compare_index <= list.size() else null
+	return chosen if chosen else _compare_original[owner_node]
 
 
 ## HUD·출력용 이름.

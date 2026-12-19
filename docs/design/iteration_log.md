@@ -1343,3 +1343,17 @@
 - 무엇을 했나: D를 `plyin.bz.body` v2로 내보내 기본으로 연결 (판정 구간 `fire:fit`). 비교 후보 raw·flow·fade와 `V` 목록을 비움 (`V` 기능은 남음). 전체 과정을 5단계로 정리 (`pipeline_plan.md` 6장).
 - 검증: 자가검사 31개 통과. 게임에 들어간 그림 파일이 D와 완전히 같음.
 - 남은 것 / 주의: 채택본이 아직 `assets/temporary/lab/`에 있음 (정식 폴더로 옮기기 전). 이전 버전은 `Import_LAB.cmd plyin.bz.body 20261219-205626-f9a2`로 가져올 수 있으나, 그때는 `player.tscn`의 BZ 판정 구간도 `fire:loop`로 되돌려야 함.
+
+### #105 — 2026-12-19 — 기술 그림 공정을 하나로: `star-forge` 스킬 (임시 이름)
+- 계기: 디렉터 — 애니메이션 / VFX / 둘 다, 세 가지를 하나의 정밀한 과정으로. 사람용 설명 + AI용 설명서 + 스킬로 연결.
+- 무엇을 했나:
+  - `.claude/skills/star-forge/`: `SKILL.md`(모드 선택, 디렉터가 멈추는 6곳, 규칙, 진행 카드), `references/`(애니·이펙트·둘다·명령과 형식), `scripts/forge.py`(점검, 내려받기, 판독, 만들기, 이펙트 팩, 촬영). 사람용 요약은 `pipeline_plan.md` 6장.
+  - ANIM LAB `scripts/keypose.py`: 막대 자세 → 미리보기 영상 → 원본 픽셀로 조립한 키포즈. Blender와 생성권 없이 3초. 예제 `characters/plyin_keypose_test.json`.
+  - `toolkit/capture_attack.gd`: 기술 이름만 주면 실제 전투를 프레임마다 촬영 (플라인·보스, 공중, 거리). 창이 가려져도 빠짐없이 저장.
+  - `V` 비교가 몸뿐 아니라 이펙트도 바꿈 (`compare_effects`, `SheetVfx.swap`). 지금은 후보가 없어 키가 꺼져 있음.
+- 확인한 것: 자가검사 31개 통과. 촬영 = BZ(101장), BO, AO, 보스 IF. 키포즈 = 시험 자세 2개에서 옷·얼굴 유지, BO의 비교 후보로 넣어 실제 타격 장면까지 촬영한 뒤 되돌림. 이펙트 = 무료 도구로 만든 회색 시험 베기가 VFX Studio 검사를 통과 (팩은 남기지 않음).
+- 아직 아닌 것: 새로 만든 이펙트를 색칠 → 채택 → 전투까지 간 적 없음. 빠른 베기, "둘다" 전체 한 바퀴, RAVIAX 몸은 미검증. 키포즈 도구는 플라인 전용이고 손·소매는 손질이 필요함.
+- 생성권: 0회 사용. PixelLab "My effects"에 시험용 2개(slash test blade / star)가 남아 있음.
+- 다음 결정: 스킬 이름, 첫 실전 기술.
+- 판정:
+- 디렉터 메모:

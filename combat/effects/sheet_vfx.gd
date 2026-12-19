@@ -26,6 +26,22 @@ func _ready() -> void:
 	super()
 	_base = position
 	_size = scale.abs()
+	_open()
+
+
+## 다른 시트로 바꿔 끼운다 (툴킷 비교). 자리·크기·늘리기 설정은 그대로.
+func swap(next: SheetClip) -> void:
+	for sprite: Sprite2D in _sprites + _far:
+		sprite.free()
+	_sprites.clear()
+	_far.clear()
+	frame = -1
+	sheet = next
+	set_process(true)
+	_open()
+
+
+func _open() -> void:
 	_attack = get_parent() as Attack if sheet and sheet.is_phased() else null
 	var problem := sheet.problem() if sheet else "sheet가 비어 있음"
 	if problem == "" and sheet.is_phased() and _attack == null:
