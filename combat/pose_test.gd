@@ -48,7 +48,11 @@ func _run() -> void:
 	_check("BO 후딜 → 2장 (%d)" % sprite.frame, sprite.frame == 2)
 	await _until(func() -> bool: return player.state == Fighter.State.FREE, 60)
 	await _frames(1)
-	_check("끝나면 idle (%s)" % player.animation_player.assigned_animation, player.animation_player.assigned_animation == &"idle")
+	_check("끝나면 B 대기 = 검 (%s)" % player.animation_player.assigned_animation, player.style == 1 and player.animation_player.assigned_animation == &"idle_b")
+	player.style = 0
+	await _frames(1)
+	_check("A 대기 = 맨손 (%s)" % player.animation_player.assigned_animation, player.animation_player.assigned_animation == &"idle")
+	player.style = 1
 
 	# 3. 공격 중 맞음 → 자세 대신 경직 애니
 	player.start_attack(bo)

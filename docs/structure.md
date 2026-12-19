@@ -273,7 +273,7 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 │   │   ├── Player (PlayableFighter)          actors/player/player.tscn (+ player.gd, player_tuning.cfg) — 기본 사람 조작
 │   │   │   ├── Visual/Sprite2D               3×3 시트, frame은 AnimationPlayer가 바꾼다
 │   │   │   ├── BodyCollision
-│   │   │   ├── AnimationPlayer               idle / walk / run / jump / land / hit·launch (경직, Fighter._play_hitstun_animation)
+│   │   │   ├── AnimationPlayer               idle (A) / idle_b (B, 검) / walk / run / jump / land / hit·launch (경직, Fighter._play_hitstun_animation)
 │   │   │   ├── Pushbox
 │   │   │   ├── Combat
 │   │   │   │   ├── Health / Posture / Hurtbox
@@ -318,7 +318,7 @@ Main (Node)                                   app/main.tscn   (run/main_scene)
 - `Toolkit` (`toolkit.gd`, `toolkit_tuning.cfg`): F1 HUD, F2 Hitbox(빨강)·Hurtbox(초록)·Pushbox(노랑) 표시, F3 슬로모션, F4 프레임 진행 모드, F5 틱 1회 진행, F6 AI 쪽 테스트 행동 순환, F7 AI 쪽 공격 1회 요청, F9 AI 쪽 O 슈퍼아머 순환, F8 보스 AI 기분 강제 순환(STALK → RAMPAGE → GLOAT), `8` 궁극기 자원 가득, `7` 템포 프리셋 순환(파일값 → 묵직 → 아주 묵직, 두 Fighter 모두 — 재시작하면 파일값), `0`/패드 왼쪽 스틱 누르기 역할 바꾸기(내가 보스, 플라인은 AI — 재시작해도 유지), `5`/패드 Minus 길게 재시작, Esc/`6`/패드 Plus 일시정지. 재시작하면 정지·슬로모션이 풀린다.
 - `DebugHud`: FPS, 씬, 슬로모션·정지 상태, Fighter마다 상태·공격 구간·HP·경직·히트스톱·마지막 전투 이벤트.
 - 입력 배치와 커맨드 규칙: `docs/design/plyin.md` "조작".
-- 시트 측정·다듬기 (`toolkit/sheet_metrics/`, 게임에 안 들어가는 에셋 파이프라인 도구): 생성 시트를 확정 원본과 숫자로 비교(`sheet_metrics.gd`: 몸 크기·키·폭·원본 팔레트 밖 색·반투명·외곽 밝기·뾰족한 끝)하고, 원본 팔레트 맞춤·발 기준 세로 늘리기(`sheet_cleanup.gd`). 사용법은 각 파일 맨 위. 다른 공격·보스 시트에도 그대로 쓴다.
+- 시트 측정·다듬기 (`toolkit/sheet_metrics/`, 게임에 안 들어가는 에셋 파이프라인 도구): 생성 시트를 확정 원본과 숫자로 비교(`sheet_metrics.gd`: 몸 크기·키·폭·원본 팔레트 밖 색·반투명·외곽 밝기·뾰족한 끝)하고, 원본 팔레트 맞춤·발 기준 세로 늘리기(`sheet_cleanup.gd`). 사용법은 각 파일 맨 위. 다른 공격·보스 시트에도 그대로 쓴다. `plyin_idle_b.py`는 기존 idle에 내린 팔과 빛의 검을 그려 B 대기 시트를 만든다.
 - 기술 그림 공정 KINETIC: 과정은 공용 스킬(`~/.claude/skills/kinetic/`, 이 저장소 밖), STAR 전용 정보와 도구는 `.claude/kinetic/`(`profile.md` + `kinetic.py`). 실제 전투를 프레임마다 찍는 `toolkit/capture_attack.gd`를 쓴다 (게임에 안 들어감). 기술별 진행 기록은 `docs/design/kinetic/`.
 - 전체 자가검사 한 번에: `godot --path . --headless -s res://toolkit/run_all_tests.gd` (모든 `*_test.gd`를 따로 실행하고 OK/FAIL 요약, 실패 있으면 종료 코드 1). 커밋 전에 돌린다 — 일부만 돌리면 다른 검사의 실패가 "원래 있던 것"으로 쌓인다.
 - 프레임 수를 세는 검사는 시작할 때 `set_tempo(Vector4.ONE)`으로 템포 배율을 1.0에 고정하거나, 고정 프레임 대신 조건(`_until`)으로 기다린다. tuning 파일의 템포·히트스톱이 바뀌어도 검사가 깨지지 않게.

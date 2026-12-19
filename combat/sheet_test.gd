@@ -116,7 +116,7 @@ func _test_fighter(fighter: PlayableFighter, foe: PlayableFighter, attack: Attac
 			wrong.append("방향")
 	_check("%s: 매 틱 몸·이펙트 = 공격 단계 %s" % [who, wrong.slice(0, 5)], wrong.is_empty() and seen.has(0) and seen.has(12) and seen.has(13))
 	await _tick()
-	_check("%s: 끝나면 이펙트 꺼짐, 몸 복귀 (%s)" % [who, fighter.animation_player.assigned_animation], not fx.visible and restored.call() and fighter.animation_player.assigned_animation == &"idle")
+	_check("%s: 끝나면 이펙트 꺼짐, 몸 복귀 (%s)" % [who, fighter.animation_player.assigned_animation], not fx.visible and restored.call() and fighter.animation_player.assigned_animation == (&"idle_b" if fighter.animation_player.has_animation(&"idle_b") else &"idle"))
 
 	# 히트스톱: 둘 다 그 장에서 멈췄다가 이어짐
 	await _start(fighter, attack)
