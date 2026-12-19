@@ -13,9 +13,18 @@
 
 ## 2. 검토할 원본
 
+**최신 [검신 비례 비교](../../assets/temporary/plyin_light_sword/blade_profile_review.png)** — 이전 9 px 검신은 두껍고 허리가 곧다는 피드백으로 보류했다. 새 시안은 파지점과 전체 길이를 유지했다. 아래 네 안 모두 미채택이다.
+
+- [긴 쐐기](../../assets/temporary/plyin_light_sword/blade_taper.png) — 검끝에서 손 방향으로 폭이 3→5→7 px로 서서히 넓어진다.
+- [푸른 중심점](../../assets/temporary/plyin_light_sword/blade_prism.png) — 검신의 폭이 조금 일찍 넓어지고 가로 섬광 중심에 작은 푸른 점이 있다.
+- [가는 빛줄기](../../assets/temporary/plyin_light_sword/blade_waist.png) — 긴 3 px 구간을 유지한 가장 얇은 안.
+- [잘록한 허리](../../assets/temporary/plyin_light_sword/blade_recurve.png) — 검신 중간을 양쪽에서 한 픽셀씩 좁혔다가 다시 넓힌다.
+
+### 이전 버전 참고
+
 | 파일 | 용도 |
 |---|---|
-| [발광 없는 검신 원본](../../assets/temporary/plyin_light_sword/blade_core_v2.png) | PixelLab Pixel Art Workbench에서 발광 참고 이미지의 중심선을 기준으로 다시 그린 12색 픽셀 원본. 채택 전 |
+| [이전 9 px 검신](../../assets/temporary/plyin_light_sword/blade_core_v2.png) | PixelLab Pixel Art Workbench에서 발광 참고 이미지의 중심선을 기준으로 다시 그린 12색 픽셀 원본. 보류 |
 | [발광 참고 이미지](../../assets/temporary/plyin_light_sword/F.png) | 빛 번짐까지 합쳐진 이전 시안. 향후 발광 강도 참고용 |
 | [플라인과 크기 비교](../../assets/temporary/plyin_light_sword/light.png) | 맨 오른쪽의 가로 섬광이 가장 긴 검이 기준. 발광 포함 |
 
