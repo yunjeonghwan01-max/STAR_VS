@@ -28,15 +28,15 @@ func _run() -> void:
 	player.set_facing(1)
 	await _frames(3)
 
-	# 1. 플라인 BO: 판정 첫 프레임에 베기 잔상이 BO의 자식(따라감)으로, 판정 범위 자리에
-	var bo: Attack = player.get_node(^"Combat/BO")
+	# 1. 플라인 BO4: 판정 첫 프레임에 사선 빛줄기가 BO4의 자식(따라감)으로, 판정 범위 자리에 (BO 1~3타의 궤적은 몸 그림에 있다)
+	var bo: Attack = player.get_node(^"Combat/BO4")
 	player.start_attack(bo)
 	await _until(func() -> bool: return _child_of(bo, ShapeVfx) != null, 30)
 	var slash := _child_of(bo, ShapeVfx) as ShapeVfx
 	var shape := bo.hitbox.get_node(^"CollisionShape2D") as CollisionShape2D
 	var hit_rect := Rect2(bo.hitbox.position - shape.shape.size / 2.0, shape.shape.size)
-	_check("BO 판정 첫 프레임 → 베기 잔상 (판정 %s = 그림 범위 %s)" % [hit_rect, slash.reach() if slash else Rect2()],
-			slash != null and slash.shape == ShapeVfx.Shape.SLASH and bo.phase == Attack.Phase.ACTIVE and slash.reach().is_equal_approx(hit_rect))
+	_check("BO4 판정 첫 프레임 → 사선 빛줄기 (판정 %s = 그림 범위 %s)" % [hit_rect, slash.reach() if slash else Rect2()],
+			slash != null and slash.shape == ShapeVfx.Shape.DIAGONAL and bo.phase == Attack.Phase.ACTIVE and slash.reach().is_equal_approx(hit_rect))
 
 	# 2. 맞힘: 보스에 플라인 스파클 시트 + 프리즘 터짐 (Effects에 고정)
 	await _until(func() -> bool: return bo.landed, 10)

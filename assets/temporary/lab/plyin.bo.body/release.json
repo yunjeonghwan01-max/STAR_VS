@@ -1,0 +1,117 @@
+{
+	"schema": 1.0,
+	"kind": "body",
+	"release_id": "20261221-013438-0afb",
+	"name": "내리기·올리기·내리기·빛 올려 베기",
+	"title": "PLYIN · BO 몸",
+	"effect_id": "plyin.bo.body",
+	"revision": "v1",
+	"effect": {
+		"fps": 60.0,
+		"frames": 101.0,
+		"alpha": "straight",
+		"blend": "normal",
+		"sampling": "nearest",
+		"segments": [
+			{
+				"id": "ready1",
+				"label": "1타 선딜",
+				"start": 0.0,
+				"end": 5.0
+			},
+			{
+				"id": "cut1",
+				"label": "1타 판정",
+				"start": 5.0,
+				"end": 8.0
+			},
+			{
+				"id": "exit1",
+				"label": "1타 후딜",
+				"start": 8.0,
+				"end": 22.0
+			},
+			{
+				"id": "ready2",
+				"label": "2타 선딜",
+				"start": 22.0,
+				"end": 27.0
+			},
+			{
+				"id": "cut2",
+				"label": "2타 판정",
+				"start": 27.0,
+				"end": 30.0
+			},
+			{
+				"id": "exit2",
+				"label": "2타 후딜",
+				"start": 30.0,
+				"end": 44.0
+			},
+			{
+				"id": "ready3",
+				"label": "3타 선딜",
+				"start": 44.0,
+				"end": 50.0
+			},
+			{
+				"id": "cut3",
+				"label": "3타 판정",
+				"start": 50.0,
+				"end": 53.0
+			},
+			{
+				"id": "exit3",
+				"label": "3타 후딜",
+				"start": 53.0,
+				"end": 69.0
+			},
+			{
+				"id": "ready4",
+				"label": "4타 선딜",
+				"start": 69.0,
+				"end": 77.0
+			},
+			{
+				"id": "cut4",
+				"label": "4타 판정",
+				"start": 77.0,
+				"end": 81.0
+			},
+			{
+				"id": "exit4",
+				"label": "4타 후딜",
+				"start": 81.0,
+				"end": 101.0
+			}
+		],
+		"grid": [
+			4.0,
+			26.0
+		],
+		"cell": [
+			244.0,
+			248.0
+		],
+		"pivot": [
+			152.0,
+			226.0
+		],
+		"faces": "left",
+		"points": {},
+		"layers": [
+			{
+				"id": "body",
+				"blend": "normal",
+				"pages": [
+					"body_0.png"
+				]
+			}
+		]
+	},
+	"files": {
+		"body_0.png": "40975f9a5599b759b8863b362b1c4f492620a17823c472f9c8466ad2be569a39"
+	},
+	"created": "2026-12-21 01:34:38"
+}

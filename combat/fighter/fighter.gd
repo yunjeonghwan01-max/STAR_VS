@@ -174,7 +174,7 @@ var state: State = State.FREE
 ## +1 오른쪽, -1 왼쪽. Visual.scale.x와 같다.
 var facing: int = 1
 ## LAB 몸 그림이 바꾸는 Sprite2D 설정. 걸기 전 값을 _body_before에 두고 되돌린다.
-const BODY_SHEET_PROPERTIES: Array[StringName] = [&"hframes", &"vframes", &"region_enabled", &"region_rect", &"region_filter_clip_enabled", &"centered", &"flip_h", &"offset", &"position", &"texture_filter"]
+const BODY_SHEET_PROPERTIES: Array[StringName] = [&"hframes", &"vframes", &"region_enabled", &"region_rect", &"region_filter_clip_enabled", &"centered", &"flip_h", &"offset", &"position", &"texture_filter", &"z_index"]
 var _body_before := {}
 var attack: Attack = null
 var hitstun: int = 0
@@ -279,7 +279,10 @@ func _physics_process(delta: float) -> void:
 				if attack == rit_attack and attack.frame == _rit_reveal_frame():
 					_rit_reveal()
 				if attack.frame == attack.teleport_frame:
-					_teleport_to(true)
+					if attack.teleport_front_range > 0.0:
+						_teleport_ahead()
+					else:
+						_teleport_to(true)
 				if attack.self_damage > 0 and attack.frame == attack.startup + 1 and health.hp > 1:
 					health.take_damage(mini(attack.self_damage, health.hp - 1))
 					log_event("%s 자폭 피해 -%d" % [attack.name, attack.self_damage])
@@ -443,6 +446,7 @@ func _show_body_sheet() -> bool:
 		for property in BODY_SHEET_PROPERTIES:
 			_body_before[property] = body_sprite.get(property)
 	attack.body_sheet.apply(body_sprite, 0, frame)
+	body_sprite.z_index = 1  # 검과 궤적이 몸 그림 안에 있으므로 상대 몸보다 앞에
 	return true
 
 
@@ -902,11 +906,7 @@ func _teleport_to(behind: bool) -> void:
 		side = facing
 	var offset := side * teleport_distance if behind else -side * teleport_distance
 	var from := body_center()
-	if afterimage_color.a > 0.0:
-		Afterimage.leave(self, afterimage_color, 0.3)  # 떠난 자리
-	Sfx.play(dash_sfx, self, 0.0, shared_sfx_pitch)
-	# 몸(BodyCollision)은 서로 통과하므로 상대를 지나 벽에서만 멈춘다.
-	move_and_collide(Vector2(foe.global_position.x + offset - global_position.x, 0.0))
+	_blink(foe.global_position.x + offset - global_position.x)
 	if attack == rit_attack and hit_effect:
 		var to := body_center()
 		for i in rit_trail_sparkles:
@@ -915,6 +915,24 @@ func _teleport_to(behind: bool) -> void:
 	if attack:
 		attack.orient(facing)
 	log_event("순간이동 → %s %s" % [foe.name, "뒤" if behind else "앞"])
+
+
+## 앞쪽 teleport_front_range 안의 상대 앞에 나타난다. 없으면 (멀거나 뒤에 있음) 바라보는 쪽으로 teleport_step만.
+func _teleport_ahead() -> void:
+	var foe := _opponent()
+	var ahead := (foe.global_position.x - global_position.x) * facing if foe else -1.0
+	if ahead > 0.0 and ahead <= attack.teleport_front_range:
+		_teleport_to(false)
+	else:
+		_blink(facing * attack.teleport_step)
+
+
+## 떠난 자리에 잔상을 남기고 옆으로 옮긴다. 몸(BodyCollision)은 서로 통과하므로 벽에서만 멈춘다.
+func _blink(distance: float) -> void:
+	if afterimage_color.a > 0.0:
+		Afterimage.leave(self, afterimage_color, 0.3)
+	Sfx.play(dash_sfx, self, 0.0, shared_sfx_pitch)
+	move_and_collide(Vector2(distance, 0.0))
 
 
 func _on_hit_landed(target: HurtboxComponent, result: HurtboxComponent.Result, hitbox: HitboxComponent) -> void:

@@ -57,6 +57,8 @@
 [ext_resource type="PackedScene" path="res://actors/player/effects/slash.tscn" id="v_slash"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/slash_full.tscn" id="v_slash_full"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/slash_rise.tscn" id="v_slash_rise"]
+[ext_resource type="PackedScene" path="res://actors/player/effects/slash_diagonal.tscn" id="v_slash_diagonal"]
+[ext_resource type="JSON" path="res://assets/temporary/lab/plyin.bo.body/release.json" id="lab_bo_body"]
 
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(48, 150)
@@ -558,6 +560,34 @@ size = Vector2(120, 120)
 [sub_resource type="RectangleShape2D" id="bz_hitbox_shape"]
 size = Vector2(1280, 225)
 
+[sub_resource type="Resource" id="bo1_body_sheet"]
+script = ExtResource("v_sheet_clip")
+release = ExtResource("lab_bo_body")
+startup = PackedStringArray("ready1:fit")
+active = PackedStringArray("cut1:fit")
+recovery = PackedStringArray("exit1:fit")
+
+[sub_resource type="Resource" id="bo2_body_sheet"]
+script = ExtResource("v_sheet_clip")
+release = ExtResource("lab_bo_body")
+startup = PackedStringArray("ready2:fit")
+active = PackedStringArray("cut2:fit")
+recovery = PackedStringArray("exit2:fit")
+
+[sub_resource type="Resource" id="bo3_body_sheet"]
+script = ExtResource("v_sheet_clip")
+release = ExtResource("lab_bo_body")
+startup = PackedStringArray("ready3:fit")
+active = PackedStringArray("cut3:fit")
+recovery = PackedStringArray("exit3:fit")
+
+[sub_resource type="Resource" id="bo4_body_sheet"]
+script = ExtResource("v_sheet_clip")
+release = ExtResource("lab_bo_body")
+startup = PackedStringArray("ready4:fit")
+active = PackedStringArray("cut4:fit")
+recovery = PackedStringArray("exit4:fit")
+
 [sub_resource type="Resource" id="bz_body_sheet"]
 script = ExtResource("v_sheet_clip")
 release = ExtResource("lab_bz_body")
@@ -659,8 +689,8 @@ shape = SubResource("hurtbox_shape")
 [node name="BO" type="Node2D" parent="Combat" unique_id=744510892 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
 pose = &"slash"
+body_sheet = SubResource("bo1_body_sheet")
 chain_next = NodePath("../BO2")
-active_vfx = ExtResource("v_slash")
 active_sfx = ExtResource("s_slash")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO" unique_id=1966861245]
@@ -742,8 +772,8 @@ polygon = PackedVector2Array(90, -120, 97, -87, 130, -80, 97, -73, 90, -40, 83, 
 [node name="BO2" type="Node2D" parent="Combat" unique_id=164970522 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
 pose = &"slash"
+body_sheet = SubResource("bo2_body_sheet")
 chain_next = NodePath("../BO3")
-active_vfx = ExtResource("v_slash_rise")
 active_sfx = ExtResource("s_slash_strong")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO2" unique_id=1076600666]
@@ -758,8 +788,8 @@ shape = SubResource("bo_hitbox_shape")
 [node name="BO3" type="Node2D" parent="Combat" unique_id=171712952 node_paths=PackedStringArray("chain_next")]
 script = ExtResource("c_attack")
 pose = &"slash"
+body_sheet = SubResource("bo3_body_sheet")
 chain_next = NodePath("../BO4")
-active_vfx = ExtResource("v_slash")
 active_sfx = ExtResource("s_slash")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO3" unique_id=2032902612]
@@ -774,7 +804,8 @@ shape = SubResource("bo_hitbox_shape")
 [node name="BO4" type="Node2D" parent="Combat" unique_id=1267484499]
 script = ExtResource("c_attack")
 pose = &"slash"
-active_vfx = ExtResource("v_slash_rise")
+body_sheet = SubResource("bo4_body_sheet")
+active_vfx = ExtResource("v_slash_diagonal")
 active_sfx = ExtResource("s_slash_strong")
 
 [node name="Hitbox" type="Area2D" parent="Combat/BO4" unique_id=222625117]

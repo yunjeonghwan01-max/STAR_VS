@@ -39,6 +39,20 @@ func _run() -> void:
 	await _until(func() -> bool: return not _boss.is_on_floor(), 20)
 	_check("BO4는 띄움", not _boss.is_on_floor())
 
+	# 1-1. BO4 순간이동: 앞쪽 범위 안의 보스 → 그 앞에서 벰 / 범위 밖·등 뒤 → 앞으로 짧게만
+	await _setup(650.0)
+	hp = _boss.health.hp
+	await _teleport_bo4()
+	_check("BO4: 떨어진 보스 앞에 나타남 (%.0f, 보스 %.0f)" % [_player.position.x, _boss.position.x], absf(_boss.position.x - _player.teleport_distance - _player.position.x) < 5.0 and _player.facing == 1)
+	await _until(func() -> bool: return _boss.health.hp < hp, 20)
+	_check("BO4: 나타나며 적중", _boss.health.hp < hp)
+	for boss_x: float in [1000.0, 250.0]:
+		await _setup(boss_x)
+		var from := _player.position.x
+		await _teleport_bo4()
+		var moved := _player.position.x - from
+		_check("BO4: 보스가 %.0f → 앞으로 짧게만 (%.0f)" % [boss_x, moved], moved >= _player.attack.teleport_step and moved < _player.attack.teleport_step + 25.0 and _player.facing == 1)
+
 	# 2. 헛친 BO는 다음 타로 안 넘어감 (후딜 끝까지), 끝나면 다시 첫 타
 	await _setup(1000.0)
 	bo = _player.o_b
@@ -209,6 +223,13 @@ func _setup(boss_x: float) -> void:
 	_player.set_facing(1)
 	_boss.set_facing(-1)
 	await _frames(4)
+
+
+## BO4를 바로 시작해 순간이동한 프레임까지.
+func _teleport_bo4() -> void:
+	var bo4: Attack = _player.get_node("Combat/BO4")
+	_player.start_attack(bo4)
+	await _until(func() -> bool: return bo4.frame >= bo4.teleport_frame, 20)
 
 
 func _tap(action: StringName) -> void:

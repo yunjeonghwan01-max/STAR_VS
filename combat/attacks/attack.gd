@@ -48,6 +48,9 @@ enum Phase { NONE, STARTUP, ACTIVE, RECOVERY }
 @export var rehit_interval: int = 0
 ## 이 프레임(1부터)에 Fighter가 상대 뒤로 순간이동하고 돌아선다. 0이면 안 함.
 @export var teleport_frame: int = 0
+## 0보다 크면 teleport_frame에 상대 뒤가 아니라 앞으로 (BO4): 바라보는 쪽 이 거리(px) 안에 상대가 있으면 그 앞, 없으면 teleport_step만큼만 앞으로.
+@export var teleport_front_range: float = 0.0
+@export var teleport_step: float = 0.0
 ## true면 선딜 동안 무적 (RIT의 첫 동작 — 맞지 않고, 판정이 나오는 순간부터 맞을 수 있다).
 @export var invincible_startup: bool = false
 ## true면 판정 구간 동안에도 무적 (IF+ 돌진). 후딜은 무적 아님.

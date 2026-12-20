@@ -2,8 +2,8 @@ extends SceneTree
 
 ## 기술 하나를 실제 아레나에서 쓰고 공격 프레임마다 화면을 저장한다 (창이 잠깐 뜸, 헤드리스 불가). V 비교 후보가 있으면 후보마다.
 ## 보통 .claude/kinetic/kinetic.py film이 부르고, 그 결과를 한 장의 그림 띠로 모은다.
-## 실행: godot --path . -s res://toolkit/capture_attack.gd -- <결과 폴더> <기술 노드 이름> [boss] [air=픽셀] [gap=픽셀]
-##   boss = 보스의 기술 / air = 시작 높이 / gap = 상대와의 거리 (기본 750, 맞히는 장면은 100 안팎)
+## 실행: godot --path . -s res://toolkit/capture_attack.gd -- <결과 폴더> <기술 노드 이름> [boss] [chain] [air=픽셀] [gap=픽셀]
+##   boss = 보스의 기술 / chain = 맞히면 다음 타(chain_next)로 바로 이어감 / air = 시작 높이 / gap = 상대와의 거리 (기본 750, 맞히는 장면은 100 안팎)
 
 ## 노드들의 _process가 끝나고 다시 그리기 요청까지 처리된 뒤에 부른다. 창이 가려지면 엔진이 그리기를 멈추므로 직접 그린다.
 class Camera extends Node:
@@ -72,6 +72,8 @@ func _run() -> void:
 		var after := 0
 		while after < 5:
 			var image: Image = await camera.shot
+			if "chain" in args and user.attack and user.attack.landed and user.attack.chain_next and user.hitstop == 0:
+				user.start_attack(user.attack.chain_next)
 			var now := user.attack
 			var key := "%s %d" % [now.name, now.frame] if now else "끝 %d" % after
 			if now == null:
@@ -82,7 +84,7 @@ func _run() -> void:
 			var file := "v%d_%03d.png" % [v, log.filter(func(e: Dictionary) -> bool: return e.v == v).size()]
 			image.save_png(out.path_join(file))
 			log.append({"v": v, "file": file, "attack": String(now.name) if now else "", "frame": now.frame if now else 0,
-				"phase": Attack.Phase.keys()[now.phase] if now else "END", "x": user.global_position.x, "y": user.global_position.y})
+				"phase": Attack.Phase.keys()[now.phase] if now else "END", "x": user.global_position.x, "y": user.global_position.y, "foe_x": foe.global_position.x})
 	var file := FileAccess.open(out.path_join("log.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(log))
 	file.close()

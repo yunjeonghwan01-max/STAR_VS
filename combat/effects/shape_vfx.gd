@@ -13,8 +13,9 @@ extends Vfx
 ##   RING    충격파 — 퍼지는 고리 (flat으로 납작하게)
 ##   SHIELD  막음 — 앞쪽 원호 + 튀는 불티 count개 (가드·슈퍼아머, RIT 패링 불꽃)
 ##   STREAK  궤적 — 지나온 자리를 잇는 꼬리 (투사체, 돌진, 낙하)
+##   DIAGONAL 사선 베기 — 판정 범위를 뒤쪽 아래 → 앞쪽 위로 지르는 곧은 빛줄기. 처음부터 다 보이고 가늘어진다 (첫 프레임에 히트스톱이 걸려도 온전하게)
 
-enum Shape { SLASH, THRUST, RUSH, BEAM, GATHER, BURST, RING, SHIELD, STREAK }
+enum Shape { SLASH, THRUST, RUSH, BEAM, GATHER, BURST, RING, SHIELD, STREAK, DIAGONAL }
 
 @export var shape: Shape = Shape.BURST
 @export var look: Look = Look.PRISM
@@ -110,6 +111,8 @@ func _draw() -> void:
 			_draw_shield(colors, t)
 		Shape.STREAK:
 			_draw_streak(colors, t, grow)
+		Shape.DIAGONAL:
+			_draw_diagonal(colors, t, grow)
 
 
 func _fade(t: float, from: float) -> float:
@@ -150,6 +153,23 @@ func _draw_slash(c: Array[Color], t: float, grow: float) -> void:
 			var dir := Vector2.from_angle(lerpf(a0, a1, _hash(_seed + i)))
 			var at := pivot + dir * (outer - width * 0.5) + dir * t * 40.0 + Vector2(0, -t * 50.0)
 			draw_circle(at, (3.0 + 2.0 * _hash(_seed + i + 9)) * (1.0 - t) * grow, _alpha(c[2] if i % 2 else c[3], a))
+
+
+func _draw_diagonal(c: Array[Color], t: float, grow: float) -> void:
+	var r := reach()
+	var along := Vector2(r.size.x, -r.size.y) * 0.5
+	var from := r.get_center() - along * 1.9
+	var to := r.get_center() + along * 2.4 * size
+	from = from.lerp(to, t * t)  # 꼬리가 위로 빨려 올라간다
+	var middle := from.lerp(to, 0.6)
+	var side := (to - from).normalized().orthogonal() * r.size.y * 0.1 * (1.0 - t) * size * grow
+	for layer: Array in [[c[0], 1.35], [c[1], 1.0], [c[2], 0.5]]:
+		var half: Vector2 = side * layer[1]
+		if half.length() > 0.5:
+			draw_colored_polygon(PackedVector2Array([from, middle + half, to, middle - half]), _alpha(layer[0], _fade(t, 0.6)))
+	var tip := 34.0 * (1.0 - t) * size
+	draw_sparkle(middle, tip + 4.0, 0.18, 0.0, _alpha(c[0], 1.0 - t))
+	draw_sparkle(middle, tip, 0.18, 0.0, _alpha(c[2], 1.0 - t))
 
 
 func _draw_thrust(c: Array[Color], start: Vector2, end_x: float, width: float, t: float, a_scale: float) -> void:
