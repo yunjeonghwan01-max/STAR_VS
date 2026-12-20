@@ -45,7 +45,7 @@ def label(x,y,s,size,color='#e3ebfe',font='malgunbd'):
     d.text((x,y),s,font=ImageFont.truetype('C:/Windows/Fonts/'+font+'.ttf',size),fill=color)
 label(40,24,'PLYIN    /    BO',54,font='bahnschrift')
 label(1930,38,'STAR    /    MOTION STUDY',28,'#8fb6e0','consola')
-for i,(f,s) in enumerate(zip([1,3,14,25,38],['낮은 준비','짧은 올려베기','찔러 넣기','내려베기','띄우기'])):
+for i,(f,s) in enumerate(zip([1,3,14,25,38],['낮은 준비','짧은 올려베기','정면 내려베기','허리 사선베기','올려 띄우기'])):
     x=32+i*464
     d.rectangle((x,115,x+451,625),'#132138')
     d.line((x+18,545,x+432,545),'#455779',2)

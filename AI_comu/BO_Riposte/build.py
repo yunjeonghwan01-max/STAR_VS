@@ -21,7 +21,7 @@ def cell(p,lag,reach=1,lift=(0,0),release=0):
     assert grounded.getbbox()[0]>0 and grounded.getbbox()[1]>0
     return grounded
 
-def trace(im,k,past,reach,kind):
+def trace(im,k,past,reach):
     # Small, tapered blade edge. Keep the two hands clear.
     s=3
     ink=Image.new('RGBA',(im.width*s,im.height*s))
@@ -31,18 +31,16 @@ def trace(im,k,past,reach,kind):
         a=math.radians(angle)
         return (s*(x+off[0]-r*math.cos(a)),s*(y+off[1]-r*math.sin(a)))
     R=88*reach
-    if kind==2:
-        for i in (-1,1):
-            x,y=point(0,R)
-            d.polygon([(x,y+i*2*s),(x+46*s,y+i*6*s),(x+22*s,y+i*2*s)],(89,209,255,164))
-    else:
-        for i in range(40):
-            q=i/40
-            r=R-14*q*q
-            d.polygon([point(q,17+q*(r-17)),point(q,r),point(q+.025,r),point(q+.025,17+q*(r-17))],(46,158,248,int(112*(1-q))))
-            d.line([point(q,r),point(q+.025,r)],(139,225,255,int(235*(1-q))),4)
-        for r in (.68,.87):
-            d.line([point(i/80,r*R) for i in range(32)],(162,235,255,130),2)
+    # Draw a narrow crescent following the edge, tapering into the previous pose.
+    assert abs(k[-1]-past[-1])>30
+    for i in range(64):
+        q=i/64
+        r=R-11*q*q
+        width=(1-q)*(12+12*math.sin(q*math.pi))
+        d.polygon([point(q,r-width),point(q,r),point(q+1/64,r),point(q+1/64,r-width)],
+                  (53,165,246,int(123*(1-q))))
+        d.line([point(q,r),point(q+1/64,r)],(187,239,255,int(255*(1-q*q))),4)
+    d.line([point(i/100,R-5-i*.07) for i in range(42)],(124,213,255,140),2)
     return Image.alpha_composite(ink.resize(im.size,Image.Resampling.LANCZOS),im)
 
 def export():
@@ -58,16 +56,16 @@ def export():
     # Phase breaks also serve as exit points if no following input was buffered.
     clips=[
      ([ready,guard,c(mix(0,1,.46),4,.84,(2,0))],
-      trace(a,keys[1],mix(0,1,.22),.92,1),
-      [c(mix(1,2,.23),17,.84),c(keys[2],12,.9),c(mix(2,9,.56),9,.92,(4,0)),back,rest,ready,idle]),
-     ([c(mix(1,2,.44),17,.83),c(keys[2],13,.85),c(mix(2,3,.42),10,.89,(4,0))],
-      trace(b,keys[3],keys[2],.90,2),
-      [c(mix(3,2,.12),30,.92),c(mix(3,2,.43),25,.91,(4,0)),c(keys[2],18,.86),back,rest,ready,idle]),
-     ([c(mix(3,4,.45),28,.91,(0,4)),c(keys[4],17,.95),c(mix(4,5,.32),9,.95)],
-      trace(h,keys[5],mix(4,5,.30),.92,3),
+      trace(a,keys[1],mix(0,1,.22),.92),
+      [c(mix(1,2,.23),17,.84),c(mix(1,9,.35),12,.92),c(mix(1,9,.72),9,.92,(4,0)),back,rest,ready,idle]),
+     ([c(mix(1,2,.60),15,.95),c(keys[2],11,.98),c(mix(2,3,.55),11,.96,(4,0))],
+      trace(b,keys[3],mix(2,3,.27),.90),
+      [c(mix(3,6,.21),22,.92),c(mix(3,9,.40),17,.94,(4,0)),c(mix(3,9,.75),10,.94),back,rest,ready,idle]),
+     ([c(mix(3,4,.26),21,.85,(0,3)),c(keys[4],14,.78),c(mix(4,5,.38),10,.88)],
+      trace(h,keys[5],mix(4,5,.19),.92),
       [c(mix(5,6,.32),27,.94),c(keys[6],18,.92),c(mix(6,0,.38),12,.91,(4,0)),guard,rest,ready,idle,idle]),
      ([c(mix(5,6,.45),26,.93,(5,0)),c(keys[6],20,.95),c(mix(6,7,.22),12,.92,(0,3)),c(mix(6,7,.54),10,.83,(2,0))],
-      trace(rise,keys[7],mix(6,7,.37),.97,4),
+      trace(rise,keys[7],mix(6,7,.37),.97),
       [c(mix(7,8,.75),29,.96),c(keys[8],22),c(mix(8,9,.18),17),c(mix(8,9,.37),11,.98,(4,0)),
        c(mix(8,9,.64),8,.94,(6,0)),back,rest,ready,idle,idle])]
     frames=[]
@@ -84,7 +82,7 @@ def export():
     sheet=Image.new('RGBA',(272*cols,248*rows))
     for i,f in enumerate(frames):sheet.paste(f,(272*(i%cols),248*(i//cols)))
     sheet.save('body.png')
-    data=dict(schema=1,kind='body',effect_id='plyin.bo.riposte',revision='01',effect=dict(fps=30,frames=len(frames),
+    data=dict(schema=1,kind='body',effect_id='plyin.bo.riposte',revision='02',effect=dict(fps=30,frames=len(frames),
               grid=[cols,rows],cell=[272,248],pivot=[167,236],faces='left',segments=segments,
               layers=[dict(id='body',pages=['body.png'])]))
     Path('release.json').write_text(json.dumps(data,indent=2)+'\n',encoding='utf8')

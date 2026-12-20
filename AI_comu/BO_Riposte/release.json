@@ -2,7 +2,7 @@
   "schema": 1,
   "kind": "body",
   "effect_id": "plyin.bo.riposte",
-  "revision": "01",
+  "revision": "02",
   "effect": {
     "fps": 30,
     "frames": 49,
