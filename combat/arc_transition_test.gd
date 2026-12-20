@@ -72,10 +72,10 @@ func _test_plyin_exit() -> void:
 	await _skill(&"down")
 	await _until(func() -> bool: return _level.get_node(^"Projectiles").get_child_count() > 0, 30)
 	await _tap(&"player_counter")
-	var shot: Node2D = _level.get_node(^"Projectiles").get_child(0)
-	var x := shot.global_position.x
+	var shot: Projectile = _level.get_node(^"Projectiles").get_child(0)
+	var age: int = shot.age
 	await _frames(5)
-	_check("FL → ARC: 빛줄기는 계속 날아감 (%.0f → %.0f)" % [x, shot.global_position.x], _player.state == Fighter.State.ARC and is_instance_valid(shot) and shot.global_position.x > x)
+	_check("FL → ARC: 빛은 계속 흐름 (%d → %d)" % [age, shot.age if is_instance_valid(shot) else -1], _player.state == Fighter.State.ARC and is_instance_valid(shot) and shot.age > age)
 	# A 스타일 ARC → STYLE(AB) 전환도 같은 길
 	await _tap(&"player_style")
 	await _arc_exit_frame()

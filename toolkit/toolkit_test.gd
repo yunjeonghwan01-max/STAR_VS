@@ -50,7 +50,14 @@ func _run(counter: Node) -> void:
 	other.release = load("res://combat/effects/sheet_fixture/release.json")
 	other.active = PackedStringArray(["emit:loop"])
 	fx.stretch_from = 0  # 시험용 시트는 왼쪽을 보는 그림이라 늘리기를 못 쓴다
+	# 설정 파일의 수치 후보가 실제로 들어왔고, 적힌 속성이 그 기술에 있는지
+	var tuned: Attack = level.get_node("Actors/Player/Combat/" + toolkit.compare_attack)
+	if toolkit.compare_values.is_empty() or not toolkit.compare_values.all(func(values: Dictionary) -> bool:
+			return values.keys().all(func(key: String) -> bool: return key == "name" or key in tuned)):
+		ok = false
+		print("[ToolkitTest] 실패: 수치 후보 %s" % [toolkit.compare_values])
 	toolkit.compare_attack = &"BZ"
+	toolkit.compare_values = [] as Array[Dictionary]
 	toolkit.compare_sheets = [other, null] as Array[SheetClip]
 	toolkit.compare_effects = [null, other] as Array[SheetClip]
 	var seen := []
@@ -61,6 +68,22 @@ func _run(counter: Node) -> void:
 	if seen != [[other, effect, effect.layer_count()], [body, other, other.layer_count()], [body, effect, effect.layer_count()]]:
 		ok = false
 		print("[ToolkitTest] 실패: 그림 비교 %s" % [seen])
+	# V: 수치 비교 — 후보 값이 들어가고, 다음 후보에 없는 속성과 한 바퀴 뒤에는 파일값으로 돌아오는지
+	var fl: Attack = level.get_node(^"Actors/Player/Combat/FL")
+	var seconds: float = fl.trace_seconds
+	var bounces: int = fl.bounces
+	toolkit.compare_attack = &"FL"
+	toolkit.compare_sheets = [] as Array[SheetClip]
+	toolkit.compare_effects = [] as Array[SheetClip]
+	toolkit.compare_values = [{"name": "a", "trace_seconds": 1.5}, {"name": "b", "bounces": 3}] as Array[Dictionary]
+	seen = []
+	for i in 3:
+		_key(KEY_V)
+		await _frames(3)
+		seen.append([fl.trace_seconds, fl.bounces])
+	if seen != [[1.5, bounces], [seconds, 3], [seconds, bounces]]:
+		ok = false
+		print("[ToolkitTest] 실패: 수치 비교 %s" % [seen])
 	level.queue_free()
 	print("[ToolkitTest] OK" if ok else "[ToolkitTest] FAIL")
 	quit(0 if ok else 1)

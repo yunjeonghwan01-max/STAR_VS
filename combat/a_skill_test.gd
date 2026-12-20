@@ -3,8 +3,9 @@ extends SceneTree
 ## STEP 3 A 스타일 스킬 자가검사 (실제 아레나 사각형 안에서):
 ##   BZ - 광선 판정 = 그림 범위, 맵 끝 가까이의 적도 맞음, 맞은 적은 제자리 고정(공중 포함),
 ##        정상 종료·시전자 피격에서 구속이 풀림, 한번 쏘면 끝까지(ARC·STYLE·기술 캔슬 불가) / 선딜만 ARC 취소 / 끝나기 직전 선입력
-##   FL - 첫 구간은 앞으로 똑바로, 맵 끝에서 무작위 각도 반사 4번 → 다음 맵 끝에서 사라짐, 같은 벽 연속 반사 없음,
-##        반사마다 다시 맞힐 수 있음, 같은 시드 = 같은 경로, 맞은 적 고정, 발사 전에 끊기면 빛줄기 없음
+##   FL - 첫 구간은 앞으로 똑바로, 순회 타격 한 번 + 고정 → 작렬 타격 한 번 (빛이 여러 번 지나도), 작렬까지 안 풀림,
+##        반사 횟수·맵 안·같은 벽 연속 없음, 경로 길이가 달라도 같은 시간에 작렬, 같은 시드 = 같은 경로, 완전 무작위보다 고르게 퍼짐,
+##        벽에 붙어 쏴도 맵 안, 발사 전에 끊기면 빛 없음, 순회를 ARC가 받아내면 작렬 없음
 ##   SR - 뛰어올라 등 뒤에서 별빛, 시전이 끝나도 별빛은 남음, 공중 별빛 시간차 폭발, 바닥 별빛은 지뢰로 남아 닿으면 폭발,
 ##        날아가는 별빛이 적에 닿으면 바로 폭발, 선딜에 끊기면 별빛 없음
 ##   ULT 자원 - 준 피해·받은 피해로 참 (투사체 포함)
@@ -192,56 +193,89 @@ func _test_fl() -> void:
 	_check("A 아래 SKILL → FL", _player.attack == fl)
 	var beam: Projectile = await _wait_projectile(&"FL")
 	if beam == null:
-		_check("FL 빛줄기가 나감", false)
+		_check("FL 빛이 나감", false)
 		return
-	_check("FL 첫 구간은 앞으로 똑바로 %s" % beam.velocity.normalized(), beam.velocity.normalized().is_equal_approx(Vector2.RIGHT))
+	_check("FL 첫 구간은 앞으로 똑바로 (%s → %s)" % [beam.points[0], beam.points[1]], beam.points[0].y == beam.points[1].y and beam.points[1].x > 1270.0)
+	var took: Array[int] = []
+	_boss.hurtbox.hit_received.connect(func(hitbox: HitboxComponent, _r: HurtboxComponent.Result) -> void: took.append(hitbox.damage))
 	await _until(func() -> bool: return _boss.health.hp < hp, 30)
 	var at := _boss.position
-	await _frames(10)
-	_check("FL에 맞은 보스는 그 자리에 고정 (%s)" % Fighter.State.keys()[_boss.state], _boss.state == Fighter.State.HITSTUN and _boss.position.distance_to(at) < 1.0)
+	var freed := false
+	while beam.step < beam.Step.FADE:
+		freed = freed or _boss.state != Fighter.State.HITSTUN
+		await _frames(1)
+	_check("FL 순회 타격 → 작렬 타격 (%s), 작렬까지 그 자리에 고정" % [took], took.slice(-1) == [fl.burst.damage] and hp - _boss.health.hp == fl.hitbox.damage + fl.burst.damage and not freed and _boss.position.distance_to(at) < 1.0)
 
-	# 2. 반사 24발 (시드 0~23 + 시드 0 한 번 더): 4번 반사 뒤 사라짐, 같은 벽 연속 반사 없음, 반사 때 다시 맞힐 수 있음
-	await _setup(900.0)
+	# 2. 빛이 여러 번 지나는 구석의 보스도 한 발에 두 번만 (순회 1 + 작렬 1), 작렬은 항상 같은 시각
+	await _setup(1180.0)
 	fl = _player.skill_down_a
 	fl.orient(1)
-	var normals := []
-	var points := []
-	var done := [0]
-	var reset_ok := [true]
-	var seeds := range(24) + [0]
-	for i in seeds.size():
-		normals.append([])
-		points.append([])
-		fl.rng.seed = seeds[i]
+	var box := Rect2(2, 2, 1276, 636).grow(0.5)
+	var paths: Array[PackedVector2Array] = []
+	var plain: Array[PackedVector2Array] = []
+	var totals := []
+	var burst_ages := []
+	for s in range(6) + [0]:
+		hp = _boss.health.hp
+		fl.rng.seed = s
 		fl._on_strike()
 		var shot: Projectile = _projectiles(&"FL").back()
-		shot.bounced.connect(func(point: Vector2, normal: Vector2) -> void:
-			normals[i].append(normal)
-			points[i].append(point)
-			reset_ok[0] = reset_ok[0] and shot.hitbox.hit_targets.is_empty())
-		shot.tree_exited.connect(func() -> void: done[0] += 1)
-	await _until(func() -> bool: return done[0] == seeds.size(), fl.lifetime + 20)
-	var counts := normals.map(func(n: Array) -> int: return n.size())
-	_check("FL 24발 모두 4번 반사 뒤 맵 끝에서 사라짐 %s" % [counts], counts.all(func(c: int) -> bool: return c == fl.bounces))
-	var same_wall := 0
-	for n in normals:
-		for k in range(1, n.size()):
-			if n[k].is_equal_approx(n[k - 1]):
-				same_wall += 1
-	_check("FL 같은 벽 연속 반사 없음 (%d번)" % same_wall, same_wall == 0)
-	_check("FL 반사할 때마다 다시 맞힐 수 있음 (맞힌 대상 기록 초기화)", reset_ok[0])
-	_check("FL 같은 시드 = 같은 반사 경로", points[0] == points[seeds.size() - 1] and not points[0].is_empty())
-	var spread := normals.any(func(n: Array) -> bool: return n.size() > 1 and not n[1].is_equal_approx(normals[0][1]))
-	_check("FL 시드가 다르면 다른 경로 (무작위 각도)", spread)
+		paths.append(shot.points)
+		shot.burst.connect(func() -> void: burst_ages.append(shot.age))
+		await _until(func() -> bool: return _projectiles(&"FL").is_empty(), 90)
+		totals.append(hp - _boss.health.hp)
+	_check("FL 한 발에 순회·작렬 한 번씩 %s" % [totals], totals.all(func(d: int) -> bool: return d == fl.hitbox.damage + fl.burst.damage))
+	_check("FL 경로 길이와 상관없이 같은 시각에 작렬 %s" % [burst_ages], burst_ages.size() == 7 and burst_ages.all(func(a: int) -> bool: return a == burst_ages[0]))
+	_check("FL 같은 시드 = 같은 경로, 다른 시드 = 다른 경로", paths[0] == paths[6] and paths[0] != paths[1])
 
-	# 3. 발사 전(선딜)에 끊기면 빛줄기 없음
+	# 3. 경로 24발: 반사 횟수, 맵 안, 같은 벽 연속 없음, 완전 무작위보다 고르게
+	paths.clear()
+	var coverage := Vector2.ZERO
+	for s in 24:
+		for tuned in [true, false]:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = s
+			var path := FLPath.generate(Vector2(365, 535), 1, box.grow(-0.5), fl.bounces, deg_to_rad(fl.bounce_spread_deg), fl.path_candidates if tuned else 1, fl.path_tries if tuned else 1, rng)
+			(paths if tuned else plain).append(path)
+			coverage[0 if tuned else 1] += FLPath.measure(path, box).coverage / 24.0
+	var sound := func(path: PackedVector2Array) -> bool:
+		for i in path.size() - 1:
+			var a := path[i]
+			var b := path[i + 1]
+			if not box.has_point(b) or (a.x == b.x and (a.x < 3.0 or a.x > 1277.0)) or (a.y == b.y and (a.y < 3.0 or a.y > 637.0)):
+				return false
+		return path.size() == fl.bounces + 2
+	_check("FL 경로: 반사 %d번, 맵 안, 같은 벽 연속 없음" % fl.bounces, (paths + plain).all(sound))
+	_check("FL 경로가 완전 무작위보다 고르게 퍼짐 (채움 %.2f > %.2f)" % [coverage.x, coverage.y], coverage.x > coverage.y + 0.1)
+
+	# 4. 벽에 붙어 벽 쪽으로 쏴도 (손끝은 벽 속) 경로는 맵 안
+	_player.position.x = 1250.0
+	await _frames(2)
+	fl.orient(1)
+	fl._on_strike()
+	var near_wall: PackedVector2Array = _projectiles(&"FL").back().points
+	_check("FL 벽에 붙어 쏴도 맵 안 %s" % [near_wall], Array(near_wall).all(func(p: Vector2) -> bool: return box.has_point(p)))
+
+	# 5. 순회를 ARC로 받아내면 작렬 없이 사라짐, 피해 없음
+	await _setup(700.0)
+	fl = _player.skill_down_a
+	fl.orient(1)
+	hp = _boss.health.hp
+	_boss.start_arc()
+	await _until(func() -> bool: return _boss.is_arc_active(), 30)
+	fl._on_strike()
+	await _until(func() -> bool: return _projectiles(&"FL").is_empty(), 10)
+	await _frames(20)
+	_check("FL을 ARC로 받아냄 → 작렬 없음, 보스 피해 %d" % (hp - _boss.health.hp), hp == _boss.health.hp)
+
+	# 6. 발사 전(선딜)에 끊기면 빛 없음
 	await _setup(900.0)
 	fl = _player.skill_down_a
 	_player.start_attack(fl)
 	await _frames(3)
 	_player.hurtbox.receive_hit(_boss.o.hitbox)
 	await _frames(fl.startup + 5)
-	_check("FL 선딜에 끊김 → 빛줄기 없음", _projectiles(&"FL").is_empty())
+	_check("FL 선딜에 끊김 → 빛 없음", _projectiles(&"FL").is_empty())
 
 
 func _test_sr() -> void:

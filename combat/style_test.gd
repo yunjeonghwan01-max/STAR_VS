@@ -147,7 +147,8 @@ func _run() -> void:
 	# 7. A에서 쏜 FL이 AB 뒤 B 기술(SN) 중에 맞아도: 쏜 사람 = 플라인, 기술 = FL, FL의 피해
 	await _setup(1700.0, 0)
 	var fl: Attack = _player.skill_down_a
-	fl.speed = 1200.0  # SN이 시작된 뒤에 닿도록 늦춤
+	fl.bounces = 0  # 첫 구간만, SN이 시작된 뒤에 닿도록 늦춤
+	fl.trace_seconds = 1.2
 	var hits := []
 	_boss.hurtbox.hit_received.connect(func(hitbox: HitboxComponent, _r: HurtboxComponent.Result) -> void:
 		var shot := hitbox.get_parent() as Projectile  # 탄은 맞히면 사라지므로 그 순간에 기록한다

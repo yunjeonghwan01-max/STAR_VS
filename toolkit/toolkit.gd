@@ -13,7 +13,7 @@ extends CanvasLayer
 ##   F8       보스 AI 기분 강제 순환 (STALK → RAMPAGE 폭주 → GLOAT 여유 → STALK) — AI 모드일 때
 ##   8        두 Fighter의 궁극기 자원(ULT)을 가득 채움 (SG 시험용)
 ##   M        BGM 후보 곡 순환 (후보가 여러 개일 때, 재시작해도 유지)
-##   V        그림 비교: 기술 하나(compare_attack)의 LAB 몸 그림·이펙트를 순환 (지금 것 → 후보들), 재시작하면 지금 것
+##   V        비교: 기술 하나(compare_attack)의 LAB 몸 그림·이펙트·수치(compare_values)를 순환 (지금 것 → 후보들), 재시작하면 지금 것
 ##   7        템포 프리셋 순환 (파일값 → 묵직 → 아주 묵직) — 두 Fighter 모두, 재시작하면 파일값
 ##   0 / 패드 왼쪽 스틱 누르기   역할 바꾸기: 내가 보스를 조작하고 플라인은 AI (다시 누르면 원래대로, 재시작해도 유지)
 ##   5        재시작 / 패드 Minus 길게 누르기(restart_hold_time초)
@@ -31,6 +31,8 @@ extends CanvasLayer
 @export var compare_attack: StringName
 @export var compare_sheets: Array[SheetClip]
 @export var compare_effects: Array[SheetClip]
+## 수치 후보: {"name": 화면에 뜰 이름, 기술의 속성 이름: 값, …}. 후보에 없는 속성은 파일값으로 돌아간다.
+@export var compare_values: Array[Dictionary]
 @export var hud_color: Color = Color.WHITE
 
 var _frame_advance := false
@@ -39,7 +41,7 @@ var _restart_hold_start := -1
 var _restart_fired := false
 var _tempo_index := 0
 var _compare_index := 0
-var _compare_original := {}  # Attack·SheetVfx → 원래 그림
+var _compare_original := {}  # Attack·SheetVfx → 원래 그림, [Attack, "values"] → 원래 수치
 var _tempo_saved := {}  # Fighter → 파일값 (처음 바꿀 때 저장)
 
 @onready var debug_hud: Control = $DebugHud
@@ -109,9 +111,9 @@ func cycle_tempo() -> void:
 		print("[Toolkit] 템포: %s — %s 경직 ×%.2f, 히트스톱 ×%.2f, 기술 속도 ×%.2f, 에어본 ×%.2f" % [tempo_label(), fighter.name, t.x, t.y, t.z, t.w])
 
 
-## 비교할 그림을 다음 후보로. 기술을 쓰는 중이면 그 순간부터 바뀐다.
+## 비교할 그림·수치를 다음 후보로. 기술을 쓰는 중이면 그 순간부터 바뀐다.
 func cycle_body() -> void:
-	var count := maxi(compare_sheets.size(), compare_effects.size())
+	var count := compare_count()
 	if count == 0:
 		return
 	_compare_index = (_compare_index + 1) % (count + 1)
@@ -126,8 +128,29 @@ func cycle_body() -> void:
 			var effect := _candidate(compare_effects, fx, fx.sheet)
 			if effect != fx.sheet:
 				fx.swap(effect)
-		compare_label.text = "%s %s" % [compare_attack, "ABCDEFGH"[_compare_index]]
+		compare_label.text = "%s %s  %s" % [compare_attack, "ABCDEFGH"[_compare_index], _apply_values(attack)]
 		compare_label.visible = true
+
+
+func compare_count() -> int:
+	return maxi(maxi(compare_sheets.size(), compare_effects.size()), compare_values.size())
+
+
+## 지금 번호의 수치 후보를 기술에 넣고 그 이름을 돌려준다. 다음에 쏠 때부터 바뀐다.
+func _apply_values(attack: Attack) -> String:
+	var saved: Dictionary = _compare_original.get_or_add([attack, "values"], {})
+	for key in saved:
+		attack.set(key, saved[key])
+	if compare_values.is_empty() or _compare_index > compare_values.size():
+		return ""
+	if _compare_index == 0:
+		return "파일값"
+	var values := compare_values[_compare_index - 1]
+	for key in values:
+		if key != "name":
+			saved.get_or_add(key, attack.get(key))
+			attack.set(key, values[key])
+	return values.get("name", "")
 
 
 ## 지금 번호의 후보. 없으면 owner의 원래 그림 (처음 볼 때 current로 기억한다).

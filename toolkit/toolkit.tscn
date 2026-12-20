@@ -5,7 +5,7 @@
 
 [node name="Toolkit" type="CanvasLayer" unique_id=758752430]
 script = ExtResource("1_duuuy")
-compare_attack = &"BZ"
+compare_attack = &"FL"
 
 [node name="DebugHud" type="Control" parent="." unique_id=1706030576]
 layout_mode = 3
@@ -25,5 +25,5 @@ offset_bottom = 127.0
 visible = false
 offset_left = 16.0
 offset_top = 680.0
-offset_right = 200.0
+offset_right = 600.0
 offset_bottom = 706.0

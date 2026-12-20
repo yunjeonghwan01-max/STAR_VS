@@ -1,61 +1,89 @@
 extends Projectile
 
-## FL 빛줄기. 관통하며 날아가다 맵 끝(world 충돌)에 닿은 순간, 그 벽의 법선 ±spread 안의 무작위 방향으로 반사한다.
-## 반사할 때마다 같은 대상을 다시 칠 수 있다(저글링). 반사가 남지 않았으면 그 맵 끝에서 사라진다.
-## 같은 벽에 붙어 연속 반사하지 않게: 반사점에서 벽 밖으로 WALL_GAP만큼 띄우고, 새 방향은 항상 벽에서 멀어진다.
-## 모서리에서 바로 전 벽으로 되돌아가는 방향이 나오면 접선 성분을 뒤집어 모서리를 빠져나간다.
-## 지나온 경로는 Trail(Line2D, top_level)로 남는다.
+## FL 빛. 이미 정해진 경로(points)를 trace_frames 동안 훑고, 끝에 닿은 직후 경로 전체가 한꺼번에 작렬한 뒤 잔광으로 사라진다.
+##   TRACE 훑는 중 — 지나온 경로에 순회 타격 (대상마다 한 번)
+##   HOLD  멈칫 — 순회 타격은 아직 켜져 있음 (마지막 구간에 닿은 적까지)
+##   BURST 작렬 — 같은 경로, 성질만 작렬 타격(burst_hit)으로 바꿔 대상마다 다시 한 번
+##   FADE  잔광 — 판정 없음
+## 판정 모양은 지나온 구간마다 캡슐 하나: 한 프레임에 수백 px를 가도 사이의 적을 건너뛰지 않고, 작렬 때는 이미 다 깔려 있다.
+## 시전자의 히트스톱과 상관없이 흐른다 (다른 투사체와 같음). ARC에 받아내지면 작렬 없이 사라진다 (Projectile).
 
-signal bounced(point: Vector2, normal: Vector2)
+signal burst
 
-const WALL_GAP := 2.0
-## 바로 전 반사점에서 이 거리(px) 안에서 다시 반사하면 모서리로 본다.
-const CORNER := 80.0
+enum Step { TRACE, HOLD, BURST, FADE }
 
-var bounces_left := 0
-var spread := 0.0
-var world_mask := 1
-var rng := RandomNumberGenerator.new()
-var _last_normal := Vector2.ZERO
-var _last_point := Vector2.INF
+var points := PackedVector2Array()
+var trace_frames := 12
+var burst_at := 14
+var burst_frames := 4
+var fade_frames := 20
+var radius := 22.0
+var burst_shake := 0.0
+## 작렬 타격의 성질 (쏘는 순간 복사 — HIT_PROPERTIES).
+var burst_hit := {}
 
-@onready var trail: Line2D = $Trail
+var step := Step.TRACE
+var age := 0
+## 빛 머리가 지나고 있는 구간 (points[leg] → points[leg + 1]). 머리 = global_position.
+var leg := 0
+var _leg_start := 0.0
+var _shapes: Array[CollisionShape2D] = []
 
 
 func _launched() -> void:
 	super()
 	pierce = true
-	trail.points = PackedVector2Array([global_position, global_position])
+	# 판정은 쏜 자리에 두고 머리만 움직인다
+	hitbox.top_level = true
+	hitbox.global_position = global_position
 
 
-func _move(delta: float) -> void:
-	var space := get_world_2d().direct_space_state
-	var remaining := velocity.length() * delta
-	for i in 4:  # 한 틱에 모서리에서 여러 번 반사할 수 있다
-		var to := global_position + velocity.normalized() * remaining
-		var hit := space.intersect_ray(PhysicsRayQueryParameters2D.create(global_position, to, world_mask))
-		if hit.is_empty():
-			global_position = to
-			break
-		remaining -= global_position.distance_to(hit.position)
-		global_position = hit.position + hit.normal * WALL_GAP
-		trail.set_point_position(trail.get_point_count() - 1, global_position)
-		if bounces_left <= 0:
-			vanish()
+func _move(_delta: float) -> void:
+	age += 1
+	if step == Step.TRACE:
+		_trace_to(INF if age >= trace_frames else _length() * age / trace_frames)
+		if age >= trace_frames:
+			step = Step.HOLD
+	elif step == Step.HOLD and age >= burst_at:
+		step = Step.BURST
+		for key: StringName in burst_hit:
+			hitbox.set(key, burst_hit[key])
+		hitbox.reset_hits()
+		ShakeCamera.big(get_tree(), burst_shake)
+		burst.emit()
+	elif step == Step.BURST and age >= burst_at + burst_frames:
+		step = Step.FADE
+		hitbox.active = false
+
+
+func _length() -> float:
+	var total := 0.0
+	for i in points.size() - 1:
+		total += points[i].distance_to(points[i + 1])
+	return total
+
+
+## 빛 머리를 경로의 distance(px) 지점까지 옮기며 지나온 구간에 판정을 깐다.
+func _trace_to(distance: float) -> void:
+	while true:
+		var full := points[leg].distance_to(points[leg + 1])
+		global_position = points[leg].move_toward(points[leg + 1], distance - _leg_start)
+		_lay(points[leg], global_position)
+		if distance - _leg_start < full or leg == points.size() - 2:
 			return
-		_bounce(hit.normal)
-	trail.set_point_position(trail.get_point_count() - 1, global_position)
+		_leg_start += full
+		leg += 1
 
 
-func _bounce(normal: Vector2) -> void:
-	bounces_left -= 1
-	var angle := rng.randf_range(-spread, spread)
-	var direction := normal.rotated(angle)
-	if direction.dot(_last_normal) < 0.0 and global_position.distance_to(_last_point) < CORNER:
-		direction = normal.rotated(-angle)
-	velocity = direction * velocity.length()
-	_last_normal = normal
-	_last_point = global_position
-	hitbox.reset_hits()
-	trail.add_point(global_position)
-	bounced.emit(global_position, normal)
+func _lay(from: Vector2, to: Vector2) -> void:
+	if _shapes.size() <= leg:
+		var node := CollisionShape2D.new()
+		node.shape = CapsuleShape2D.new()
+		node.debug_color = HitboxComponent.ACTIVE_COLOR
+		hitbox.add_child(node)
+		_shapes.append(node)
+	var capsule := _shapes[leg].shape as CapsuleShape2D
+	capsule.radius = radius
+	capsule.height = from.distance_to(to) + radius * 2.0
+	_shapes[leg].position = (from + to) / 2.0 - hitbox.global_position
+	_shapes[leg].rotation = (to - from).angle() + PI / 2.0
