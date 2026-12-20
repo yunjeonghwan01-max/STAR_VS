@@ -53,6 +53,16 @@ func _run() -> void:
 	await _frames(1)
 	_check("A 대기 = 맨손 (%s)" % player.animation_player.assigned_animation, player.animation_player.assigned_animation == &"idle")
 	player.style = 1
+	Input.action_press(&"player_move_right")
+	await _frames(2)
+	_check("B 걷기 = 검 (%s)" % player.animation_player.assigned_animation, player.animation_player.assigned_animation == &"walk_b")
+	Input.action_release(&"player_move_right")
+	await _frames(2)
+	Input.action_press(&"player_move_right")  # 빠르게 두 번 = 달리기
+	await _frames(2)
+	_check("B 달리기 = 검 (%s)" % player.animation_player.assigned_animation, player.animation_player.assigned_animation == &"run_b")
+	Input.action_release(&"player_move_right")
+	await _frames(2)
 
 	# 3. 공격 중 맞음 → 자세 대신 경직 애니
 	player.start_attack(bo)
