@@ -1625,3 +1625,16 @@
 - 다음 결정: 4타 전용 키 2장, 3타 D 확정, 판정 범위를 궤적에 맞출지, 3타 넉백 세기.
 - 판정:
 - 디렉터 메모:
+
+### #137 — 2026-12-21 — 세 프로젝트 대청소와 이름 규칙
+- 계기: 디렉터 — 파일과 폴더가 헷갈린다. 다 쓴 것과 고르지 않은 것을 버리고 이름 규칙을 세우자.
+- 이름 규칙: `docs/naming.md` (세 프로젝트 공통). 기술마다 폴더 하나, 후보는 고른 날 나머지를 지운다.
+- 게임: AI_comu의 시안·미리보기(BO_PixelLab, BO_Riposte, gptlab 등), 고르지 않은 소리·BGM·배경 4장·검 시안, 쓰지 않는 관절 파일과 이펙트 GIF/JSON, 화면 캡처 삭제. 디렉터 참고 그림은 `AI_comu/refs/`, 기획 글은 `AI_comu/docs/`. 보스 첫 원본은 `docs/design/refs/`로. AI_comu 전체를 git에서 제외(옛 이름 claude_comu로 적혀 있어 빠져 있었음)하고 Godot import에서도 제외.
+- ANIM LAB d6226cd: 끝난 실험 TASK 01~10과 고르지 않은 BO·BZ 후보 삭제. BZ 원본을 `comu/BZ/`로 모아 `comu/BO/`와 같은 모양으로. 키포즈 도구가 읽던 관절 수치는 `characters/plyin_bz_joints.json`.
+- VFX LAB 9912703: 옛 Effekseer 실험실 `vfx/`, 5색 창, 비교 자료 삭제. `Open_VFX_Lab.cmd`는 바로 Studio를 연다. 채택본을 만드는 부품은 `studio/tools/`로 이동.
+- 되찾는 법: git에 있던 것은 게임 `7d174dd`, ANIM `daa26ee`, VFX `0ba3ded`. git에 없던 것은 Windows 휴지통. 지난 기록에 나오는 `claude_comu/`, `AI_comu/`, `output/` 경로는 이 커밋들 기준으로 읽는다.
+- 검증: 게임 자가검사 31개 통과. ANIM 도구 5개와 게임용 시트 2개의 결과가 정리 전과 파일 단위로 같음. JoInT 저장·불러오기 점검 통과. VFX Studio 검사 117개가 전과 같이 통과(속도 측정은 제외).
+- 한계: 게임에 연결된 그림 이름(STAR_PLAYER_*.png)은 그대로 둠. `comu/BO/3_down/ready_alt.json`은 디렉터가 저장한 자세인데 용도를 몰라 남김. 규칙상 미리 만들어 둔 빈 폴더는 유지.
+- 다음 결정: 빈 폴더를 지울지, ready_alt.json이 필요한지.
+- 판정:
+- 디렉터 메모:

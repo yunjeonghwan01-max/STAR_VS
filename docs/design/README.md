@@ -17,6 +17,7 @@
 | [roadmap.md](roadmap.md) | 시연까지: 수렴 원칙 + 필수/증폭, 일정, 컷 순서 | 공동 |
 | [pipeline_plan.md](pipeline_plan.md) | GAME ↔ VFX LAB ↔ ANIM LAB 통합 계획과 개발 사이클 | 공동 |
 | [open_questions.md](open_questions.md) | 아직 정하지 않은 것 | 공동 |
+| [../naming.md](../naming.md) | 이름과 폴더 규칙 (게임, 두 LAB 공통) | 공동 |
 | [iteration_log.md](iteration_log.md) | 반복 기록. 무엇을 바꿨고, 마음에 들었는지 | AI가 기록, 디렉터가 판정 |
 | `refs/` | 컨셉 일러스트 (Godot import 제외) | 디렉터 |
 

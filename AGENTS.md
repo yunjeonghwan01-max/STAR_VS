@@ -42,6 +42,7 @@ Use these fields internally to define *what to build*. The human does **not** ha
 - Watch for per-frame costs, physics-update costs, stale/freed Node references, and lifecycle issues during scene transitions or deletion.
 - Take special care with `.tscn`/`.tres` serialization — preserve node paths, UIDs, and resource references exactly.
 - Before adding or restructuring Godot scenes, scripts, or resources, read `docs/structure.md`.
+- Before creating any file or folder in the game or either LAB, follow `docs/naming.md`: where things go, how they are named, and deleting the candidates that were not chosen.
 
 ## 5. Reporting
 

@@ -2,7 +2,7 @@ extends SceneTree
 
 ## 생성 시트를 확정 원본에 맞게 다듬는다. 원본 팔레트로 색 맞춤·반투명 제거는 항상, 나머지는 옵션.
 ## 실행: godot --path . --headless -s res://toolkit/sheet_metrics/sheet_cleanup.gd -- <기준.png> <열x행> <시트.png> <열x행> <결과.png> [옵션...]
-##   예: ... -- res://assets/characters/player/STAR_PLAYER_idle.png 3x3 claude_comu/PLYIN_Smash.png 6x1 res://assets/temporary/out.png --outline --shift=26,-7
+##   예: ... -- res://assets/characters/player/STAR_PLAYER_idle.png 3x3 <새 시트>.png 6x1 res://assets/temporary/out.png --outline --shift=26,-7
 ## 기준은 첫 칸만 쓴다. 옵션:
 ##   --outline        바깥 외곽선 색을 원본처럼: 원본에서 "안쪽 색 → 외곽선 색" 짝을 배워, 시트의 어두운 바깥 외곽선을 바꿈.
 ##                    (GPT는 바깥선을 거의 검정으로 그려 무거워 보임. 원본은 옷 색에 맞춘 파랑 계열 선)

@@ -26,7 +26,9 @@
 
 ## 소리 목록
 
-생성: ElevenLabs Sound Effects. 모두 v3다(공식 API, 실험 1·2·3 — 프롬프트는 각 실험의 `raw/generation.json`). 원본과 처리 스크립트는 `claude_comu/sfx/`에 있다(git 제외). 실험 3 선택본은 `lab3/install.py`로 게임에 넣는다(매개변수는 `lab3/install.json`). 처음 v2 소리를 만든 `process.py`는 이제 쓰지 않는다.
+생성: ElevenLabs Sound Effects. 모두 v3다(공식 API, 실험 1·2·3 — 프롬프트는 각 실험의 `raw/generation.json`). 원본과 처리 스크립트는 `AI_comu/sfx/`에 있다(git 제외). 실험 3 선택본은 `lab3/install.py`로 게임에 넣는다(매개변수는 `lab3/install.json`). 처음 v2 소리를 만든 `process.py`는 이제 쓰지 않는다(지움).
+
+**남은 파일 (2026-12-21 정리)**: 게임에 들어간 소리의 원본과 생성 기록(`generation.json`), 아직 고르지 않은 RIT 후보(`lab4/` 전체)만 둔다. 새 소리는 `lab4/`를 복사해서 만든다(`run.py` → `credits.py` → `post.py` → `install.py`). 타이밍을 맞춰 자르는 예시는 `lab3/install.py`. 아래 실험 기록에 나오는 고르지 않은 소리, 비교 페이지, 나머지 스크립트는 지웠다.
 
 **싱크** (실험 3부터): 판정음은 판정 첫 프레임에, 맞힘음은 맞는 순간에 울린다. 그래서 소리의 정점(5ms 포락선)이 그 순간과 겹치도록 정점 앞을 잘랐다. 휘두름은 정점 앞 25ms(1.5f)를 남겼고, 맞힘은 약 10ms다. 실험 1·2의 BO 휘두름 두 개는 아직 정점이 0.11~0.13초 늦다.
 
@@ -66,7 +68,7 @@
 - **API** `POST /v1/sound-generation`: `model_id`(v2 / **v3**), `prompt_influence` 0~1(기본 0.3, 높을수록 프롬프트에 충실하고 변동이 적음), `duration_seconds` 0.5~30(생략하면 자동), `loop`, `output_format`(wav_48000 등 포함 — 44.1kHz PCM/WAV는 Pro 이상).
   - seed·변주·레퍼런스 오디오 입력은 없다.
   - v3는 공식 설명상 여러 지시를 더 잘 따르고, 더 자연스럽고, 차임처럼 높은 음에서 덜 찢어진다.
-- **MCP 밖에서 v3 쓰기**: 같은 API 키로 공식 API를 직접 부른다(`claude_comu/sfx/lab/run.py`). MCP를 고치거나 바꿀 필요는 없다.
+- **MCP 밖에서 v3 쓰기**: 같은 API 키로 공식 API를 직접 부른다(`AI_comu/sfx/lab4/run.py`). MCP를 고치거나 바꿀 필요는 없다.
 - **Flows 템플릿 API**: Pro 이상(현재 Creator — 402). Studio·Sound Effects 웹 화면에도 v3가 있다고 하지만, 타임라인 레이어링·SFX 편집·라이브러리는 문서에 명시가 없다(웹앱 수동 작업).
 - **비용**:
   - 문서 기준은 길이를 지정하면 초당 40크레딧이다.
@@ -77,7 +79,7 @@
 
 ## 실험 1 — v2/v3 · prompt_influence · 길이 · 형식 + 후처리 (2026-12-06)
 
-- **어디에**: `claude_comu/sfx/lab/`(git 제외). 원본 `raw/`(받은 그대로)과 후처리 `processed/`를 나눴다.
+- **어디에**: `AI_comu/sfx/lab/`(git 제외). 원본 `raw/`(받은 그대로)과 후처리 `processed/`를 나눴다.
   - 비교·청취 페이지는 `index.html`(브라우저로 열기)이다.
   - 매개변수는 `raw/generation.json`·`processing.json`에, 수치는 `analysis.json`에 있다.
   - 재현 순서: `run.py --go` → `analyze.py` → `post.py` → `build_page.py`.
@@ -120,7 +122,7 @@
 
 ## 실험 2 — 대표 소리 5개 v3 재생성 (2026-12-06, 디렉터 승인 "A로 진행")
 
-- **어디에**: `claude_comu/sfx/lab2/`(git 제외). 원본은 `raw/`(받은 그대로, wav_48000), 손질본은 `processed/*_game.wav`.
+- **어디에**: `AI_comu/sfx/lab2/`(git 제외). 원본은 `raw/`(받은 그대로, wav_48000), 손질본은 `processed/*_game.wav`.
   - 비교 페이지 `index.html`에서 소리마다 지금 게임 소리(v2), v3 원본 4개, 각각의 손질본을 나란히 들을 수 있다.
   - 생성 조건은 `raw/generation.json`(프롬프트 포함), 손질 매개변수는 `processing.json`에 있다.
   - 재현 순서: `run.py --go` → `credits.py` → `post.py`.
@@ -142,7 +144,7 @@
 
 ## 실험 3 — 플라인 맞힘 재시도 + B 기술 SN·SN 마무리·LX·SK (2026-12-07, 디렉터 "가보자")
 
-- **어디에**: `claude_comu/sfx/lab3/`(git 제외). 구성은 실험 2와 같다(`raw/`, `processed/*_game.wav`, `index.html`, `raw/generation.json`, `processing.json`).
+- **어디에**: `AI_comu/sfx/lab3/`(git 제외). 구성은 실험 2와 같다(`raw/`, `processed/*_game.wav`, `index.html`, `raw/generation.json`, `processing.json`).
   - 재현 순서: `run.py --go` → `credits.py` → `post.py`.
 - **생성**: 소리마다 v3 4개(pi 0.3 ×2, 0.6 ×2), wav_48000.
   - 길이: 플라인 맞힘 0.7 / SN 연격 0.6 / SN 마무리 0.8 / LX 0.8 / SK 0.6초.
@@ -167,7 +169,7 @@
 
 ## 실험 4 — RIT 반격 소리 (2026-12-07, 디렉터 "RIT 연출을 눈에 띄게 + 특별한 소리")
 
-- **어디에**: `claude_comu/sfx/lab4/`(git 제외, 실험 3과 같은 구성). 게임 투입은 `install.py`(PICK 한 줄)로 한다.
+- **어디에**: `AI_comu/sfx/lab4/`(git 제외, 실험 3과 같은 구성). 게임 투입은 `install.py`(PICK 한 줄)로 한다.
 - **생성**: v3 4개(pi 0.3 ×2, 0.6 ×2), 1.2초, wav_48000.
   - 프롬프트: 칼날이 무거운 공격을 튕겨내는 밝은 금속성 쨍 → 시간이 멈추는 역방향 쉭 → 크리스털 반짝 울림.
 - **손질**: 하이패스 120Hz(쨍·울림의 몸통을 살리려고 저음은 조금만 깎음), 앞 무음 자르기, 꼬리 250ms 페이드.
@@ -180,11 +182,11 @@
 
 ## BGM (roadmap M6, 2026-12-09) [확정 — 디렉터 선택: C 합창·오르간]
 
-게임 파일: `assets/audio/bgm_battle.ogg` (= 아래 C). A·B는 지웠다(원본은 `claude_comu/bgm/raw/`에 남음).
+게임 파일: `assets/audio/bgm_battle.ogg` (= 아래 C). A·B는 지웠다(2026-12-21에 원본도 지움).
 
 - 재생: Main의 `Bgm`(`app/bgm.tscn`), 버스 BGM, 크기 `app/bgm_tuning.cfg` `volume_db`(-10). 결과 화면에서 게임이 멈춰도 계속 울린다. 재도전하면 처음부터.
-- 반복: 곡 앞 4초(도입)는 한 번만, 그 뒤 파일 끝까지 반복. 파일 자체를 끝 → 4초 지점으로 이어지게 만들었다 — 곡 끝 부분에서 4초 직후와 소리 모양(RMS 포락선)이 가장 닮은 자리를 반복 끝으로 고르고(최고점에서 0.1 안쪽 중 가장 늦은 자리 = 가장 긴 반복), 파형 상관으로 샘플 단위 맞춤, 이음매 앞 0.25초를 4초 직전 소리와 섞음. 스크립트 `claude_comu/bgm/loop.py`, 결과 `loop.json`(git 제외).
-- 생성: ElevenLabs music_v2, 90초, 연주곡(force_instrumental). 원본 `claude_comu/bgm/raw/`.
+- 반복: 곡 앞 4초(도입)는 한 번만, 그 뒤 파일 끝까지 반복. 파일 자체를 끝 → 4초 지점으로 이어지게 만들었다 — 곡 끝 부분에서 4초 직후와 소리 모양(RMS 포락선)이 가장 닮은 자리를 반복 끝으로 고르고(최고점에서 0.1 안쪽 중 가장 늦은 자리 = 가장 긴 반복), 파형 상관으로 샘플 단위 맞춤, 이음매 앞 0.25초를 4초 직전 소리와 섞음. 스크립트 `AI_comu/bgm/loop.py`, 결과 `loop.json`(git 제외).
+- 생성: ElevenLabs music_v2, 90초, 연주곡(force_instrumental). 원본 `AI_comu/bgm/raw/`.
 
 | 파일 | 느낌 | 반복 구간 | 프롬프트 요지 |
 |---|---|---|---|

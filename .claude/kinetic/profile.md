@@ -8,13 +8,13 @@ Facts about this project only. The process is the global `kinetic` skill (`~/.cl
 - Read: `docs/design/combat_grammar.md`, `plyin.md` or `boss.md`, `glossary.md`; attack nodes in `actors/**/<actor>.tscn`, numbers in `<actor>_tuning.cfg` (startup, active_frames, recovery, Hitbox).
 - Log: `docs/design/iteration_log.md`. Job cards: `docs/design/kinetic/<attack>.md`. Director's summary: `docs/design/pipeline_plan.md` section 6.
 - Report: **바뀐 것 / 해볼 것 / 주의**, Korean, no code.
-- `claude_comu/` holds other people's reference art: never upload or commit it.
+- `AI_comu/` holds other people's reference art: never upload or commit it. Names and places for new files: `docs/naming.md`.
 
 ## Characters and style
 
 | Character | Visual grammar | Original art | Cell | Limits |
 |---|---|---|---|---|
-| Plyin | 4/8-point sparkle star, prism light blue and white | `ANIM/references/plyin_original.png`, idle key `ANIM/output/plyin_bz_animation_v1_leg/frames/0_IDLE.png` | 224×204, pivot (113,196), ground y 196, faces left, 1 px = 1 game px | 48-colour palette; head never rotates |
+| Plyin | 4/8-point sparkle star, prism light blue and white | `ANIM/references/plyin_original.png`, idle key `ANIM/comu/BZ/keys/idle.png` | 224×204, pivot (113,196), ground y 196, faces left, 1 px = 1 game px | 48-colour palette; head never rotates |
 | RAVIAX | burst star 💥, flame red and yellow | sheets in `assets/` | per sheet | no split parts: `keypose.py` cannot pose him. Key poses need the director's own sheet, cleaned with `toolkit/sheet_metrics/sheet_cleanup.gd` |
 
 Bright light on a light background needs a navy outline or a solid body. Hard silhouettes, no realistic smoke.
@@ -38,7 +38,7 @@ Run from the GAME root in Git Bash with
 | blockout | `ShapeVfx` (`combat/effects/shape_vfx.gd`: SLASH THRUST RUSH BEAM GATHER BURST RING SHIELD STREAK × PRISM/FLAME) as `StartupVisual` / `Visual` or `active_vfx`; sizes itself from the Hitbox | |
 | effect shape | PixelLab `vfx_workbench`, free | |
 | effect package | `python $K pack <id>/<rev> "<title>" <seg:a-b,...> <layer>=<sheet.json> ... [add=<layer>]`; re-check: `"$GODOT" --headless --path $VFX/studio --script res://tools/check_pack.gd -- <id>/<rev>` | `[정상]` |
-| colour | director: `VFX/Open_VFX_Lab.cmd` → 1 → pick the effect at the top left → colours → name → **채택본 저장** | new folder in `VFX/releases/<id>/<rev>/` |
+| colour | director: `VFX/Open_VFX_Lab.cmd` → pick the effect at the top left → colours → name → **채택본 저장** | new folder in `VFX/releases/<id>/<rev>/` |
 | film | `python $K film <Attack> [boss] [air=150] [gap=110] [crop=x,y,w,h]` | `[Capture] N장`, look at `film_*.png` |
 | compare | key `V`, letter at the bottom left; lists in `toolkit/toolkit.tscn` (below) | |
 | test | one: `"$GODOT" --headless --path . -s res://<test>.gd`; all: `res://toolkit/run_all_tests.gd` (about 10 min: run in the background) | `OK` / `0개 실패` |
@@ -53,8 +53,8 @@ Run from the GAME root in Git Bash with
 - tube: `{"layer": "ARM_R", "op": "sleeve", "replace": true, "path": ["E:far_shoulder", "E:far_elbow", "E:far_wrist"], "width": [11, 9, 8], "ramp": [3, 2, 5, 9, 15], "outline": 10, "outline_light": 15, "noise": 1.2, "ramp_span": 1.9}`
 - palette indices: `ANIM/palettes/plyin_original_palette.json`. Hands to copy from: the `HAND_R` / `HAND_L` ops in `characters/plyin_bz_pixel_v1.json` and `plyin_bz_anim_v1.json`.
 
-**In-betweens**: copy `characters/plyin_bz_inbetween_v1.json`.
-`{"out": "output/<name>", "keys": {"IDLE": "...png", "WINDUP": "..."}, "head": <same as BZ>, "transitions": [{"raw": "ab1", "from": "IDLE", "to": "WINDUP"}]}`
+**In-betweens**: copy `characters/plyin_bz_between.json`.
+`{"out": "comu/<ATTACK>/between", "keys": {"IDLE": "...png", "WINDUP": "..."}, "head": <same as BZ>, "transitions": [{"raw": "ab1", "from": "IDLE", "to": "WINDUP"}]}`
 Tag = letters of the two keys + take number; add it to `transitions` before `strip`, remove rejected ones before `build`. Results `<out>/frames/<tag>_<n>.png`, n from 1. In `strip`: `to-end` = distance to the end key, `gold` = costume trim, `CUT AT EDGE` = clipped.
 
 **Export**: docstring of `scripts/export_release.py`; example `exports/plyin.bz.body.json`. Segments `ready`, `fire`, `finish`. `frames`, `hold`, `shift`, `muzzle` have one entry per listed frame; `margin` if a shift would cut the drawing. `muzzle` from sticks = joint + `[0, ground_shift]` of `checks.json`. Candidates get their own id (`plyin.lx.body.b`): one id = one fixed folder in the game.
@@ -107,7 +107,7 @@ compare_effects = Array[ExtResource("cmp_clip")]([null, SubResource("cmp_fx_c")]
 | `islands_dropped` larger than a coat scrap | the pose tore something off; reduce the bend |
 | shoe sinks or floats | `"grounded": true` (standing) / `false` + own y (air) |
 
-Better joints from 3D: `ANIM/docs/plyin_rig_v2_guide.md`, then put them in the same JSON.
+Better joints from 3D: pose the JoInT doll (`$ANIM/run_joint.cmd`).
 
 ## Budgets and traps
 

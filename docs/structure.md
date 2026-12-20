@@ -48,7 +48,7 @@ Godot 엔진의 실제 제약이 이 문서와 충돌하면 **엔진 제약이 �
 | `toolkit/` | 개발자용 기능 (플레이어용 UI 아님). `tool_*` 입력 액션과 대응 | `toolkit.tscn`, `toolkit.gd`, `debug_hud.gd` |
 | `core/` | 여러 영역이 공유하는 **저수준** 기반 | `physics/`, `state/`, `data/` |
 | `assets/` | 원본 Asset (이미지, 오디오, 폰트) | `characters/`, `environment/`, `effects/`, `audio/`, `fonts/`, `temporary/` |
-| `docs/` | 프로젝트 문서 (이 규칙서, 게임 기획) | `structure.md`, `design/` (기획 문서, `refs/` 컨셉 일러스트는 `.gdignore`로 import 제외) |
+| `docs/` | 프로젝트 문서 (이 규칙서, 게임 기획) | `structure.md`, `naming.md`(세 프로젝트 공통 이름 규칙), `design/` (기획 문서, `refs/` 컨셉 일러스트는 `.gdignore`로 import 제외) |
 
 ### 폴더별 주의
 
@@ -75,6 +75,8 @@ Godot 엔진의 실제 제약이 이 문서와 충돌하면 **엔진 제약이 �
 ---
 
 ## 2. 파일 명명
+
+세 프로젝트 공통 이름 규칙(기술 폴더, 후보, 버전, 시안)은 [naming.md](naming.md). 아래는 게임 안의 규칙이다.
 
 - 같은 기능의 Scene과 Script는 **같은 basename**: `player.tscn` + `player.gd`. (`X.tscn.gd` 형식은 쓰지 않는다)
 - 파일/폴더명은 `snake_case`.

@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-## 플레이어용 HUD 1단계 (디렉터 구상 2026-12-08, claude_comu/HUD 구상.png).
+## 플레이어용 HUD 1단계 (디렉터 구상 2026-12-08, AI_comu/refs/HUD 구상.png).
 ## 위: 이름 + 체력 + 자세(체력 바로 아래 얇게), 가운데 육각형 시간.
 ## 아래: 사인 모양 궁극기 통(액체로 차오름 + 정확한 %) + 모드 (Plyin A/B, RAVIAX N/D/B — 지나간 페이즈는 타서 꺼짐).
 ## 왼쪽 Plyin / 오른쪽 RAVIAX를 거울처럼. 스킬 쿨타임과 RIT/ARC 자원은 그리지 않는다 (디렉터 결정).
