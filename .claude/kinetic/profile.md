@@ -28,6 +28,7 @@ Run from the GAME root in Git Bash with
 |---|---|---|
 | environment check | `python $K doctor` | no `MISS` |
 | pose preview | `(cd $ANIM && python scripts/keypose.py sticks characters/<c>.json)` | `[OK]`, `<out>/sticks.gif` + `sticks.png` |
+| sword (B style) | keys and in-betweens without the sword, `"sword": [pommel, tip]` per pose in the keys JSON; `python toolkit/sheet_metrics/plyin_lx_sword.py <keys.json> [<between.json>]` → `<out>/sword/` + `muzzle.json` (sword cross per frame) | no `[CUT]` on frames you use |
 | key pose | `(cd $ANIM && python scripts/keypose.py build characters/<c>.json)`, free, 3 s | `[OK]`, `<out>/review.png`, `keys/<POSE>.png` |
 | director poses Plyin by hand | `$ANIM/run_joint.cmd` (Blender doll, JoInT tab), free, 1 s a draft | `output/plyin_joint/pose_NNN.json` + `.png`; check: `python scripts/joint_preview.py characters/plyin_joint.json` → `[OK]` |
 | in-between | PixelLab `animate_image_pixminimax` (skill's `references/pixellab.md`), view `side`, direction `south-west` | |
@@ -37,8 +38,9 @@ Run from the GAME root in Git Bash with
 | import (effect), or go back | `"$GODOT" --headless --path . -s res://toolkit/lab_sync/lab_sync.gd -- <id> [release_id]` | `[LabSync] 완료` |
 | blockout | `ShapeVfx` (`combat/effects/shape_vfx.gd`: SLASH THRUST RUSH BEAM GATHER BURST RING SHIELD STREAK × PRISM/FLAME) as `StartupVisual` / `Visual` or `active_vfx`; sizes itself from the Hitbox | |
 | effect shape | PixelLab `vfx_workbench`, free | |
+| split one grey sheet into colour layers | `python $K split <export.json> <folder>` → rim (1 px ring, for a dark outline), body (greys), core (pure white) | three `.json` for `pack` |
 | effect package | `python $K pack <id>/<rev> "<title>" <seg:a-b,...> <layer>=<sheet.json> ... [add=<layer>]`; re-check: `"$GODOT" --headless --path $VFX/studio --script res://tools/check_pack.gd -- <id>/<rev>` | `[정상]` |
-| colour | director: `VFX/Open_VFX_Lab.cmd` → pick the effect at the top left → colours → name → **채택본 저장** | new folder in `VFX/releases/<id>/<rev>/` |
+| colour | director: `VFX/Open_VFX_Lab.cmd` → pick the effect at the top left → colours → name → **채택본 저장**. Only when the director hands colour over: `"$GODOT" --path $VFX/studio res://tools/Adopt.tscn -- --pack=<id>/<rev> --name=<이름> --color=<target>:#RRGGBB,...` (needs a window) | new folder in `VFX/releases/<id>/<rev>/`; `RELEASE` line |
 | film | `python $K film <Attack> [boss] [air=150] [gap=110] [crop=x,y,w,h]` | `[Capture] N장`, look at `film_*.png` |
 | compare | key `V`, letter at the bottom left; lists in `toolkit/toolkit.tscn` (below) | |
 | test | one: `"$GODOT" --headless --path . -s res://<test>.gd`; all: `res://toolkit/run_all_tests.gd` (about 10 min: run in the background) | `OK` / `0개 실패` |
@@ -123,16 +125,18 @@ Better joints from 3D: pose the JoInT doll (`$ANIM/run_joint.cmd`).
 - Stop only processes you started: other Godot windows may be the director's. `project.godot` often has an unrelated editor change: leave it out of commits.
 - Generated art stays in `assets/temporary/` until the director accepts it. Effekseer files are not used by the game.
 
-## Proof table (2026-12-19)
+## Proof table (2026-12-25)
 
 | Part | State |
 |---|---|
 | In-betweens, head restore, timing, import, body comparison with `V` | Proven, adopted on BZ |
 | Key poses from sticks (`keypose.py`) | Tested on a wind-up and a lunge, through export and import into a filmed BO hit as candidate B: outfit and head intact. No pose adopted yet; hands and cuffs need touch-up |
-| Effect from zero: grey workbench layers → pack | Tested up to a valid Studio pack. Not yet coloured, adopted or used in a fight |
+| Effect from zero: grey workbench layers → pack → colour → game | LX (#144): one grey sheet split by `split` into rim/body/core, coloured with `Adopt.tscn`, wired and filmed. Colours were Claude's (director delegated); not yet judged in play |
 | Effect colour → release → game | Proven on BZ (its drawing came from outside) |
 | Effect comparison with `V` | Automated test only |
-| Fast slashes, a full `both` run, RAVIAX bodies | Not proven |
+| A full `both` run | LX (#144): sticks → keys → 3 in-between runs (4 generations) → sword composited per cell → body + effect in game, filmed. Director has not played it yet |
+| Light sword on a moving body | LX: keys and in-betweens drawn without the sword, the sword composited per cell (`plyin_lx_sword.py`). Interpolating between two keys leaves the sword off the hands when the generated motion is not linear: use only frames near a key |
+| Fast slashes, RAVIAX bodies | Not proven |
 
 ## Evidence (iteration log)
 #6–#8 text-written motion missed the intent, sticks fixed it · #50 workbench effects already run in the game · #52 exaggerated sticks + approval worked for hit/launch · #60, #64 code shapes follow hitbox size, readability first · #93–#94 Skeleton V3 and outfit transfer damage Plyin's costume (40–60 % of the gold trim lost) · #95 outside sheets stay consistent but come out softer and wider · TASK 07 rotating the head breaks glasses and eyes · #101 memory · #102 pinned keys keep palette and outfit, 8 frames jump · #103 16 ordered frames move evenly; BZ float = 8 px back, 16 px up · #104 adopted · #105 stick→pixel build, grey effect layers.

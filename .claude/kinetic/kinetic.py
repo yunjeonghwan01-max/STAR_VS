@@ -7,6 +7,8 @@ python .claude/kinetic/kinetic.py <command>       (run from anywhere; needs Pill
   build  <inbetween.json|-> <export.json>  clean heads -> export a release -> import it into the game ("-" = no in-betweens)
   pack   <id>/<rev> "<title>" <segment:start-end,...> <layer=sheet.json> ... [add=layer,...] [packs=folder]
                                            vfx_workbench exports (white/grey, one per colour; file or URL) -> VFX LAB pack
+  split  <export.json> <folder>            one grey vfx_workbench sheet -> rim.json/body.json/core.json for pack
+                                           (core = pure white, body = the greys, rim = 1 px ring round both: a dark outline layer)
   film   <Attack> [boss] [air=N] [gap=N] [crop=x,y,w,h]
                                            play the attack in the real arena, A + every V candidate -> film_*.png
 """
@@ -200,6 +202,32 @@ def pack(name, title, segments, *options):
     return code
 
 
+def split(source, folder):
+    import numpy as np
+    from PIL import Image
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    px = np.asarray(Image.open(Path(source).with_suffix(".png")).convert("RGBA")).astype(int)
+    solid, tone = px[..., 3] > 0, px[..., :3].max(-1)
+    core, body = solid & (tone >= 250), solid & (tone < 250)
+    ring = np.zeros_like(solid)
+    for frame in json.loads(Path(source).read_text(encoding="utf-8"))["frames"]:
+        f = frame["frame"]
+        cell = solid[f["y"]:f["y"] + f["h"], f["x"]:f["x"] + f["w"]]
+        grown = cell.copy()
+        grown[1:] |= cell[:-1]; grown[:-1] |= cell[1:]; grown[:, 1:] |= cell[:, :-1]; grown[:, :-1] |= cell[:, 1:]
+        ring[f["y"]:f["y"] + f["h"], f["x"]:f["x"] + f["w"]] = grown & ~cell
+    grey = np.clip(tone * 255 // max(int(tone[body].max(initial=1)), 1), 0, 255)  # the lightest grey becomes white: the picked colour
+    for name, mask, value in (("rim", ring, 255), ("body", body, grey), ("core", core, 255)):
+        out = np.zeros_like(px)
+        out[..., :3] = np.where(mask, value, 0)[..., None]
+        out[..., 3] = np.where(mask, 255, 0)
+        Image.fromarray(out.astype("uint8")).save(folder / f"{name}.png")
+        shutil.copyfile(source, folder / f"{name}.json")
+        print(name, int(mask.sum()), "px")
+    return 0
+
+
 def film(attack, *options):
     from PIL import Image, ImageDraw
     crop = next((tuple(map(int, o[5:].split(","))) for o in options if o.startswith("crop=")), None)
@@ -236,7 +264,7 @@ def film(attack, *options):
 
 
 if __name__ == "__main__":
-    commands = {"doctor": doctor, "fetch": fetch, "strip": strip, "build": build, "pack": pack, "film": film}
+    commands = {"doctor": doctor, "fetch": fetch, "strip": strip, "build": build, "pack": pack, "split": split, "film": film}
     if len(sys.argv) < 2 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     sys.exit(commands[sys.argv[1]](*sys.argv[2:]))

@@ -1,0 +1,111 @@
+{
+	"schema": 1.0,
+	"release_id": "20261225-180534-7faa",
+	"name": "Claude 시안 · 남색 테두리 하늘빛 · 짧은 잔광",
+	"title": "PLYIN · LX 찌르기 빛",
+	"effect_id": "plyin.lx",
+	"revision": "v2",
+	"source_digest": "46203e33b6948545c4137c7114654b83b3bb07cfa5a9fc5da46a20e56b633834",
+	"color_model": "star.look.v2",
+	"look": {
+		"schema": 1.0,
+		"color_model": "star.look.v2",
+		"effect_id": "plyin.lx",
+		"revision": "v2",
+		"source_digest": "46203e33b6948545c4137c7114654b83b3bb07cfa5a9fc5da46a20e56b633834",
+		"global": {
+			"hue_deg": 0.0,
+			"saturation": 1.0,
+			"gain": 1.0,
+			"opacity": 1.0
+		},
+		"targets": {
+			"rim": {
+				"color": "#1B2A6E",
+				"gain": 1.0,
+				"opacity": 1.0
+			},
+			"body": {
+				"color": "#8FDCFF",
+				"gain": 1.0,
+				"opacity": 1.0
+			},
+			"core": {
+				"color": "#FFFFFF",
+				"gain": 1.0,
+				"opacity": 1.0
+			}
+		}
+	},
+	"effect": {
+		"fps": 30.0,
+		"frames": 5.0,
+		"alpha": "straight",
+		"blend": "normal",
+		"sampling": "nearest",
+		"segments": [
+			{
+				"id": "strike",
+				"label": "베기",
+				"start": 0.0,
+				"end": 3.0
+			},
+			{
+				"id": "after",
+				"label": "잔광",
+				"start": 3.0,
+				"end": 5.0
+			}
+		],
+		"grid": [
+			3.0,
+			3.0
+		],
+		"cell": [
+			240.0,
+			160.0
+		],
+		"pivot": [
+			40.0,
+			90.0
+		],
+		"layers": [
+			{
+				"id": "rim",
+				"blend": "normal",
+				"pages": [
+					"rim_0.png"
+				]
+			},
+			{
+				"id": "body",
+				"blend": "normal",
+				"pages": [
+					"body_0.png"
+				]
+			},
+			{
+				"id": "core",
+				"blend": "normal",
+				"pages": [
+					"core_0.png"
+				]
+			}
+		]
+	},
+	"files": {
+		"rim_0.png": "2d7e81986cb71dd409cf9f375d183a97db097b236e81af3754ed1d4e3640bed0",
+		"body_0.png": "72586498d5d2b63290c7da2d14464ac1a194fa1d231394735f2528369f632831",
+		"core_0.png": "07294f120108ad36ad51b678e9fb818f9bd9dd424db8116f0257892be6b2b26f"
+	},
+	"made_with": {
+		"godot": "4.7.1-stable (official)",
+		"renderer": "gl_compatibility",
+		"gpu": "NVIDIA GeForce RTX 5060"
+	},
+	"created": "2026-12-25 18:05:34",
+	"check": {
+		"sheet_frames": 4.0,
+		"sheet_max_error_255": 0.0
+	}
+}

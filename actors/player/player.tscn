@@ -51,6 +51,8 @@
 [ext_resource type="Script" path="res://combat/effects/sheet_vfx.gd" id="v_sheet_vfx"]
 [ext_resource type="JSON" path="res://assets/temporary/lab/plyin.bz/release.json" id="lab_bz"]
 [ext_resource type="JSON" path="res://assets/temporary/lab/plyin.bz.body/release.json" id="lab_bz_body"]
+[ext_resource type="JSON" path="res://assets/temporary/lab/plyin.lx.body/release.json" id="lab_lx_body"]
+[ext_resource type="JSON" path="res://assets/temporary/lab/plyin.lx/release.json" id="lab_lx"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/guard_spark.tscn" id="v_guard"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/impact.tscn" id="v_impact"]
 [ext_resource type="PackedScene" path="res://actors/player/effects/muzzle.tscn" id="v_muzzle"]
@@ -602,6 +604,19 @@ startup = PackedStringArray("charge:fit")
 active = PackedStringArray("open:once", "emit:loop", "shrink:end")
 recovery = PackedStringArray("trail:once")
 
+[sub_resource type="Resource" id="lx_body_sheet"]
+script = ExtResource("v_sheet_clip")
+release = ExtResource("lab_lx_body")
+startup = PackedStringArray("ready:fit")
+active = PackedStringArray("fire:fit")
+recovery = PackedStringArray("finish:fit")
+
+[sub_resource type="Resource" id="lx_light_sheet"]
+script = ExtResource("v_sheet_clip")
+release = ExtResource("lab_lx")
+active = PackedStringArray("strike:once")
+recovery = PackedStringArray("after:once")
+
 [sub_resource type="RectangleShape2D" id="nv_hitbox_shape"]
 size = Vector2(120, 420)
 
@@ -821,6 +836,7 @@ shape = SubResource("lx_hitbox_shape")
 script = ExtResource("c_attack")
 pose = &"lunge"
 active_sfx = ExtResource("s_lx")
+body_sheet = SubResource("lx_body_sheet")
 
 [node name="Hitbox" type="Area2D" parent="Combat/LX" unique_id=2049255236]
 position = Vector2(50, -70)
@@ -831,9 +847,10 @@ script = ExtResource("c_hitbox")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/LX/Hitbox" unique_id=1909021793]
 shape = SubResource("lx_hitbox_shape")
 
-[node name="Visual" type="Polygon2D" parent="Combat/LX" unique_id=1765660518]
-color = Color(0.3, 0.55, 1, 0.85)
-polygon = PackedVector2Array(0, -160, 70, -150, 110, -80, 90, -20, 40, -10, 80, -80, 45, -135)
+[node name="Light" type="Node2D" parent="Combat/LX" unique_id=1765660519]
+script = ExtResource("v_sheet_vfx")
+sheet = SubResource("lx_light_sheet")
+follow_point = &"muzzle"
 
 [node name="SN" type="Node2D" parent="Combat" unique_id=685459184 node_paths=PackedStringArray("follow_up")]
 script = ExtResource("c_attack")

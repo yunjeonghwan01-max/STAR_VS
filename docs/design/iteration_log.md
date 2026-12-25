@@ -1706,3 +1706,14 @@
 - 다음 결정: v2로 LX 키포즈 잡기. 비율·카메라 추정값이 PLYIN 같은지. 검 파지 간격(Codex).
 - 판정:
 - 디렉터 메모:
+
+### #144 — 2026-12-25 — LX 몸과 빛을 처음부터 끝까지 (KINETIC 첫 둘다 실행)
+- 계기: 디렉터 — "사용 가능한 모든걸 이용해서 LX의 VFX 및 애니메이션을 한번 만들어봐", 이어서 "너가 처음부터 완성까지 한번 해봐"(능력 시험). 검 동작은 원래 Codex 담당이나 이번만 Claude에게 맡김.
+- 바뀐 것: LX가 빌린 찌르기 자세 + 파란 도형에서, 웅크림 → 공중에서 검을 뒤 어깨 위로 감기 → 착지 런지 양손 찌르기 → 검을 내리며 회복하는 25칸 몸 시트와, 검 교차점에서 검을 따라 뻗는 찌르기 빛(남색 테두리·하늘빛 몸통·흰 심, 검끝 ✦)으로 바뀜. 박자·판정·수치는 그대로.
+- 변경: GAME `actors/player/player.tscn`(LX body_sheet, 자식 Light, 옛 Visual 삭제), `assets/temporary/lab/plyin.lx.body/`, `assets/temporary/lab/plyin.lx/`, `toolkit/sheet_metrics/plyin_lx_sword.py`(검 합성 + 장마다 교차점), `.claude/kinetic/kinetic.py split`, 프로필·작업 카드 `docs/design/kinetic/LX.md`·`plyin_light_sword.md`. ANIM LAB `characters/plyin_lx_keys_v1.json`·`plyin_lx_between.json`, `comu/LX/`, `exports/plyin.lx.body.json`, 릴리스, `keypose.py`(막대 미리보기에 검 선), `inbetween.py`(head.reach, 기본값 그대로). VFX LAB `packs/plyin.lx/v2`, 릴리스, `studio/tools/Adopt.tscn`·`adopt.gd`(창 없이 채택본 저장).
+- 비용: PixelLab 4회(상한 12). 이펙트 모양 3안은 My effects에 'strike a/b/c'로 남음.
+- 검증: 키포즈 5장 검사 통과, 중간 장 팔레트 밖 색 0, 촬영 거리 420·110에서 첫 판정 칸 = 찌르기 자세 + 가장 큰 빛, 빛 시작점 = 검 손잡이, 잔광은 회복 약 1/3에서 끝. 자가검사 sheet_test·vfx_test·a_skill_test OK. VFX Studio run_tests 모두 통과. 전체 자가검사(run_all_tests)는 디렉터 지시("테스트 최소화 해")로 중간에 멈춤 — pose_test·toolkit_test·combo_test 등은 이번에 안 돌림.
+- 한계: 왼쪽 보기 촬영 안 함. 도약 4f에 닿으면 바닥에 선 베기 자세가 공중에서 나옴. 공중→베기 중간 장은 검이 손에서 떨어져 거의 버리고 공중 자세에서 바로 베기로 넘어감. 색·모양·자세 모두 디렉터가 고른 것이 아님.
+- 다음 결정: 디렉터 플레이 판정. 싫으면 세 저장소의 이번 커밋만 되돌린다. 마음에 들면 B 스타일 다른 기술(SN, SK)도 같은 길.
+- 판정:
+- 디렉터 메모:
